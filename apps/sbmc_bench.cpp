@@ -1145,15 +1145,17 @@ ProductReference product_reference(std::int64_t n, std::int64_t n_pad, int repli
     }
     return found->second;
   };
-  ProductReference reference;
-  for (const std::int64_t r : {std::int64_t{0}, std::int64_t{replicas - 1}}) {
+  const auto full_column = [&](std::int64_t r) {
     std::vector<std::int64_t> f(static_cast<std::size_t>(n_pad));
     const std::vector<std::int8_t>& s = column(r);
     for (std::int64_t i = 0; i < n_pad; ++i) {
       f[static_cast<std::size_t>(i)] = row_times(i, std::span<const std::int8_t>(s));
     }
-    (r == 0 ? reference.first : reference.last) = std::move(f);
-  }
+    return f;
+  };
+  ProductReference reference;
+  reference.first = full_column(0);
+  reference.last = replicas > 1 ? full_column(replicas - 1) : reference.first;  // R = 1: the same
   for (int k = 0; k < kCheckedElements; ++k) {
     const auto [i, r] = bench::sample_element(k, n_pad, replicas);
     reference.elements.push_back({i, r, row_times(i, std::span<const std::int8_t>(column(r)))});
@@ -1379,6 +1381,9 @@ class LayoutRunner {
     };
     const auto column_ok = [&](std::int64_t r, const std::vector<std::int64_t>& expected) {
       const std::vector<T> column = fetch_column(f, layout, n_pad, replicas, r);
+      if (expected.size() != column.size()) {
+        return false;
+      }
       for (std::size_t i = 0; i < column.size(); ++i) {
         if (!equal(column[i], expected[i])) {
           return false;

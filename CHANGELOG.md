@@ -3,6 +3,16 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F08-R3b] - 2026-11-28
+
+### Fixed
+
+- `apps/sbmc_bench.cpp`: `sbmc_bench layout` crashed (segmentation fault) at its first product,
+  R = 1, on the laptop: with one replica the reference of the last column (r = R - 1 = 0) was
+  left empty and the check read beyond it. The reference now computes the two columns
+  explicitly (the same column when R = 1), and the check of a column fails, instead of reading
+  out of bounds, when the reference has another size.
+
 ## [F08-R3] - 2026-11-28
 
 Phase 08, part 3 of 3: the N x R layout microbenchmark (E4, first part), its analysis with rule
