@@ -1,0 +1,22 @@
+ROOF dram_read 186.248 GB/s
+ROOF dram_copy 169.636 GB/s
+ROOF l2_read 585.143 GB/s
+ROOF pcie_h2d_pinned 12.7241 GB/s
+ROOF pcie_d2h_pinned 13.1412 GB/s
+ROOF ffma 12951.4 GOPS
+ROOF dp4a 27224.9 GOPS
+ROOF popc 53474.6 GOPS
+ROOF imma 106880 GOPS
+ROOF hmma 27147.2 GOPS
+ROOF launch_latency 19.523 us
+ROOF launch_batch 5.47853 us
+LAYOUT_FAMILY dense_fp32 N8000 max_loss_col=11.6%@4 max_loss_row=4.7%@2048
+LAYOUT_FAMILY dense_fp32 N20000 max_loss_col=0.3%@512 max_loss_row=13.4%@32
+LAYOUT_FAMILY dense_int8 N8000 max_loss_col=12.0%@16 max_loss_row=20.0%@2048
+LAYOUT_FAMILY dense_int8 N20000 max_loss_col=61.3%@16 max_loss_row=10.5%@2048
+LAYOUT_FAMILY sparse_fp32 G22 max_loss_col=299.6%@512 max_loss_row=13.3%@1
+LAYOUT_FAMILY sparse_fp32 G81 max_loss_col=37.2%@32 max_loss_row=42.2%@4
+LAYOUT_FAMILY sparse_int8 G22 max_loss_col=236.0%@512 max_loss_row=27.8%@1
+LAYOUT_FAMILY sparse_int8 G81 max_loss_col=28.7%@64 max_loss_row=47.6%@2
+LAYOUT_VERDICT single=none dense=none sparse=none
+MICRO_DONE
