@@ -1,0 +1,30 @@
+F08R2 2026-11-28T15:53:45Z mode=run branch=fase-08 commit=2929917 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none
+NOTES: AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+BUILD_cpu-strict: PASS (33/33, skipped 0, warnings 0, 56 s)
+BUILD_cpu: PASS (33/33, skipped 0, warnings 0, 51 s)
+BUILD_cuda-strict: FAIL (42/43, expected 43; skipped 0, warnings 0, 109 s; exit configure 0, build 0, ctest 8)
+  see: /home/simone/sbmc_logs/f08r2/cuda-strict_ctest.log
+  | 39/43 Test #39: test_gpu_base ....................***Failed    0.31 sec
+  | ERROR_CUDA: PASS (/home/simone/projects/sb-maxcut/tests/gpu/test_gpu_base.cu:118: CUDA error 101 (cudaErrorInvalidDevice: invalid device ordinal) in '
+  | ERROR_LAUNCH: FAIL (code '1' instead of '9'; name 'cudaErrorInvalidValue' instead of 'cudaErrorInvalidConfiguration'; message 'invalid argument' inste
+BUILD_cuda: FAIL (42/43, expected 43; skipped 0, warnings 0, 103 s; exit configure 0, build 0, ctest 8)
+  see: /home/simone/sbmc_logs/f08r2/cuda_ctest.log
+  | 39/43 Test #39: test_gpu_base ....................***Failed    0.28 sec
+  | ERROR_CUDA: PASS (/home/simone/projects/sb-maxcut/tests/gpu/test_gpu_base.cu:118: CUDA error 101 (cudaErrorInvalidDevice: invalid device ordinal) in '
+  | ERROR_LAUNCH: FAIL (code '1' instead of '9'; name 'cudaErrorInvalidValue' instead of 'cudaErrorInvalidConfiguration'; message 'invalid argument' inste
+SANITIZER_memcheck_test_gpu_base: ERRORS (exit 1: ERROR_CUDA: PASS (/home/simone/projects/sb-maxcut/tests/gpu/test_gpu_base.cu:118: CUDA error 101 (cu; GPU_BASE_VERDICT: FAIL)
+SANITIZER_memcheck_sbmc_bench_all: ATTACHED_CLEAN (ERROR SUMMARY: 0 errors; BENCH_DONE rows=63 fail=0 seconds=17.5)
+SANITIZER_racecheck_sbmc_bench_compute: ATTACHED_CLEAN (RACECHECK SUMMARY: 0 hazards; BENCH_DONE rows=5 fail=0 seconds=0.4)
+BENCH: PASS (261 rows, per round 87,87,87 of 87; check FAIL 0; exits 0,0,0; 498 s)
+BW_DRAM: read 186.2 GB/s (97% of 192), copy 169.6 GB/s (88%) at 1024 MiB
+BW_L2: read 585.1 GB/s, copy 426.6 GB/s at 8 MiB
+PCIE: pinned H2D 12.72 GB/s (81% of 15.75), D2H 13.14 GB/s (83%); pageable H2D 9.04, D2H 9.12 GB/s at 256 MiB
+FFMA: 12.95 TFLOPS, kernel 2685 MHz, 241.0 ops/clk/SM, sampler 2700 MHz
+DP4A: 27.22 TOPS, kernel 2687 MHz, 506.5 ops/clk/SM, sampler 2700 MHz
+POPC: 53.47 TOPS eq. = 835.5 Gword/s, 15.57 words/clk/SM, kernel 2684 MHz, 996.3 ops/clk/SM, sampler 2700 MHz
+IMMA: 106.88 TOPS, kernel 2674 MHz, 1996.4 ops/clk/SM, sampler 2685 MHz
+HMMA: 27.15 TFLOPS, kernel 2687 MHz, 505.1 ops/clk/SM, sampler 2700 MHz
+LAUNCH: latency 19.52 us (launch + synchronize), 5.48 us per launch in a batch of 10000
+TELEMETRY: 2803 samples; SM clock min 1095 / max of the means 2700 MHz; temperature max 68.8 C; power mean 32.6 / max 66.9 W; pstates P0;P5; clock_event_reasons 0x0000000000000401
+GIT_STATUS: PASS (5 entries, all in results/f08/micro/)
+F08R2_VERDICT: FAIL (total 838 s; full logs: /home/simone/sbmc_logs/f08r2/)

@@ -1,0 +1,11 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool racecheck --error-exitcode 1 build/cuda/apps/sbmc_bench compute --quick --no-telemetry
+========= COMPUTE-SANITIZER
+BENCH_DEVICE 0 NVIDIA GeForce RTX 4050 Laptop GPU cc=8.9 sm=20 sm_clock_attribute_mhz=2055
+BENCH compute ffma size_bytes=- reps=5 t_median_ms=10.41462 gbps=- gops=773.2457 sm_clock_kernel_mhz=2054.968 samples=- check=PASS
+BENCH compute dp4a size_bytes=- reps=5 t_median_ms=10.28714 gbps=- gops=3131.314 sm_clock_kernel_mhz=2054.964 samples=- check=PASS
+BENCH compute popc size_bytes=- reps=5 t_median_ms=10.06013 gbps=- gops=6403.945 sm_clock_kernel_mhz=2055.063 samples=- check=PASS
+BENCH compute imma size_bytes=- reps=5 t_median_ms=9.598176 gbps=- gops=2796.734 sm_clock_kernel_mhz=2696.055 samples=- check=PASS
+BENCH compute hmma size_bytes=- reps=5 t_median_ms=9.447968 gbps=- gops=2557.078 sm_clock_kernel_mhz=2696.668 samples=- check=PASS
+BENCH_DONE rows=5 fail=0 seconds=0.4
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+exit 0
