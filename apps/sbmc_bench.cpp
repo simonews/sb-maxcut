@@ -19,7 +19,11 @@
 // SM clock (clock64 against %globaltimer, src/gpu/bench/bench_kernels.hpp): sm_clock_kernel_mhz
 // is the median over the blocks and the repetitions, using the blocks that last at least 20 us
 // (kMinProbeNs); empty for cudaMemcpy, the copies and the launches, and when no block is that
-// long (the smallest bandwidth points).
+// long (the smallest bandwidth points). A block is also discarded when one of its %globaltimer
+// readings is 0 or ns_end <= ns_begin, or when its clock is outside [100, 5000] MHz
+// (block_clock), because on the laptop the timer sometimes read 0 in a block and the median of a
+// short point became about 1e-11 MHz; a point with blocks discarded for a zero timer or a clock
+// out of range gets one line on stderr (micro schema 1 unchanged).
 //
 // Benchmarks (kernel names in the CSV):
 // - bandwidth: read (sum of the words, checked), write (fill, checked), copy (checked) with
@@ -148,6 +152,38 @@ constexpr int kLaunchBatch = 10000;
 // 20 us has an error of at most 5%. The shortest bandwidth points (a few us per block) may have no
 // block that long, and then sm_clock_kernel_mhz is empty.
 constexpr unsigned long long kMinProbeNs = 20000;
+// Range of a plausible SM clock: above the largest maximum clock of the GPUs of the project
+// (clocks.max.sm 3105 MHz on the laptop, 1590 MHz on the T4) and far above 0.
+constexpr double kMinBlockMhz = 100.0;
+constexpr double kMaxBlockMhz = 5000.0;
+
+// Verdict on the clock probe of one block (pure, host only): used (with its MHz); short (below
+// kMinProbeNs, or ns_end <= ns_begin with both readings nonzero: the timer did not advance);
+// discarded (a %globaltimer reading is 0, or the clock is outside [kMinBlockMhz, kMaxBlockMhz],
+// cycles <= 0 included). Only the discarded blocks are reported on stderr.
+enum class BlockVerdict { used, short_block, discarded };
+
+struct BlockClockMhz {
+  BlockVerdict verdict = BlockVerdict::short_block;
+  double mhz = 0.0;
+};
+
+constexpr BlockClockMhz block_clock(long long clock_begin, long long clock_end,
+                                    unsigned long long ns_begin,
+                                    unsigned long long ns_end) noexcept {
+  if (ns_begin == 0 || ns_end == 0) {
+    return {BlockVerdict::discarded, 0.0};
+  }
+  if (ns_end <= ns_begin || ns_end - ns_begin < kMinProbeNs) {
+    return {BlockVerdict::short_block, 0.0};
+  }
+  const double mhz = static_cast<double>(clock_end - clock_begin) /
+                     static_cast<double>(ns_end - ns_begin) * 1000.0;
+  if (!(mhz >= kMinBlockMhz && mhz <= kMaxBlockMhz)) {
+    return {BlockVerdict::discarded, mhz};
+  }
+  return {BlockVerdict::used, mhz};
+}
 
 // Micro schema 1. Empty field: not defined for the row (for example gbps of a compute kernel,
 // or the telemetry with --no-telemetry or without nvidia-smi).
@@ -405,6 +441,7 @@ struct Rep {
 struct Measured {
   std::vector<double> ms;
   std::vector<double> block_mhz;
+  int discarded_blocks = 0;  // BlockVerdict::discarded
   bool ok = true;
   Clock::time_point first;
   Clock::time_point last;
@@ -506,17 +543,18 @@ class Runner {
     return timer_.elapsed_ms();
   }
 
-  // The MHz of every block of the last kernel that lasted at least kMinProbeNs, appended to
-  // `mhz`.
-  void collect_clocks(int blocks, std::vector<double>& mhz) {
+  // The MHz of every block of the last kernel that block_clock uses, appended to
+  // measured.block_mhz; the discarded blocks counted in measured.discarded_blocks.
+  void collect_clocks(int blocks, Measured& measured) {
     const auto count = static_cast<std::size_t>(blocks);
     to_host(host_clocks_.data(), clocks_.data(), count * sizeof(BlockClock));
     for (std::size_t k = 0; k < count; ++k) {
       const BlockClock& c = host_clocks_[k];
-      const long long cycles = c.clock_end - c.clock_begin;
-      if (c.ns_end >= c.ns_begin + kMinProbeNs && cycles > 0) {
-        mhz.push_back(static_cast<double>(cycles) / static_cast<double>(c.ns_end - c.ns_begin) *
-                      1000.0);
+      const BlockClockMhz probe = block_clock(c.clock_begin, c.clock_end, c.ns_begin, c.ns_end);
+      if (probe.verdict == BlockVerdict::used) {
+        measured.block_mhz.push_back(probe.mhz);
+      } else if (probe.verdict == BlockVerdict::discarded) {
+        ++measured.discarded_blocks;
       }
     }
   }
@@ -537,7 +575,7 @@ class Runner {
       measured.ms.push_back(result.ms);
       measured.ok = result.ok && measured.ok;
       if (clock_blocks > 0) {
-        collect_clocks(clock_blocks, measured.block_mhz);
+        collect_clocks(clock_blocks, measured);
       }
     }
     measured.last = Clock::now();
@@ -584,6 +622,12 @@ class Runner {
     std::optional<double> clock_mhz;
     if (!measured.block_mhz.empty()) {
       clock_mhz = quantile(sorted_copy(measured.block_mhz), 0.5);
+    }
+    if (measured.discarded_blocks > 0) {
+      std::cerr << "sbmc_bench: " << kernel
+                << (size_bytes ? "@" + std::to_string(*size_bytes) : std::string()) << ": "
+                << measured.discarded_blocks
+                << " block clock(s) discarded (timer 0 or MHz outside [100, 5000])\n";
     }
     std::optional<double> gbps;
     std::optional<double> gops;

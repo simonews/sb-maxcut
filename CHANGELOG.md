@@ -3,6 +3,18 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F08-R3c] - 2026-11-28
+
+### Fixed
+
+- `apps/sbmc_bench.cpp`: absurd `sm_clock_kernel_mhz` (about 1e-11 MHz) on short bandwidth
+  points of the laptop (test_sbmc_bench FAIL with `cuda`; 5 rows of 261 at 1 MiB in the CSV of
+  F08-R2): in a block one %globaltimer reading was 0, and the 20 us filter kept it. A block is now
+  also discarded when a timer reading is 0, when ns_end <= ns_begin, or when its clock is outside
+  [100, 5000] MHz (`block_clock`, a pure function on the host); a point with blocks discarded for a
+  zero timer or a clock out of range writes one line on stderr. Micro schema 1, the kernels and the
+  tests are unchanged; why the timer reads 0 (WSL or driver) is not known.
+
 ## [F08-R3b] - 2026-11-28
 
 ### Fixed
