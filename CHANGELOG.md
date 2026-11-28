@@ -3,6 +3,45 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F08-R3] - 2026-11-28
+
+Phase 08, part 3 of 3: the N x R layout microbenchmark (E4, first part), its analysis with rule
+U5, and two expectations of `test_gpu_base` fixed after the run of F08-R2 on the laptop. No
+change to the solvers, to sbmc_run, to micro schema 1 or to the benchmarks of `sbmc_bench all`.
+Tests: 34 with `cpu` and `cpu-strict`, 45 with `cuda` and `cuda-strict`, 42 with `t4` and
+`t4-strict`.
+
+### Added
+
+- `src/gpu/bench/layout.hpp`, `layout_kernels.cu`, `layout_products.cpp`, `layout_host.cpp` (in
+  `sbmc_gpu_bench`): the column-major and row-major layouts of the N_pad x R matrices, the data
+  from Philox, the products of cuBLAS (`sgemm`, `gemmex_int8`), cuBLASLt (`lt_int8`) and cuSPARSE
+  (`spmm_fp32`, `spmm_int8` with ALG1, ALG2, ALG3), with the combinations rejected by the library
+  kept as a rejection; the dSB update with the reduction per replica (`update_f32`,
+  `update_i32`), the tiled transposes (`transpose_s8`, `transpose_i32`) and the packing of the
+  signs; the exact host references.
+- `apps/sbmc_bench.cpp`: `sbmc_bench layout [--gset DIR] [--components ...]`, one row of the CSV
+  layout schema 1 per point (check PASS, FAIL or UNSUPPORTED); `all` unchanged.
+- `python/sbmc_micro.py`: `analyze --micro --layout --out`, the measured roofs, the time per step
+  of the families dense_fp32, dense_int8, sparse_fp32 and sparse_int8, the verdict of rule U5 and
+  the plots (step, ratio, products against the roofs).
+- Tests: `test_gpu_layout` (gpu: products, update, transposes and pack against exact references,
+  the update bit for bit in the strict presets), `test_sbmc_micro` (python, fake CSV files).
+- `scripts/laptop/f08r3.sh`: builds and tests from scratch, compute-sanitizer (memcheck and
+  racecheck), three rounds of `sbmc_bench layout` and the analysis on the laptop, with a summary
+  of about 20 lines.
+
+### Changed
+
+- `tests/gpu/test_gpu_base.cu`: ERROR_LAUNCH expects the error that the launch leaves
+  (`cudaPeekAtLastError`), not a fixed code; ERROR_CUBLAS uses the first call that fails without
+  the macro (`cublasSetVector` with elemSize 0, then `cublasSgemv` with a null handle), with its
+  status, name and message.
+- `tests/python/test_sbmc_bench.py`: `layout --quick` and the errors of the new options (option
+  `--gset` of the test).
+- `src/gpu/CMakeLists.txt`: the four new sources of `sbmc_gpu_bench`; `tests/CMakeLists.txt`:
+  the two new tests, `test_gpu_layout` in `test_cuda_rpath`.
+
 ## [F08-R2] - 2026-11-28
 
 Phase 08, part 2 of 3: a short general README, the base of the GPU code and the microbenchmarks

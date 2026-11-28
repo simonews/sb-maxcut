@@ -6,9 +6,14 @@
 //   library "CUDA", code cudaErrorInvalidDevice, its name and message, the expression, file and
 //   line of the check, and what() in the format "<file>:<line>: <library> error <code> (<name>:
 //   <message>) in '<expression>'";
-// - ERROR_LAUNCH: a launch with blockDim 2048, then SBMC_CUDA_CHECK_LAUNCH(): code
-//   cudaErrorInvalidConfiguration, expression "cudaGetLastError()";
-// - ERROR_CUBLAS: cublasSgemv with m = -1: library "cuBLAS", CUBLAS_STATUS_INVALID_VALUE;
+// - ERROR_LAUNCH: a launch with blockDim 2048; the error it leaves, read right after it with
+//   cudaPeekAtLastError() (FAIL if cudaSuccess), is the expected one: SBMC_CUDA_CHECK_LAUNCH()
+//   must throw with that code, cudaGetErrorName and cudaGetErrorString of it and expression
+//   "cudaGetLastError()" (the code depends on the driver: cudaErrorInvalidConfiguration on some,
+//   cudaErrorInvalidValue on the laptop of F08-R2); the detail reports the observed code;
+// - ERROR_CUBLAS: the first of two calls that fails without the macro, cublasSetVector with
+//   elemSize 0, then cublasSgemv with a null handle, is repeated inside SBMC_CUBLAS_CHECK: library
+//   "cuBLAS", the status of the first call, its name and message (FAIL if neither fails);
 // - ERROR_CUSPARSE: cusparseCreateDnVec with size -1: library "cuSPARSE",
 //   CUSPARSE_STATUS_INVALID_VALUE;
 // - RAII_TRAITS (compile time): the owners are move-only, nothrow to move and to destroy;
@@ -79,6 +84,11 @@ static_assert(kMoveOnly<CusparseHandle>);
 
 __global__ void nothing_kernel() {}
 
+// As in src/gpu/check.cpp: the text of a name or message, "unknown" for a null pointer.
+std::string or_unknown(const char* text) {
+  return text != nullptr ? std::string(text) : std::string("unknown");
+}
+
 // Expected fields of a GpuError and the comparison with the caught one.
 struct Expected {
   std::string library;
@@ -130,38 +140,86 @@ void check_cuda_error() {
 
 void check_launch_error() {
   nothing_kernel<<<1, 2048>>>();
+  const cudaError_t expected = cudaPeekAtLastError();
+  if (expected == cudaSuccess) {
+    report("ERROR_LAUNCH", false, "the launch with blockDim 2048 left no error");
+    SBMC_CUDA_CHECK(cudaDeviceSynchronize());
+    return;
+  }
+  const std::string observed = "observed " + or_unknown(cudaGetErrorName(expected)) + " (" +
+                               std::to_string(static_cast<int>(expected)) + ")";
   const int line = __LINE__ + 2;
   try {
     SBMC_CUDA_CHECK_LAUNCH();
-    report("ERROR_LAUNCH", false, "no exception");
+    report("ERROR_LAUNCH", false, observed + "; no exception");
   } catch (const GpuError& error) {
-    const std::string problems = compare(
-        error,
-        {"CUDA", static_cast<int>(cudaErrorInvalidConfiguration), "cudaErrorInvalidConfiguration",
-         cudaGetErrorString(cudaErrorInvalidConfiguration), "cudaGetLastError()", line});
-    report("ERROR_LAUNCH", problems.empty(), problems.empty() ? error.what() : problems);
+    const std::string problems =
+        compare(error, {"CUDA", static_cast<int>(expected), or_unknown(cudaGetErrorName(expected)),
+                        or_unknown(cudaGetErrorString(expected)), "cudaGetLastError()", line});
+    report("ERROR_LAUNCH", problems.empty(),
+           observed + "; " + (problems.empty() ? error.what() : problems));
   }
   SBMC_CUDA_CHECK(cudaDeviceSynchronize());
 }
 
+// The fields expected from SBMC_CUBLAS_CHECK for a status observed without the macro.
+Expected cublas_expected(cublasStatus_t status, const char* expression, int line) {
+  return {"cuBLAS",
+          static_cast<int>(status),
+          or_unknown(cublasGetStatusName(status)),
+          or_unknown(cublasGetStatusString(status)),
+          expression,
+          line};
+}
+
+std::string cublas_observed(const char* expression, cublasStatus_t status) {
+  return "observed " + or_unknown(cublasGetStatusName(status)) + " (" +
+         std::to_string(static_cast<int>(status)) + ") from " + expression;
+}
+
 void check_cublas_error() {
-  const CublasHandle handle;
-  const cublasHandle_t h = handle.get();
-  const int m = -1;  // a negative number of rows
+  const float value = 1.0f;
+  const float* const host = &value;
+  const DeviceBuffer<float> buffer(1);
+  float* const device = buffer.data();
+  const cublasStatus_t set_status = cublasSetVector(1, 0, host, 1, device, 1);
+  if (set_status != CUBLAS_STATUS_SUCCESS) {
+    const char* const expression = "cublasSetVector(1, 0, host, 1, device, 1)";
+    const std::string observed = cublas_observed(expression, set_status);
+    const int line = __LINE__ + 2;
+    try {
+      SBMC_CUBLAS_CHECK(cublasSetVector(1, 0, host, 1, device, 1));
+      report("ERROR_CUBLAS", false, observed + "; no exception from the macro");
+    } catch (const GpuError& error) {
+      const std::string problems = compare(error, cublas_expected(set_status, expression, line));
+      report("ERROR_CUBLAS", problems.empty(),
+             observed + "; " + (problems.empty() ? error.what() : problems));
+    }
+    return;
+  }
+  const cublasHandle_t h = nullptr;  // no handle
   const float alpha = 1.0f;
   const float beta = 0.0f;
-  float* const x = nullptr;
-  const int line = __LINE__ + 2;
-  try {
-    SBMC_CUBLAS_CHECK(cublasSgemv(h, CUBLAS_OP_N, m, 1, &alpha, x, 1, x, 1, &beta, x, 1));
-    report("ERROR_CUBLAS", false, "no exception");
-  } catch (const GpuError& error) {
-    const std::string problems = compare(
-        error, {"cuBLAS", static_cast<int>(CUBLAS_STATUS_INVALID_VALUE),
-                "CUBLAS_STATUS_INVALID_VALUE", cublasGetStatusString(CUBLAS_STATUS_INVALID_VALUE),
-                "cublasSgemv(h, CUBLAS_OP_N, m, 1, &alpha, x, 1, x, 1, &beta, x, 1)", line});
-    report("ERROR_CUBLAS", problems.empty(), problems.empty() ? error.what() : problems);
+  float* const x = device;
+  const cublasStatus_t gemv_status =
+      cublasSgemv(h, CUBLAS_OP_N, 1, 1, &alpha, x, 1, x, 1, &beta, x, 1);
+  if (gemv_status != CUBLAS_STATUS_SUCCESS) {
+    const char* const expression =
+        "cublasSgemv(h, CUBLAS_OP_N, 1, 1, &alpha, x, 1, x, 1, &beta, x, 1)";
+    const std::string observed = cublas_observed(expression, gemv_status);
+    const int line = __LINE__ + 2;
+    try {
+      SBMC_CUBLAS_CHECK(cublasSgemv(h, CUBLAS_OP_N, 1, 1, &alpha, x, 1, x, 1, &beta, x, 1));
+      report("ERROR_CUBLAS", false, observed + "; no exception from the macro");
+    } catch (const GpuError& error) {
+      const std::string problems = compare(error, cublas_expected(gemv_status, expression, line));
+      report("ERROR_CUBLAS", problems.empty(),
+             observed + "; " + (problems.empty() ? error.what() : problems));
+    }
+    return;
   }
+  report("ERROR_CUBLAS", false,
+         "neither cublasSetVector with elemSize 0 nor cublasSgemv with a null handle failed");
 }
 
 void check_cusparse_error() {

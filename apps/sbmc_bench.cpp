@@ -1,10 +1,12 @@
 // sbmc_bench: microbenchmarks of the GPU (phase 08, E4, first part): memory bandwidth, PCIe,
 // compute throughput and launch cost, the roofs of the roofline, with the SM clock measured
-// inside the kernels.
+// inside the kernels; and (part 3) the N x R layout benchmark.
 //
 //   sbmc_bench bandwidth|pcie|compute|launch|all [--device D] [--quick] [--warmup-ms 500]
 //              [--min-time-ms 1000] [--min-reps 5] [--round K] [--out FILE] [--notes TEXT]
 //              [--no-telemetry]
+//   sbmc_bench layout [--gset DIR] [--components product,update,transpose,pack] and the same
+//              common options
 //
 // Protocol of every point: warm-up with the same work until --warmup-ms have passed (at least one
 // repetition; the GPU starts from an idle state), then repetitions until there are at least
@@ -42,10 +44,42 @@
 // point also prints one line "BENCH ..." on stdout; the last line is "BENCH_DONE rows=<n>
 // fail=<k> seconds=<s>".
 //
-// Exit status: 0 every check PASS; 1 a check FAIL, a CUDA error or an error of the file; 2 an
-// error of the command line (before the GPU is used; also --device beyond the devices); 77 no
-// CUDA device. Messages on stderr start with "sbmc_bench: ".
+// layout (src/gpu/bench/layout.hpp; all does not include it): the step of the solvers split into
+// its parts, in column-major (col: element (i, r) at i + r N_pad) and row-major (row: at
+// i R + r) order, N_pad = N rounded up to a multiple of 32 with zero padding rows, columns and
+// signs. Dimensions: dense N 8000 and 20000 (J from DenseSpinGlass{N, 8003}, dense_rows_int8,
+// INT8 and FP32 on the device) and sparse G22 and G81 (J = -w in CSR from --gset, default
+// data/gset; a missing or unreadable file is an error, before the GPU is used); R = 1, 2, 4,
+// ..., 2048. --quick: N 1031, G22, R 1, 4, 33, and --min-time-ms 20 and --warmup-ms 20 unless
+// given. --components selects the components (default all four):
+// - product: sgemm (col, row), lt_int8 (col TN, row with S and F in CUBLASLT_ORDER_ROW),
+//   gemmex_int8 (row), dense; spmm_fp32 and spmm_int8 with ALG1, ALG2, ALG3 (col, row), sparse;
+// - update: update_f32 and update_i32, one dSB step with e_r = sum_i s_i F_i, for every distinct
+//   N_pad of the run (8000, 20000 and 2016 of G22; G81 shares 20000);
+// - transpose: transpose_s8 (signs row -> col) and transpose_i32 (fields col -> row), the row
+//   path of lt_int8 through its TN form (layout "row"), dense;
+// - pack: the signs into R x N_pad/32 words (col, row), dense.
+// Order: for every dimension (dense, then sparse), R and kernel (with its algorithm), col before
+// row; the device buffers are allocated and freed per group (dimension; R and component), so
+// that the largest dimension uses about 3 GiB of device memory. Every point is checked on its
+// first run on fresh data, before the measured repetitions: products on the columns 0 and R - 1
+// and on 256 elements from Philox against int64 on the host; update with e_r exact, x and y
+// within 1e-5 of sb_update on the host and the new signs equal to sb_sign of the device x;
+// transposes and pack exact. A combination that the library rejects gives a row with check
+// UNSUPPORTED, reps 0 and empty times (with the call and the status on the LAYOUT line of
+// stdout); it is not a failure. Bytes and operations: dense products 2 N_pad^2 R operations,
+// |J| + |S| + |F| bytes; sparse products 2 nnz R, nnz (4 + value) + 4 (n + 1) + |S| + |F| (|S|
+// and |F| of the N_pad x R matrices); update |x| + |y| + |F| + |s| + |s_out| + 8 R; transpose twice
+// the matrix; pack N_pad R + N_pad R / 8. One line "LAYOUT ..." per row on stdout, the last line
+// "BENCH_DONE rows=<n> fail=<k> unsupported=<u> seconds=<s>". CSV: layout schema 1 (kLayoutColumns
+// below), with the rules of the file of micro schema 1.
+//
+// Exit status: 0 every check PASS (or UNSUPPORTED); 1 a check FAIL, a CUDA error, an error of the
+// file or of the G-set; 2 an error of the command line (before the GPU is used; also --device
+// beyond the devices, --gset or --components without layout); 77 no CUDA device. Messages on
+// stderr start with "sbmc_bench: ".
 #include <cuda_runtime_api.h>
+#include <cusparse.h>
 
 #include <algorithm>
 #include <array>
@@ -60,21 +94,28 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 #include <CLI11/CLI11.hpp>
 #include <sbmc/build_info.hpp>
 #include <sbmc/error.hpp>
 #include <sbmc/gpu_info.hpp>
+#include <sbmc/instance.hpp>
 #include <sbmc/results.hpp>
+#include <sbmc/rudy.hpp>
+#include <sbmc/sb.hpp>
 
 #include "gpu/bench/bench_kernels.hpp"
+#include "gpu/bench/layout.hpp"
 #include "gpu/check.hpp"
 #include "gpu/gpu_sampler.hpp"
 #include "gpu/resources.hpp"
@@ -100,6 +141,7 @@ constexpr int kExitUsage = 2;
 constexpr int kExitSkip = 77;
 
 constexpr int kMicroSchemaVersion = 1;
+constexpr std::string_view kMicroSchema = "micro schema 1";
 constexpr std::size_t kMiB = std::size_t{1} << 20;
 constexpr int kLaunchBatch = 10000;
 // Shortest block whose clock is used: %globaltimer may advance in steps of 1 us, so a block of
@@ -164,6 +206,8 @@ struct Options {
   std::string out;
   std::string notes;
   bool no_telemetry = false;
+  std::string gset = "data/gset";       // layout only
+  std::vector<std::string> components;  // layout only; empty: all
 };
 
 // Copied from sbmc_spectrum.cpp: decimal integers only (CLI11 would accept octal and hexadecimal).
@@ -284,14 +328,21 @@ std::vector<double> sorted_copy(std::vector<double> values) {
 
 // --- The output file --------------------------------------------------------------------------
 
-std::string header_line() {
-  const std::vector<std::string> names(kColumns.begin(), kColumns.end());
+template <std::size_t Count>
+std::string header_of(const std::array<std::string_view, Count>& columns) {
+  const std::vector<std::string> names(columns.begin(), columns.end());
   return sbmc::csv_line(names);
 }
 
-// IoError when FILE exists, is not empty, and its first line is not `header` or its last byte is
-// not '\n'; the file is not modified. Returns true when it is missing or empty.
-bool check_output_file(const std::filesystem::path& file, const std::string& header) {
+std::string header_line() {
+  return header_of(kColumns);
+}
+
+// IoError when FILE exists, is not empty, and its first line is not `header` (of `schema`, for the
+// message) or its last byte is not '\n'; the file is not modified. Returns true when it is missing
+// or empty.
+bool check_output_file(const std::filesystem::path& file, const std::string& header,
+                       std::string_view schema) {
   std::error_code error;
   if (!std::filesystem::exists(file, error)) {
     if (error) {
@@ -315,9 +366,8 @@ bool check_output_file(const std::filesystem::path& file, const std::string& hea
     throw sbmc::IoError("cannot read " + file.string());
   }
   if (first != header) {
-    throw sbmc::IoError(file.string() +
-                        ": the first line is not the header of micro schema 1; the file was not "
-                        "modified");
+    throw sbmc::IoError(file.string() + ": the first line is not the header of " +
+                        std::string(schema) + "; the file was not modified");
   }
   in.clear();
   in.seekg(-1, std::ios::end);
@@ -331,9 +381,9 @@ bool check_output_file(const std::filesystem::path& file, const std::string& hea
 }
 
 void append_row(const std::filesystem::path& file, const std::string& header,
-                const std::vector<std::string>& row) {
+                std::string_view schema, const std::vector<std::string>& row) {
   const std::string line = sbmc::csv_line(row) + '\n';
-  const bool empty = check_output_file(file, header);
+  const bool empty = check_output_file(file, header, schema);
   std::ofstream out(file, std::ios::binary | std::ios::app);
   if (empty) {
     out << header << '\n';
@@ -574,7 +624,7 @@ class Runner {
     row.push_back(check ? "PASS" : "FAIL");
     row.push_back(options_.notes);
     if (!options_.out.empty()) {
-      append_row(options_.out, header_, row);
+      append_row(options_.out, header_, kMicroSchema, row);
     }
     std::printf(
         "BENCH %s %s size_bytes=%s reps=%zu t_median_ms=%s gbps=%s gops=%s "
@@ -971,10 +1021,848 @@ class Runner {
   int failures_ = 0;
 };
 
+// --- sbmc_bench layout --------------------------------------------------------------------------
+
+constexpr int kLayoutSchemaVersion = 1;
+constexpr std::string_view kLayoutSchema = "layout schema 1";
+constexpr std::uint64_t kDenseSeed = 8003;  // seed of the DenseSpinGlass of the dense dimensions
+constexpr int kCheckedElements = 256;       // elements checked besides the columns 0 and R - 1
+constexpr double kUpdateTolerance = 1e-5;   // x and y against sb_update on the host
+constexpr std::size_t kCheckChunk = std::size_t{1} << 22;  // elements per chunk of the checks
+
+// Layout schema 1. Empty field: not defined for the row (instance and nnz of a dense or of a
+// non-product row, algorithm of a non-product row, ops of a non-product row, times, gbps, gops and
+// telemetry of an UNSUPPORTED row, telemetry with --no-telemetry).
+// schema_version (1); timestamp, git_hash, dirty, host, os, gpu, cc, sm_count, driver,
+// cuda_runtime, cublas as in micro schema 1; cusparse ("12.8.6"); compiler; round; component
+// (product, update, transpose, pack); kernel (sgemm, lt_int8, gemmex_int8, spmm_fp32, spmm_int8,
+// update_f32, update_i32, transpose_s8, transpose_i32, pack); layout (col, row); n, n_pad,
+// replicas; instance (G-set name of a sparse product); nnz (of a sparse J, both directions);
+// algorithm (NN, TN, ROW_T, ROW_N, ROW for a rejected lt_int8 row, ALG1, ALG2, ALG3); bytes, ops
+// per repetition; reps (0 for UNSUPPORTED); t_median_ms, t_q1_ms, t_q3_ms; gbps; gops; the
+// telemetry of the window as in micro schema 1; check (PASS, FAIL, UNSUPPORTED); notes.
+constexpr std::array<std::string_view, 41> kLayoutColumns = {"schema_version",
+                                                             "timestamp",
+                                                             "git_hash",
+                                                             "dirty",
+                                                             "host",
+                                                             "os",
+                                                             "gpu",
+                                                             "cc",
+                                                             "sm_count",
+                                                             "driver",
+                                                             "cuda_runtime",
+                                                             "cublas",
+                                                             "cusparse",
+                                                             "compiler",
+                                                             "round",
+                                                             "component",
+                                                             "kernel",
+                                                             "layout",
+                                                             "n",
+                                                             "n_pad",
+                                                             "replicas",
+                                                             "instance",
+                                                             "nnz",
+                                                             "algorithm",
+                                                             "bytes",
+                                                             "ops",
+                                                             "reps",
+                                                             "t_median_ms",
+                                                             "t_q1_ms",
+                                                             "t_q3_ms",
+                                                             "gbps",
+                                                             "gops",
+                                                             "sm_clock_avg_mhz",
+                                                             "sm_clock_min_mhz",
+                                                             "temp_max_c",
+                                                             "power_avg_w",
+                                                             "pstates",
+                                                             "clock_event_reasons",
+                                                             "samples",
+                                                             "check",
+                                                             "notes"};
+
+std::string layout_header() {
+  return header_of(kLayoutColumns);
+}
+
+constexpr std::array<std::string_view, 4> kLayoutComponents = {"product", "update", "transpose",
+                                                               "pack"};
+
+// A sparse instance of the G-set.
+struct SparseInput {
+  std::string name;
+  sbmc::Graph graph;
+};
+
+// The G-set files of the run (G22, and G81 without --quick), read before the GPU is used.
+std::vector<SparseInput> read_sparse_inputs(const Options& options) {
+  std::vector<SparseInput> inputs;
+  const std::vector<std::string> names =
+      options.quick ? std::vector<std::string>{"G22"} : std::vector<std::string>{"G22", "G81"};
+  for (const std::string& name : names) {
+    const std::filesystem::path file = std::filesystem::path(options.gset) / name;
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(file, error)) {
+      throw sbmc::IoError("G-set file " + file.string() + " is missing or is not a file");
+    }
+    inputs.push_back({name, sbmc::read_rudy(file)});
+  }
+  return inputs;
+}
+
+// One row of the layout benchmark, before the measurement.
+struct LayoutPoint {
+  std::string component;
+  std::string kernel;
+  bench::Layout layout = bench::Layout::col;
+  std::int64_t n = 0;
+  std::int64_t n_pad = 0;
+  int replicas = 0;
+  std::string instance;
+  std::optional<std::int64_t> nnz;
+  std::string algorithm;
+  std::optional<double> bytes;
+  std::optional<double> ops;
+};
+
+// F(:, 0), F(:, R - 1) and kCheckedElements elements of F = J S, exact.
+struct ProductReference {
+  std::vector<std::int64_t> first;
+  std::vector<std::int64_t> last;
+  std::vector<std::array<std::int64_t, 3>> elements;  // i, r, F(i, r)
+};
+
+template <class RowTimes>
+ProductReference product_reference(std::int64_t n, std::int64_t n_pad, int replicas,
+                                   RowTimes row_times) {
+  std::map<std::int64_t, std::vector<std::int8_t>> columns;
+  const auto column = [&](std::int64_t r) -> const std::vector<std::int8_t>& {
+    auto found = columns.find(r);
+    if (found == columns.end()) {
+      found = columns.emplace(r, bench::sign_column(n, n_pad, r)).first;
+    }
+    return found->second;
+  };
+  ProductReference reference;
+  for (const std::int64_t r : {std::int64_t{0}, std::int64_t{replicas - 1}}) {
+    std::vector<std::int64_t> f(static_cast<std::size_t>(n_pad));
+    const std::vector<std::int8_t>& s = column(r);
+    for (std::int64_t i = 0; i < n_pad; ++i) {
+      f[static_cast<std::size_t>(i)] = row_times(i, std::span<const std::int8_t>(s));
+    }
+    (r == 0 ? reference.first : reference.last) = std::move(f);
+  }
+  for (int k = 0; k < kCheckedElements; ++k) {
+    const auto [i, r] = bench::sample_element(k, n_pad, replicas);
+    reference.elements.push_back({i, r, row_times(i, std::span<const std::int8_t>(column(r)))});
+  }
+  return reference;
+}
+
+class LayoutRunner {
+ public:
+  LayoutRunner(const Options& options, const sbmc::DeviceInfo& info, GpuSampler* sampler,
+               std::vector<SparseInput> sparse)
+      : options_(options),
+        info_(info),
+        sampler_(sampler),
+        sparse_(std::move(sparse)),
+        header_(layout_header()),
+        workspace_(bench::kLtWorkspaceBytes) {
+    const int cublas_major = info_.cublas_version / 10000;
+    const int cublas_minor = (info_.cublas_version / 100) % 100;
+    const int cublas_patch = info_.cublas_version % 100;
+    int cusparse_major = 0;
+    int cusparse_minor = 0;
+    int cusparse_patch = 0;
+    SBMC_CUSPARSE_CHECK(cusparseGetProperty(MAJOR_VERSION, &cusparse_major));
+    SBMC_CUSPARSE_CHECK(cusparseGetProperty(MINOR_VERSION, &cusparse_minor));
+    SBMC_CUSPARSE_CHECK(cusparseGetProperty(PATCH_LEVEL, &cusparse_patch));
+    fixed_ = {std::to_string(kLayoutSchemaVersion),
+              "",  // timestamp, per row
+              std::string(sbmc::build_info::git_hash),
+              sbmc::build_info::dirty < 0 ? std::string() : std::to_string(sbmc::build_info::dirty),
+              first_line_of("/proc/sys/kernel/hostname"),
+              os_pretty_name() + " / " + first_line_of("/proc/sys/kernel/osrelease"),
+              info_.name,
+              std::to_string(info_.cc_major) + "." + std::to_string(info_.cc_minor),
+              std::to_string(info_.sm_count),
+              cuda_version(info_.driver_version),
+              cuda_version(info_.runtime_version),
+              std::to_string(cublas_major) + "." + std::to_string(cublas_minor) + "." +
+                  std::to_string(cublas_patch),
+              std::to_string(cusparse_major) + "." + std::to_string(cusparse_minor) + "." +
+                  std::to_string(cusparse_patch),
+              std::string(sbmc::build_info::compiler) + " / nvcc " + SBMC_CUDA_COMPILER_VERSION,
+              std::to_string(options_.round)};
+    replicas_ = options_.quick
+                    ? std::vector<int>{1, 4, 33}
+                    : std::vector<int>{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048};
+    dense_ =
+        options_.quick ? std::vector<std::int64_t>{1031} : std::vector<std::int64_t>{8000, 20000};
+  }
+
+  void run() {
+    for (const std::int64_t n : dense_) {
+      dense_dimension(n);
+    }
+    for (const SparseInput& input : sparse_) {
+      sparse_dimension(input);
+    }
+  }
+
+  int rows() const { return rows_; }
+  int failures() const { return failures_; }
+  int unsupported() const { return unsupported_; }
+
+ private:
+  bool wants(std::string_view component) const {
+    return std::find(options_.components.begin(), options_.components.end(), component) !=
+           options_.components.end();
+  }
+
+  cudaStream_t stream() const { return stream_.get(); }
+  int sm() const { return info_.sm_count; }
+
+  void synchronize() const { SBMC_CUDA_CHECK(cudaStreamSynchronize(stream())); }
+
+  template <class Work>
+  double timed(Work&& work) {
+    timer_.start(stream());
+    work();
+    timer_.stop(stream());
+    return timer_.elapsed_ms();
+  }
+
+  // The protocol of micro schema 1 (warm-up, then repetitions), without the in-kernel clocks.
+  template <class RepFunction>
+  Measured measure(RepFunction&& rep) {
+    Measured measured;
+    const Clock::time_point warm_start = Clock::now();
+    do {
+      measured.ok = rep().ok && measured.ok;
+    } while (ms_since(warm_start) < options_.warmup_ms);
+    measured.first = Clock::now();
+    while (static_cast<int>(measured.ms.size()) < options_.min_reps ||
+           ms_since(measured.first) < options_.min_time_ms) {
+      const Rep result = rep();
+      measured.ms.push_back(result.ms);
+      measured.ok = result.ok && measured.ok;
+    }
+    measured.last = Clock::now();
+    return measured;
+  }
+
+  // One row: `measured` null for an UNSUPPORTED combination.
+  void record(const LayoutPoint& point, const Measured* measured, std::string_view check,
+              const std::string& reason = {}) {
+    sbmc::gpu::TelemetryWindow window;
+    bool telemetry = false;
+    if (sampler_ != nullptr && measured != nullptr) {
+      std::this_thread::sleep_until(measured->last + GpuSampler::kWindowTail);
+      telemetry = sampler_->active() || sampler_->sample_count() > 0;
+      if (telemetry) {
+        window = sampler_->window(measured->first, measured->last);
+      }
+    }
+    std::vector<std::string> row = fixed_;
+    row[1] = utc_timestamp();
+    row.push_back(point.component);
+    row.push_back(point.kernel);
+    row.push_back(bench::layout_name(point.layout));
+    row.push_back(std::to_string(point.n));
+    row.push_back(std::to_string(point.n_pad));
+    row.push_back(std::to_string(point.replicas));
+    row.push_back(point.instance);
+    row.push_back(point.nnz ? std::to_string(*point.nnz) : std::string());
+    row.push_back(point.algorithm);
+    row.push_back(optional_number(point.bytes));
+    row.push_back(optional_number(point.ops));
+    if (measured != nullptr) {
+      const std::vector<double> times = sorted_copy(measured->ms);
+      const double median = quantile(times, 0.5);
+      const double seconds = median / 1000.0;
+      row.push_back(std::to_string(measured->ms.size()));
+      row.push_back(number(median));
+      row.push_back(number(quantile(times, 0.25)));
+      row.push_back(number(quantile(times, 0.75)));
+      row.push_back(point.bytes && seconds > 0.0 ? number(*point.bytes / seconds / 1e9)
+                                                 : std::string());
+      row.push_back(point.ops && seconds > 0.0 ? number(*point.ops / seconds / 1e9)
+                                               : std::string());
+    } else {
+      row.insert(row.end(), {"0", "", "", "", "", ""});
+    }
+    row.push_back(telemetry ? optional_number(window.sm_clock_avg_mhz) : std::string());
+    row.push_back(telemetry ? optional_number(window.sm_clock_min_mhz) : std::string());
+    row.push_back(telemetry ? optional_number(window.temp_max_c) : std::string());
+    row.push_back(telemetry ? optional_number(window.power_avg_w) : std::string());
+    row.push_back(telemetry ? window.pstates : std::string());
+    row.push_back(telemetry && window.clock_event_reasons
+                      ? sbmc::gpu::format_event_reasons(*window.clock_event_reasons)
+                      : std::string());
+    row.push_back(telemetry ? std::to_string(window.samples) : std::string());
+    row.push_back(std::string(check));
+    row.push_back(options_.notes);
+    if (!options_.out.empty()) {
+      append_row(options_.out, header_, kLayoutSchema, row);
+    }
+    const auto field = [&row](std::size_t k) { return row[k].empty() ? "-" : row[k].c_str(); };
+    std::printf(
+        "LAYOUT %s %s %s n=%s n_pad=%s R=%s instance=%s algorithm=%s reps=%s t_median_ms=%s "
+        "gbps=%s gops=%s samples=%s check=%s%s%s\n",
+        field(15), field(16), field(17), field(18), field(19), field(20), field(21), field(23),
+        field(26), field(27), field(30), field(31), field(38), field(39),
+        reason.empty() ? "" : " reason=", reason.c_str());
+    std::fflush(stdout);
+    ++rows_;
+    if (check == "FAIL") {
+      ++failures_;
+    } else if (check == "UNSUPPORTED") {
+      ++unsupported_;
+    }
+  }
+
+  static std::string reason_of(const bench::LayoutProduct& product) {
+    return product.rejection() ? product.rejection()->call + ":" + product.rejection()->status
+                               : std::string();
+  }
+
+  // A product: the check on its first run on fresh data (prepare()), then the measurement.
+  template <class Prepare, class Check>
+  void product_point(LayoutPoint point, bench::LayoutProduct& product, Prepare prepare,
+                     Check check) {
+    point.algorithm = product.algorithm();
+    if (!product.supported()) {
+      record(point, nullptr, "UNSUPPORTED", reason_of(product));
+      return;
+    }
+    prepare();
+    if (!product.run(stream())) {
+      record(point, nullptr, "UNSUPPORTED", reason_of(product));
+      return;
+    }
+    synchronize();
+    const bool ok = check();
+    const Measured measured = measure([&] {
+      Rep rep;
+      rep.ms = timed([&] { rep.ok = product.run(stream()); });
+      return rep;
+    });
+    record(point, &measured, ok && measured.ok ? "PASS" : "FAIL");
+  }
+
+  // Column r of an n_pad x R matrix in the layout, to the host.
+  template <class T>
+  std::vector<T> fetch_column(const T* matrix, bench::Layout layout, std::int64_t n_pad,
+                              int replicas, std::int64_t r) {
+    std::vector<T> column(static_cast<std::size_t>(n_pad));
+    if (layout == bench::Layout::col) {
+      SBMC_CUDA_CHECK(cudaMemcpyAsync(column.data(), matrix + r * n_pad, column.size() * sizeof(T),
+                                      cudaMemcpyDeviceToHost, stream()));
+    } else {
+      SBMC_CUDA_CHECK(cudaMemcpy2DAsync(column.data(), sizeof(T), matrix + r, replicas * sizeof(T),
+                                        sizeof(T), static_cast<std::size_t>(n_pad),
+                                        cudaMemcpyDeviceToHost, stream()));
+    }
+    synchronize();
+    return column;
+  }
+
+  template <class T>
+  bool check_product(const T* f, bench::Layout layout, std::int64_t n_pad, int replicas,
+                     const ProductReference& reference) {
+    const auto equal = [](T value, std::int64_t expected) {
+      return static_cast<double>(value) == static_cast<double>(expected);
+    };
+    const auto column_ok = [&](std::int64_t r, const std::vector<std::int64_t>& expected) {
+      const std::vector<T> column = fetch_column(f, layout, n_pad, replicas, r);
+      for (std::size_t i = 0; i < column.size(); ++i) {
+        if (!equal(column[i], expected[i])) {
+          return false;
+        }
+      }
+      return true;
+    };
+    if (!column_ok(0, reference.first) || !column_ok(replicas - 1, reference.last)) {
+      return false;
+    }
+    std::vector<T> values(reference.elements.size());
+    for (std::size_t k = 0; k < values.size(); ++k) {
+      const auto& [i, r, expected] = reference.elements[k];
+      SBMC_CUDA_CHECK(cudaMemcpyAsync(&values[k],
+                                      f + bench::layout_index(layout, i, r, n_pad, replicas),
+                                      sizeof(T), cudaMemcpyDeviceToHost, stream()));
+    }
+    synchronize();
+    for (std::size_t k = 0; k < values.size(); ++k) {
+      if (!equal(values[k], reference.elements[k][2])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  template <class T>
+  std::vector<T> to_host(const DeviceBuffer<T>& device) {
+    std::vector<T> host(device.size());
+    if (!host.empty()) {
+      SBMC_CUDA_CHECK(cudaMemcpyAsync(host.data(), device.data(), device.bytes(),
+                                      cudaMemcpyDeviceToHost, stream()));
+      synchronize();
+    }
+    return host;
+  }
+
+  template <class T>
+  void zero(const DeviceBuffer<T>& device) {
+    SBMC_CUDA_CHECK(cudaMemsetAsync(device.data(), 0, device.bytes(), stream()));
+  }
+
+  // --- Dimensions --------------------------------------------------------------------------------
+
+  void dense_dimension(std::int64_t n) {
+    const std::int64_t n_pad = bench::padded(n);
+    const bool run_updates = wants("update") && updated_.insert(n_pad).second;
+    std::vector<std::int8_t> j_host;
+    DeviceBuffer<std::int8_t> j_i8;
+    DeviceBuffer<float> j_f32;
+    if (wants("product")) {
+      const auto elements = static_cast<std::size_t>(n_pad * n_pad);
+      j_host.resize(elements);
+      sbmc::dense_rows_int8(sbmc::DenseSpinGlass{n, kDenseSeed}, 0, n_pad, n_pad,
+                            std::span<std::int8_t>(j_host));
+      j_i8 = DeviceBuffer<std::int8_t>(elements);
+      j_f32 = DeviceBuffer<float>(elements);
+      SBMC_CUDA_CHECK(
+          cudaMemcpyAsync(j_i8.data(), j_host.data(), elements, cudaMemcpyHostToDevice, stream()));
+      bench::launch_int8_to_float(j_i8.data(), j_f32.data(), elements, sm(), stream());
+      synchronize();
+    }
+    for (const int replicas : replicas_) {
+      if (wants("product")) {
+        dense_products(n, n_pad, replicas, j_host, j_i8, j_f32);
+      }
+      if (wants("transpose")) {
+        transposes(n, n_pad, replicas);
+      }
+      if (wants("pack")) {
+        packs(n, n_pad, replicas);
+      }
+      if (run_updates) {
+        updates(n, n_pad, replicas);
+      }
+    }
+  }
+
+  void sparse_dimension(const SparseInput& input) {
+    const std::int64_t n = input.graph.n;
+    const std::int64_t n_pad = bench::padded(n);
+    const bool run_updates = wants("update") && updated_.insert(n_pad).second;
+    const bench::HostCsr csr = bench::csr_of(input.graph);
+    const auto nnz = static_cast<std::int64_t>(csr.columns.size());
+    std::vector<float> values_f32(csr.values.size());
+    std::vector<std::int8_t> values_i8(csr.values.size());
+    for (std::size_t k = 0; k < csr.values.size(); ++k) {
+      if (csr.values[k] < -127 || csr.values[k] > 127) {
+        throw sbmc::InvalidArgument(input.name + ": a weight does not fit INT8");
+      }
+      values_f32[k] = static_cast<float>(csr.values[k]);
+      values_i8[k] = static_cast<std::int8_t>(csr.values[k]);
+    }
+    DeviceBuffer<std::int32_t> offsets(csr.offsets.size());
+    DeviceBuffer<std::int32_t> columns(csr.columns.size());
+    DeviceBuffer<float> device_f32(values_f32.size());
+    DeviceBuffer<std::int8_t> device_i8(values_i8.size());
+    sbmc::gpu::copy_to_device(offsets, std::span<const std::int32_t>(csr.offsets));
+    sbmc::gpu::copy_to_device(columns, std::span<const std::int32_t>(csr.columns));
+    sbmc::gpu::copy_to_device(device_f32, std::span<const float>(values_f32));
+    sbmc::gpu::copy_to_device(device_i8, std::span<const std::int8_t>(values_i8));
+    // The synchronous copies use the legacy default stream, which a non-blocking stream does not
+    // wait for.
+    SBMC_CUDA_CHECK(cudaDeviceSynchronize());
+    bench::DeviceCsr device{n, nnz, offsets.data(), columns.data(), nullptr};
+    for (const int replicas : replicas_) {
+      if (wants("product")) {
+        sparse_products(input, csr, device, device_f32.data(), device_i8.data(), n_pad, replicas);
+      }
+      if (run_updates) {
+        updates(n, n_pad, replicas);
+      }
+    }
+  }
+
+  // --- Products ----------------------------------------------------------------------------------
+
+  void dense_products(std::int64_t n, std::int64_t n_pad, int replicas,
+                      const std::vector<std::int8_t>& j_host, const DeviceBuffer<std::int8_t>& j_i8,
+                      const DeviceBuffer<float>& j_f32) {
+    const auto count = static_cast<std::size_t>(n_pad * replicas);
+    DeviceBuffer<float> s_f32(count);
+    DeviceBuffer<std::int8_t> s_i8(count);
+    DeviceBuffer<float> f_f32(count);
+    DeviceBuffer<std::int32_t> f_i32(count);
+    const ProductReference reference =
+        product_reference(n, n_pad, replicas, [&](std::int64_t i, std::span<const std::int8_t> s) {
+          return bench::dense_row_times(std::span<const std::int8_t>(j_host), n_pad, i, s);
+        });
+    const double square = static_cast<double>(n_pad) * static_cast<double>(n_pad);
+    const double matrix = static_cast<double>(count);
+    const double ops = 2.0 * square * replicas;
+    LayoutPoint point{"product",    "", bench::Layout::col, n,  n_pad, replicas, "",
+                      std::nullopt, "", std::nullopt,       ops};
+
+    for (const bench::Layout layout : {bench::Layout::col, bench::Layout::row}) {
+      point.kernel = "sgemm";
+      point.layout = layout;
+      point.bytes = 4.0 * square + 4.0 * matrix + 4.0 * matrix;
+      bench::SgemmProduct product(cublas_.get(), layout, n_pad, replicas, j_f32.data(),
+                                  s_f32.data(), f_f32.data());
+      product_point(
+          point, product,
+          [&] {
+            bench::launch_fill_signs(layout, n, n_pad, replicas, nullptr, s_f32.data(), sm(),
+                                     stream());
+            zero(f_f32);
+          },
+          [&] { return check_product(f_f32.data(), layout, n_pad, replicas, reference); });
+    }
+    const auto int8_point = [&](bench::LayoutProduct& product, bench::Layout layout) {
+      point.layout = layout;
+      point.bytes = square + matrix + 4.0 * matrix;
+      product_point(
+          point, product,
+          [&] {
+            bench::launch_fill_signs(layout, n, n_pad, replicas, s_i8.data(), nullptr, sm(),
+                                     stream());
+            zero(f_i32);
+          },
+          [&] { return check_product(f_i32.data(), layout, n_pad, replicas, reference); });
+    };
+    for (const bench::Layout layout : {bench::Layout::col, bench::Layout::row}) {
+      point.kernel = "lt_int8";
+      bench::LtInt8Product product(lt_.get(), layout, n_pad, replicas, j_i8.data(), s_i8.data(),
+                                   f_i32.data(), workspace_.data(), workspace_.bytes());
+      int8_point(product, layout);
+    }
+    point.kernel = "gemmex_int8";
+    bench::GemmExInt8Product gemmex(cublas_.get(), n_pad, replicas, j_i8.data(), s_i8.data(),
+                                    f_i32.data());
+    int8_point(gemmex, bench::Layout::row);
+  }
+
+  void sparse_products(const SparseInput& input, const bench::HostCsr& csr, bench::DeviceCsr device,
+                       const float* values_f32, const std::int8_t* values_i8, std::int64_t n_pad,
+                       int replicas) {
+    const std::int64_t n = csr.n;
+    const auto count = static_cast<std::size_t>(n_pad * replicas);
+    DeviceBuffer<float> s_f32(count);
+    DeviceBuffer<std::int8_t> s_i8(count);
+    DeviceBuffer<float> f_f32(count);
+    DeviceBuffer<std::int32_t> f_i32(count);
+    const ProductReference reference =
+        product_reference(n, n_pad, replicas, [&](std::int64_t i, std::span<const std::int8_t> s) {
+          return bench::sparse_row_times(csr, i, s);
+        });
+    const double matrix = static_cast<double>(count);
+    const double nnz = static_cast<double>(device.nnz);
+    LayoutPoint point{"product", "",           bench::Layout::col,  n,
+                      n_pad,     replicas,     input.name,          device.nnz,
+                      "",        std::nullopt, 2.0 * nnz * replicas};
+    for (const bench::SpmmValue value : {bench::SpmmValue::f32, bench::SpmmValue::i8}) {
+      const bool f32 = value == bench::SpmmValue::f32;
+      point.kernel = f32 ? "spmm_fp32" : "spmm_int8";
+      point.bytes = nnz * (4.0 + (f32 ? 4.0 : 1.0)) + 4.0 * static_cast<double>(n + 1) +
+                    (f32 ? 4.0 : 1.0) * matrix + 4.0 * matrix;
+      device.values = f32 ? static_cast<const void*>(values_f32) : values_i8;
+      for (const cusparseSpMMAlg_t alg :
+           {CUSPARSE_SPMM_CSR_ALG1, CUSPARSE_SPMM_CSR_ALG2, CUSPARSE_SPMM_CSR_ALG3}) {
+        for (const bench::Layout layout : {bench::Layout::col, bench::Layout::row}) {
+          point.layout = layout;
+          const void* const s = f32 ? static_cast<const void*>(s_f32.data()) : s_i8.data();
+          void* const f = f32 ? static_cast<void*>(f_f32.data()) : f_i32.data();
+          bench::SpmmProduct product(cusparse_.get(), layout, value, alg, device, n_pad, replicas,
+                                     s, f);
+          product_point(
+              point, product,
+              [&] {
+                bench::launch_fill_signs(layout, n, n_pad, replicas, f32 ? nullptr : s_i8.data(),
+                                         f32 ? s_f32.data() : nullptr, sm(), stream());
+                zero(f_f32);
+                zero(f_i32);
+              },
+              [&] {
+                return f32 ? check_product(f_f32.data(), layout, n_pad, replicas, reference)
+                           : check_product(f_i32.data(), layout, n_pad, replicas, reference);
+              });
+        }
+      }
+    }
+  }
+
+  // --- Transposes and pack -----------------------------------------------------------------------
+
+  // A kernel with its exact check: run() once on fresh data, check(), then the measurement.
+  template <class Run, class Check>
+  void kernel_point(const LayoutPoint& point, Run run_once, Check check) {
+    run_once();
+    synchronize();
+    const bool ok = check();
+    const Measured measured = measure([&] {
+      Rep rep;
+      rep.ms = timed(run_once);
+      return rep;
+    });
+    record(point, &measured, ok && measured.ok ? "PASS" : "FAIL");
+  }
+
+  void transposes(std::int64_t n, std::int64_t n_pad, int replicas) {
+    const auto count = static_cast<std::size_t>(n_pad * replicas);
+    LayoutPoint point{"transpose",
+                      "transpose_s8",
+                      bench::Layout::row,
+                      n,
+                      n_pad,
+                      replicas,
+                      "",
+                      std::nullopt,
+                      "",
+                      2.0 * static_cast<double>(count),
+                      std::nullopt};
+    {
+      DeviceBuffer<std::int8_t> in(count);
+      DeviceBuffer<std::int8_t> out(count);
+      bench::launch_fill_signs(bench::Layout::row, n, n_pad, replicas, in.data(), nullptr, sm(),
+                               stream());
+      zero(out);
+      kernel_point(
+          point,
+          [&] { bench::launch_transpose_s8(in.data(), out.data(), n_pad, replicas, stream()); },
+          [&] {
+            const std::vector<std::int8_t> source = to_host(in);
+            const std::vector<std::int8_t> result = to_host(out);
+            for (std::int64_t i = 0; i < n_pad; ++i) {
+              for (std::int64_t r = 0; r < replicas; ++r) {
+                if (result[static_cast<std::size_t>(i + r * n_pad)] !=
+                    source[static_cast<std::size_t>(i * replicas + r)]) {
+                  return false;
+                }
+              }
+            }
+            return true;
+          });
+    }
+    {
+      point.kernel = "transpose_i32";
+      point.bytes = 8.0 * static_cast<double>(count);
+      DeviceBuffer<std::int32_t> in(count);
+      DeviceBuffer<std::int32_t> out(count);
+      bench::launch_fill_field(bench::Layout::col, n, n_pad, replicas, bench::field_bound(n),
+                               in.data(), nullptr, sm(), stream());
+      zero(out);
+      kernel_point(
+          point,
+          [&] { bench::launch_transpose_i32(in.data(), out.data(), replicas, n_pad, stream()); },
+          [&] {
+            const std::vector<std::int32_t> source = to_host(in);
+            const std::vector<std::int32_t> result = to_host(out);
+            for (std::int64_t i = 0; i < n_pad; ++i) {
+              for (std::int64_t r = 0; r < replicas; ++r) {
+                if (result[static_cast<std::size_t>(i * replicas + r)] !=
+                    source[static_cast<std::size_t>(i + r * n_pad)]) {
+                  return false;
+                }
+              }
+            }
+            return true;
+          });
+    }
+  }
+
+  void packs(std::int64_t n, std::int64_t n_pad, int replicas) {
+    const auto count = static_cast<std::size_t>(n_pad * replicas);
+    DeviceBuffer<std::int8_t> s(count);
+    DeviceBuffer<std::uint32_t> words(count / 32);
+    const double bytes = static_cast<double>(count) + static_cast<double>(count) / 8.0;
+    for (const bench::Layout layout : {bench::Layout::col, bench::Layout::row}) {
+      const LayoutPoint point{"pack", "pack",       layout, n,     n_pad,       replicas,
+                              "",     std::nullopt, "",     bytes, std::nullopt};
+      bench::launch_fill_signs(layout, n, n_pad, replicas, s.data(), nullptr, sm(), stream());
+      zero(words);
+      kernel_point(
+          point,
+          [&] {
+            bench::launch_pack(layout, s.data(), words.data(), n_pad, replicas, sm(), stream());
+          },
+          [&] {
+            return to_host(words) == bench::pack_reference(layout, to_host(s), n_pad, replicas);
+          });
+    }
+  }
+
+  // --- The update --------------------------------------------------------------------------------
+
+  // Every element of the first step against sb_update on the host (x and y within
+  // kUpdateTolerance, bench::update_agrees, s_out = sb_sign(x of the device) or 0 in the padding)
+  // and e_r exact, in chunks of kCheckChunk elements.
+  template <class Field, class Sign>
+  bool check_update(bench::Layout layout, std::int64_t n, std::int64_t n_pad, int replicas,
+                    const bench::UpdateParams& params, const DeviceBuffer<float>& x0,
+                    const DeviceBuffer<float>& y0, const DeviceBuffer<float>& x,
+                    const DeviceBuffer<float>& y, const DeviceBuffer<Field>& field,
+                    const DeviceBuffer<Sign>& s, const DeviceBuffer<Sign>& s_out,
+                    const DeviceBuffer<long long>& e) {
+    const std::size_t count = x.size();
+    std::vector<long long> expected(static_cast<std::size_t>(replicas), 0);
+    std::vector<float> hx0;
+    std::vector<float> hy0;
+    std::vector<float> hx;
+    std::vector<float> hy;
+    std::vector<Field> hf;
+    std::vector<Sign> hs;
+    std::vector<Sign> hs_out;
+    const auto fetch = [&](auto& host, const auto& device, std::size_t first, std::size_t size) {
+      host.resize(size);
+      SBMC_CUDA_CHECK(cudaMemcpyAsync(host.data(), device.data() + first, size * sizeof(host[0]),
+                                      cudaMemcpyDeviceToHost, stream()));
+    };
+    bool ok = true;
+    for (std::size_t first = 0; first < count && ok; first += kCheckChunk) {
+      const std::size_t size = std::min(kCheckChunk, count - first);
+      fetch(hx0, x0, first, size);
+      fetch(hy0, y0, first, size);
+      fetch(hx, x, first, size);
+      fetch(hy, y, first, size);
+      fetch(hf, field, first, size);
+      fetch(hs, s, first, size);
+      fetch(hs_out, s_out, first, size);
+      synchronize();
+      for (std::size_t k = 0; k < size && ok; ++k) {
+        const auto element = static_cast<std::int64_t>(first + k);
+        const std::int64_t i = layout == bench::Layout::col ? element % n_pad : element / replicas;
+        const std::int64_t r = layout == bench::Layout::col ? element / n_pad : element % replicas;
+        const Sign sign = i < n ? static_cast<Sign>(sbmc::sb_sign(hx[k])) : Sign{0};
+        ok = bench::update_agrees(hx0[k], hy0[k], static_cast<float>(hf[k]), params, hx[k], hy[k],
+                                  kUpdateTolerance) &&
+             hs_out[k] == sign;
+        expected[static_cast<std::size_t>(r)] +=
+            static_cast<long long>(hs[k]) * static_cast<long long>(hf[k]);
+      }
+    }
+    std::vector<long long> got(static_cast<std::size_t>(replicas));
+    SBMC_CUDA_CHECK(cudaMemcpyAsync(got.data(), e.data(), got.size() * sizeof(long long),
+                                    cudaMemcpyDeviceToHost, stream()));
+    synchronize();
+    return ok && got == expected;
+  }
+
+  template <class Field, class Sign, class Launch>
+  void update_kernel(std::string_view kernel, std::int64_t n, std::int64_t n_pad, int replicas,
+                     Launch launch) {
+    const auto count = static_cast<std::size_t>(n_pad * replicas);
+    const bench::UpdateParams params = bench::update_params(n);
+    const std::int32_t bound = bench::field_bound(n);
+    DeviceBuffer<float> x(count);
+    DeviceBuffer<float> y(count);
+    DeviceBuffer<float> x0(count);
+    DeviceBuffer<float> y0(count);
+    DeviceBuffer<Field> field(count);
+    DeviceBuffer<Sign> s(count);
+    DeviceBuffer<Sign> s_out(count);
+    DeviceBuffer<long long> e(2 * static_cast<std::size_t>(replicas));
+    const double bytes =
+        static_cast<double>(count) * (8.0 + sizeof(Field) + 2.0 * sizeof(Sign)) + 8.0 * replicas;
+    for (const bench::Layout layout : {bench::Layout::col, bench::Layout::row}) {
+      const LayoutPoint point{"update", std::string(kernel), layout, n,     n_pad,       replicas,
+                              "",       std::nullopt,        "",     bytes, std::nullopt};
+      bench::launch_fill_state(layout, n, n_pad, replicas, x.data(), y.data(), sm(), stream());
+      if constexpr (std::is_same_v<Field, float>) {
+        bench::launch_fill_field(layout, n, n_pad, replicas, bound, nullptr, field.data(), sm(),
+                                 stream());
+        bench::launch_fill_signs(layout, n, n_pad, replicas, nullptr, s.data(), sm(), stream());
+      } else {
+        bench::launch_fill_field(layout, n, n_pad, replicas, bound, field.data(), nullptr, sm(),
+                                 stream());
+        bench::launch_fill_signs(layout, n, n_pad, replicas, s.data(), nullptr, sm(), stream());
+      }
+      zero(s_out);
+      zero(e);
+      SBMC_CUDA_CHECK(
+          cudaMemcpyAsync(x0.data(), x.data(), x.bytes(), cudaMemcpyDeviceToDevice, stream()));
+      SBMC_CUDA_CHECK(
+          cudaMemcpyAsync(y0.data(), y.data(), y.bytes(), cudaMemcpyDeviceToDevice, stream()));
+      launch(layout, params, x, y, field, s, s_out, e.data(), e.data() + replicas);
+      synchronize();
+      const bool ok =
+          check_update(layout, n, n_pad, replicas, params, x0, y0, x, y, field, s, s_out, e);
+      // Double buffer of e: repetition k adds to slot k mod 2 and clears the other one.
+      zero(e);
+      long long step = 0;
+      const Measured measured = measure([&] {
+        Rep rep;
+        long long* const slot = e.data() + (step % 2) * replicas;
+        long long* const other = e.data() + ((step + 1) % 2) * replicas;
+        ++step;
+        rep.ms = timed([&] { launch(layout, params, x, y, field, s, s_out, slot, other); });
+        return rep;
+      });
+      record(point, &measured, ok && measured.ok ? "PASS" : "FAIL");
+    }
+  }
+
+  void updates(std::int64_t n, std::int64_t n_pad, int replicas) {
+    update_kernel<float, float>(
+        "update_f32", n, n_pad, replicas,
+        [&](bench::Layout layout, const bench::UpdateParams& params, DeviceBuffer<float>& x,
+            DeviceBuffer<float>& y, DeviceBuffer<float>& field, DeviceBuffer<float>& s,
+            DeviceBuffer<float>& s_out, long long* accumulate, long long* clear) {
+          bench::launch_update_f32(layout, n, n_pad, replicas, params, x.data(), y.data(),
+                                   field.data(), s.data(), s_out.data(), accumulate, clear, sm(),
+                                   stream());
+        });
+    update_kernel<std::int32_t, std::int8_t>(
+        "update_i32", n, n_pad, replicas,
+        [&](bench::Layout layout, const bench::UpdateParams& params, DeviceBuffer<float>& x,
+            DeviceBuffer<float>& y, DeviceBuffer<std::int32_t>& field, DeviceBuffer<std::int8_t>& s,
+            DeviceBuffer<std::int8_t>& s_out, long long* accumulate, long long* clear) {
+          bench::launch_update_i32(layout, n, n_pad, replicas, params, x.data(), y.data(),
+                                   field.data(), s.data(), s_out.data(), accumulate, clear, sm(),
+                                   stream());
+        });
+  }
+
+  const Options& options_;
+  const sbmc::DeviceInfo& info_;
+  GpuSampler* sampler_;
+  std::vector<SparseInput> sparse_;
+  std::string header_;
+  std::vector<std::string> fixed_;
+  std::vector<int> replicas_;
+  std::vector<std::int64_t> dense_;
+  std::set<std::int64_t> updated_;  // n_pad whose updates were measured
+  sbmc::gpu::Stream stream_;
+  sbmc::gpu::EventTimer timer_;
+  sbmc::gpu::CublasHandle cublas_;
+  sbmc::gpu::CublasLtHandle lt_;
+  sbmc::gpu::CusparseHandle cusparse_;
+  DeviceBuffer<std::byte> workspace_;
+  int rows_ = 0;
+  int failures_ = 0;
+  int unsupported_ = 0;
+};
+
 int run(const Options& options) {
-  const std::string header = header_line();
+  const bool layout = options.bench == "layout";
+  const std::string header = layout ? layout_header() : header_line();
   if (!options.out.empty()) {
-    check_output_file(options.out, header);
+    check_output_file(options.out, header, layout ? kLayoutSchema : kMicroSchema);
+  }
+  std::vector<SparseInput> sparse;
+  if (layout && std::any_of(options.components.begin(), options.components.end(),
+                            [](const std::string& c) { return c == "product" || c == "update"; })) {
+    sparse = read_sparse_inputs(options);
   }
   const int count = sbmc::gpu_device_count();
   if (count == 0) {
@@ -998,6 +1886,16 @@ int run(const Options& options) {
   if (!options.no_telemetry) {
     sampler.emplace(GpuSampler::Options{options.device, 100, "sbmc_bench: "});
   }
+  if (layout) {
+    LayoutRunner runner(options, info, sampler ? &*sampler : nullptr, std::move(sparse));
+    runner.run();
+    if (sampler) {
+      sampler->stop();
+    }
+    std::printf("BENCH_DONE rows=%d fail=%d unsupported=%d seconds=%.1f\n", runner.rows(),
+                runner.failures(), runner.unsupported(), ms_since(start) / 1000.0);
+    return runner.failures() == 0 ? kExitPass : kExitFail;
+  }
   Runner runner(options, info, sampler ? &*sampler : nullptr);
   const std::vector<std::string_view> benches =
       options.bench == "all"
@@ -1020,7 +1918,9 @@ int main(int argc, char** argv) {
   Options options;
   CLI::App app{
       "Microbenchmarks of the GPU: memory bandwidth, PCIe, compute throughput and launch cost, "
-      "with the SM clock measured inside the kernels; one CSV row per point (micro schema 1).",
+      "with the SM clock measured inside the kernels; one CSV row per point (micro schema 1). "
+      "layout: the N x R products, update, transposes and pack in column-major and row-major "
+      "order (layout schema 1).",
       "sbmc_bench"};
   app.failure_message([](const CLI::App* parser, const CLI::Error& e) {
     const std::string message = CLI::FailureMessage::simple(parser, e);
@@ -1031,16 +1931,18 @@ int main(int argc, char** argv) {
       "an error of the command line; 77 no CUDA device. The protocol, the benchmarks and the "
       "columns of the CSV are described at the top of apps/sbmc_bench.cpp.");
   const CLI::Validator decimal = decimal_integer();
-  app.add_option("bench", options.bench, "bandwidth, pcie, compute, launch or all")
+  app.add_option("bench", options.bench,
+                 "bandwidth, pcie, compute, launch, all (the four) or layout")
       ->required()
-      ->check(CLI::IsMember({"bandwidth", "pcie", "compute", "launch", "all"}));
+      ->check(CLI::IsMember({"bandwidth", "pcie", "compute", "launch", "all", "layout"}));
   app.add_option("--device", options.device, "CUDA device")
       ->capture_default_str()
       ->type_name("D")
       ->transform(decimal)
       ->check(CLI::Range(0, 1023));
   app.add_flag("--quick", options.quick,
-               "Small arrays (at most 64 MiB) and short times, for the tests");
+               "Small arrays (at most 64 MiB) and short times, for the tests; layout: N 1031, G22, "
+               "R 1, 4, 33");
   CLI::Option* warmup = app.add_option("--warmup-ms", options.warmup_ms,
                                        "Warm-up of every point, in ms (20 with --quick)")
                             ->capture_default_str()
@@ -1049,7 +1951,8 @@ int main(int argc, char** argv) {
                             ->check(CLI::Range(0, 3600000));
   CLI::Option* min_time =
       app.add_option("--min-time-ms", options.min_time_ms,
-                     "Minimum duration of the repetitions of every point, in ms (50 with --quick)")
+                     "Minimum duration of the repetitions of every point, in ms (50 with --quick, "
+                     "20 with layout --quick)")
           ->capture_default_str()
           ->type_name("MS")
           ->transform(decimal)
@@ -1064,7 +1967,9 @@ int main(int argc, char** argv) {
       ->type_name("K")
       ->transform(decimal)
       ->check(CLI::Range(1, 1000000));
-  app.add_option("--out", options.out, "CSV file (micro schema 1), appended")->type_name("FILE");
+  app.add_option("--out", options.out,
+                 "CSV file (micro schema 1; layout schema 1 for layout), appended")
+      ->type_name("FILE");
   app.add_option("--notes", options.notes, "Free text of the column notes")
       ->type_name("TEXT")
       ->check([](const std::string& value) {
@@ -1073,18 +1978,36 @@ int main(int argc, char** argv) {
                    : std::string("the notes cannot contain a line break");
       });
   app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi");
+  CLI::Option* gset =
+      app.add_option("--gset", options.gset, "layout only: folder of the G-set files (G22, G81)")
+          ->capture_default_str()
+          ->type_name("DIR");
+  CLI::Option* components =
+      app.add_option("--components", options.components,
+                     "layout only: comma-separated subset of product,update,transpose,pack "
+                     "(default: all)")
+          ->type_name("LIST")
+          ->delimiter(',')
+          ->check(CLI::IsMember({"product", "update", "transpose", "pack"}));
 
   try {
     app.parse(argc, argv);
   } catch (const CLI::ParseError& e) {
     return app.exit(e) == kExitPass ? kExitPass : kExitUsage;
   }
+  const bool layout = options.bench == "layout";
+  if (!layout && (gset->count() > 0 || components->count() > 0)) {
+    return usage_error("--gset and --components apply only to layout");
+  }
+  if (layout && options.components.empty()) {
+    options.components.assign(kLayoutComponents.begin(), kLayoutComponents.end());
+  }
   if (options.quick) {
     if (warmup->count() == 0) {
       options.warmup_ms = 20;
     }
     if (min_time->count() == 0) {
-      options.min_time_ms = 50;
+      options.min_time_ms = layout ? 20 : 50;
     }
   }
   try {

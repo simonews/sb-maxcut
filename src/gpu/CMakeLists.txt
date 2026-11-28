@@ -10,7 +10,11 @@
 # links it finds them through RPATH.
 #
 # sbmc_gpu_bench: the kernels of the microbenchmarks of sbmc_bench (bench/), compiled for the
-# architectures of the preset.
+# architectures of the preset; from phase 08, part 3, also the layout benchmark (bench/layout.hpp):
+# its kernels (layout_kernels.cu), its cuBLAS, cuBLASLt and cuSPARSE products
+# (layout_products.cpp) and its host references (layout_host.cpp), shared by sbmc_bench layout and
+# test_gpu_layout. The library calls and the kernels of the benchmarks stay here; phase 09 decides
+# what moves to sbmc::gpu.
 
 find_package(Threads REQUIRED)
 
@@ -22,5 +26,7 @@ target_link_libraries(sbmc_gpu
          Threads::Threads
   PRIVATE sbmc::flags)
 
-add_library(sbmc_gpu_bench STATIC bench/bandwidth.cu bench/compute.cu bench/launch.cu)
+add_library(sbmc_gpu_bench STATIC bench/bandwidth.cu bench/compute.cu bench/launch.cu
+                                  bench/layout_kernels.cu bench/layout_products.cpp
+                                  bench/layout_host.cpp)
 target_link_libraries(sbmc_gpu_bench PUBLIC sbmc::gpu PRIVATE sbmc::flags)

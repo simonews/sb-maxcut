@@ -8,14 +8,16 @@
 # (Python tests, run with the interpreter chosen by the root CMakeLists.txt: the reference P0, T8
 # with traces in <build>/tests/python/, the data of data/, the tool of the time to solution with its
 # files in <build>/tests/tts/, the analysis tools of the campaigns of phase 07 (E2, E3, the external
-# check with dwave-samplers, E9) with their files in <build>/tests/e2/, e3/, dwave/ and e9/; and,
+# check with dwave-samplers, E9) with their files in <build>/tests/e2/, e3/, dwave/ and e9/, and
+# the analysis of the microbenchmarks of phase 08 with its files in <build>/tests/micro/; and,
 # label apps, sbmc_run with its files in <build>/tests/apps/, sbmc_bruteforce with its files in
 # <build>/tests/bruteforce/, sbmc_spectrum with its files in <build>/tests/spectrum/ and the runner
 # of the campaigns with its files in <build>/tests/campaign/ and, with series, <build>/tests/
 # series/), tools/ (test tools, executables in <build>/tests/tools/: sbmc_trace and
 # sbmc_sa_thresholds), gpu/ (CUDA tests, executables in <build>/tests/gpu/; from phase 08 the
-# base of the GPU code and the telemetry, with fake nvidia-smi scripts in <build>/tests/telemetry/;
-# sbmc_bench is tested from python/, with its files in <build>/tests/bench/), smoke/
+# base of the GPU code and the telemetry, with fake nvidia-smi scripts in <build>/tests/telemetry/,
+# and the layout benchmark; sbmc_bench is tested from python/, with its files in
+# <build>/tests/bench/), smoke/
 # (CUDA smoke tests, executables in <build>/tests/smoke/), scripts/ (tool tests and checks:
 # sync_from_zip.sh, the build information, RPATH, the SASS of sbmc_bench). Tests that cannot run
 # on the current machine exit with 77, registered as SKIP_RETURN_CODE. On Windows (presets win-cpu and win-cpu-strict, phase 07,
@@ -236,6 +238,11 @@ sbmc_add_python_test(test_sbmc_e9 python
                           "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
                           "--thresholds" "$<TARGET_FILE:sbmc_sa_thresholds>"
                           "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e9")
+# python/sbmc_micro.py (phase 08, part 3): the roofs of micro schema 1 and the verdict of rule U5
+# on the layout CSV, on fake files written to <build>/tests/micro/.
+sbmc_add_python_test(test_sbmc_micro python
+                     ARGS "--pyroot" "${PROJECT_SOURCE_DIR}/python"
+                          "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/micro")
 
 # --- Applications ---------------------------------------------------------------------------
 # sbmc_run (apps/), run from the repository root (its defaults are relative to it); its CSV files
@@ -364,6 +371,21 @@ if(SBMC_ENABLE_CUDA)
   set_tests_properties(test_gpu_base PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_gpu_base>")
 
+  # test_gpu_layout (gpu, phase 08, part 3): the layout benchmark of sbmc_bench
+  # (src/gpu/bench/layout.hpp), its products, update, transposes and pack against exact host
+  # references on dense N 1000 and 1031, G43 (data/gset/) and a random +-1 graph, R 1, 3, 32, 33;
+  # the update bit for bit in the strict presets.
+  add_executable(test_gpu_layout gpu/test_gpu_layout.cu)
+  set_target_properties(test_gpu_layout PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                   "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_gpu_layout PRIVATE
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>"
+                             "SBMC_TEST_GSET_DIR=\"${PROJECT_SOURCE_DIR}/data/gset\"")
+  target_link_libraries(test_gpu_layout PRIVATE sbmc::flags sbmc_gpu_bench sbmc::gpu sbmc::core)
+  add_test(NAME test_gpu_layout COMMAND test_gpu_layout)
+  set_tests_properties(test_gpu_layout PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_gpu_layout>")
+
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.
   add_executable(test_gpu_telemetry gpu/test_gpu_telemetry.cpp)
@@ -376,11 +398,13 @@ if(SBMC_ENABLE_CUDA)
   set_tests_properties(test_gpu_telemetry PROPERTIES LABELS "tools")
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_gpu_telemetry>")
 
-  # sbmc_bench (apps/): its command line, its output file and the rows of all --quick
-  # (test_sbmc_bench, gpu, files in <build>/tests/bench/); the instructions of its compute
-  # kernels in the SASS of every architecture of the preset (check_bench_sass, probe, no GPU).
+  # sbmc_bench (apps/): its command line, its output files and the rows of all --quick and of
+  # layout --quick with the G-set of data/gset/ (test_sbmc_bench, gpu, files in
+  # <build>/tests/bench/); the instructions of its compute kernels in the SASS of every
+  # architecture of the preset (check_bench_sass, probe, no GPU).
   sbmc_add_python_test(test_sbmc_bench gpu
                        ARGS "--tool" "$<TARGET_FILE:sbmc_bench>"
+                            "--gset" "${PROJECT_SOURCE_DIR}/data/gset"
                             "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/bench")
   add_test(NAME check_bench_sass
            COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_bench_sass.sh"
