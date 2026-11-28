@@ -66,6 +66,10 @@ endif()
 
 add_subdirectory(src/core)
 add_subdirectory(src/cpu)
+if(SBMC_ENABLE_CUDA)
+  # Phase 08: the base of the GPU code (sbmc::gpu) and the kernels of sbmc_bench.
+  add_subdirectory(src/gpu)
+endif()
 add_subdirectory(apps)
 
 # Python interpreter of the Python tests (tests/python), chosen again at every configure:

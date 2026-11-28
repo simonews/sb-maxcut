@@ -1,0 +1,21 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda/tests/gpu/test_gpu_base
+========= COMPUTE-SANITIZER
+ ** On entry to cusparseCreateDnVec() parameter number 2 (size) had an illegal value: -1
+
+RAII_TRAITS: PASS (checked at compile time)
+ERROR_CUDA: PASS (/home/simone/projects/sb-maxcut/tests/gpu/test_gpu_base.cu:118: CUDA error 101 (cudaErrorInvalidDevice: invalid device ordinal) in 'cudaSetDevice(sbmc::gpu_device_count() + 10)')
+ERROR_LAUNCH: FAIL (code '1' instead of '9'; name 'cudaErrorInvalidValue' instead of 'cudaErrorInvalidConfiguration'; message 'invalid argument' instead of 'invalid configuration argument'; what '/home/simone/projects/sb-maxcut/tests/gpu/test_gpu_base.cu:135: CUDA error 1 (cudaErrorInvalidValue: invalid argument) in 'cudaGetLastError()'' instead of '/home/simone/projects/sb-maxcut/tests/gpu/test_gpu_base.cu:135: CUDA error 9 (cudaErrorInvalidConfiguration: invalid configuration argument) in 'cudaGetLastError()'')
+ERROR_CUBLAS: FAIL (no exception)
+ERROR_CUSPARSE: PASS (/home/simone/projects/sb-maxcut/tests/gpu/test_gpu_base.cu:171: cuSPARSE error 3 (CUSPARSE_STATUS_INVALID_VALUE: invalid value) in 'cusparseCreateDnVec(&vector, -1, nullptr, CUDA_R_32F)')
+RAII_MOVE: PASS
+RAII_ZERO: PASS
+ROUND_TRIP_SYNC: PASS (1 MiB)
+ROUND_TRIP_ASYNC: PASS (1 MiB, page-locked, on a stream)
+TIMER: PASS (EventTimer 0.453056 ms, elapsed_ms 0.043008 ms)
+device0: NVIDIA GeForce RTX 4050 Laptop GPU, cc 8.9, 20 SMs, L2 25165824 bytes, 6438780928 bytes, bus 96 bits, memory 8001000 kHz, SM 2055000 kHz, 0000:01:00.0, driver 13050, runtime 13040, cuBLAS 130800
+DEVICE_INFO: PASS (1 device(s))
+DEVICE_INFO_INVALID: PASS (/home/simone/projects/sb-maxcut/src/gpu/gpu_info.cpp:33: CUDA error 101 (cudaErrorInvalidDevice: invalid device ordinal) in 'cudaGetDeviceProperties(&prop, device)')
+GPU_BASE_VERDICT: FAIL
+========= Target application returned an error
+========= ERROR SUMMARY: 0 errors
+exit 1

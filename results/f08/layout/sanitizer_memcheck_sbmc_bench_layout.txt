@@ -1,0 +1,93 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 build/cuda/apps/sbmc_bench layout --quick --no-telemetry
+========= COMPUTE-SANITIZER
+BENCH_DEVICE 0 NVIDIA GeForce RTX 4050 Laptop GPU cc=8.9 sm=20 sm_clock_attribute_mhz=2055
+LAYOUT product sgemm col n=1031 n_pad=1056 R=1 instance=- algorithm=NN reps=16 t_median_ms=1.196528 gbps=3.734966 gops=1.863953 samples=- check=PASS
+LAYOUT product sgemm row n=1031 n_pad=1056 R=1 instance=- algorithm=NN reps=18 t_median_ms=0.988576 gbps=4.520636 gops=2.256045 samples=- check=PASS
+LAYOUT product lt_int8 col n=1031 n_pad=1056 R=1 instance=- algorithm=TN reps=49 t_median_ms=0.3328 gbps=3.366635 gops=6.701538 samples=- check=PASS
+LAYOUT product lt_int8 row n=1031 n_pad=1056 R=1 instance=- algorithm=ROW_T reps=46 t_median_ms=0.337408 gbps=3.320656 gops=6.610015 samples=- check=PASS
+LAYOUT product gemmex_int8 row n=1031 n_pad=1056 R=1 instance=- algorithm=NN reps=49 t_median_ms=0.33792 gbps=3.315625 gops=6.6 samples=- check=PASS
+LAYOUT transpose transpose_s8 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=114 t_median_ms=0.14432 gbps=0.01463415 gops=- samples=- check=PASS
+LAYOUT transpose transpose_i32 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=135 t_median_ms=0.102304 gbps=0.08257742 gops=- samples=- check=PASS
+LAYOUT pack pack col n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=186 t_median_ms=0.082944 gbps=0.01432292 gops=- samples=- check=PASS
+LAYOUT pack pack row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=158 t_median_ms=0.089088 gbps=0.01333513 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=136 t_median_ms=0.115104 gbps=0.1835557 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=140 t_median_ms=0.119808 gbps=0.1763488 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=141 t_median_ms=0.120832 gbps=0.1224179 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=142 t_median_ms=0.11976 gbps=0.1235137 gops=- samples=- check=PASS
+LAYOUT product sgemm col n=1031 n_pad=1056 R=4 instance=- algorithm=NN reps=29 t_median_ms=0.631808 gbps=7.113452 gops=14.11994 samples=- check=PASS
+LAYOUT product sgemm row n=1031 n_pad=1056 R=4 instance=- algorithm=NN reps=12 t_median_ms=1.69616 gbps=2.649712 gops=5.259579 samples=- check=PASS
+LAYOUT product lt_int8 col n=1031 n_pad=1056 R=4 instance=- algorithm=TN reps=33 t_median_ms=0.535456 gbps=2.122034 gops=16.66073 samples=- check=PASS
+LAYOUT product lt_int8 row n=1031 n_pad=1056 R=4 instance=- algorithm=ROW_T reps=10 t_median_ms=1.965328 gbps=0.5781508 gops=4.539236 samples=- check=PASS
+LAYOUT product gemmex_int8 row n=1031 n_pad=1056 R=4 instance=- algorithm=NN reps=10 t_median_ms=1.9552 gbps=0.5811457 gops=4.56275 samples=- check=PASS
+LAYOUT transpose transpose_s8 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=153 t_median_ms=0.103328 gbps=0.08175906 gops=- samples=- check=PASS
+LAYOUT transpose transpose_i32 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=141 t_median_ms=0.104448 gbps=0.3235294 gops=- samples=- check=PASS
+LAYOUT pack pack col n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=185 t_median_ms=0.083968 gbps=0.05659299 gops=- samples=- check=PASS
+LAYOUT pack pack row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=145 t_median_ms=0.119872 gbps=0.03964229 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=141 t_median_ms=0.122848 gbps=0.6879396 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=139 t_median_ms=0.123904 gbps=0.6820765 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=140 t_median_ms=0.115728 gbps=0.5112678 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=140 t_median_ms=0.12288 gbps=0.4815104 gops=- samples=- check=PASS
+LAYOUT product sgemm col n=1031 n_pad=1056 R=33 instance=- algorithm=NN reps=6 t_median_ms=3.594752 gbps=1.318402 gops=20.47401 samples=- check=PASS
+LAYOUT product sgemm row n=1031 n_pad=1056 R=33 instance=- algorithm=NN reps=7 t_median_ms=3.038208 gbps=1.559909 gops=24.22447 samples=- check=PASS
+LAYOUT product lt_int8 col n=1031 n_pad=1056 R=33 instance=- algorithm=TN reps=52 t_median_ms=0.319488 gbps=4.035757 gops=230.3654 samples=- check=PASS
+LAYOUT product lt_int8 row n=1031 n_pad=1056 R=33 instance=- algorithm=ROW reps=0 t_median_ms=- gbps=- gops=- samples=- check=UNSUPPORTED reason=op T: cublasLtMatmulAlgoGetHeuristic CUBLAS_STATUS_NOT_SUPPORTED; op N: cublasLtMatmulAlgoGetHeuristic:CUBLAS_STATUS_NOT_SUPPORTED
+LAYOUT product gemmex_int8 row n=1031 n_pad=1056 R=33 instance=- algorithm=NN reps=0 t_median_ms=- gbps=- gops=- samples=- check=UNSUPPORTED reason=cublasGemmEx:CUBLAS_STATUS_NOT_SUPPORTED
+LAYOUT transpose transpose_s8 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=107 t_median_ms=0.151488 gbps=0.460076 gops=- samples=- check=PASS
+LAYOUT transpose transpose_i32 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=140 t_median_ms=0.106912 gbps=2.607603 gops=- samples=- check=PASS
+LAYOUT pack pack col n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=168 t_median_ms=0.097312 gbps=0.4028691 gops=- samples=- check=PASS
+LAYOUT pack pack row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=141 t_median_ms=0.12288 gbps=0.319043 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=101 t_median_ms=0.177024 gbps=3.938584 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=112 t_median_ms=0.157696 gbps=4.421317 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=94 t_median_ms=0.176128 gbps=2.771484 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=112 t_median_ms=0.158224 gbps=3.085095 gops=- samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG1 reps=112 t_median_ms=0.150944 gbps=2.278805 gops=0.5297329 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG1 reps=115 t_median_ms=0.152512 gbps=2.255377 gops=0.5242866 samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG2 reps=109 t_median_ms=0.152576 gbps=2.254431 gops=0.5240667 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG2 reps=110 t_median_ms=0.15232 gbps=2.258219 gops=0.5249475 samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG3 reps=76 t_median_ms=0.241664 gbps=1.423348 gops=0.3308726 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG3 reps=73 t_median_ms=0.244736 gbps=1.405482 gops=0.3267194 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG1 reps=111 t_median_ms=0.152384 gbps=1.430491 gops=0.524727 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG1 reps=112 t_median_ms=0.153424 gbps=1.420795 gops=0.5211701 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG2 reps=108 t_median_ms=0.154624 gbps=1.409768 gops=0.5171254 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG2 reps=109 t_median_ms=0.154624 gbps=1.409768 gops=0.5171254 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG3 reps=65 t_median_ms=0.254976 gbps=0.8549197 gops=0.3135981 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=1 instance=G22 algorithm=ALG3 reps=68 t_median_ms=0.26864 gbps=0.8114354 gops=0.2976474 samples=- check=PASS
+LAYOUT update update_f32 col n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=144 t_median_ms=0.118752 gbps=0.3395985 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=133 t_median_ms=0.129024 gbps=0.312562 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=140 t_median_ms=0.119808 gbps=0.2356437 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=141 t_median_ms=0.120608 gbps=0.2340807 gops=- samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG1 reps=45 t_median_ms=0.40928 gbps=0.9586493 gops=0.7814699 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG1 reps=38 t_median_ms=0.449968 gbps=0.8719642 gops=0.7108061 samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG2 reps=16 t_median_ms=1.184768 gbps=0.331167 gops=0.26996 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG2 reps=16 t_median_ms=1.228736 gbps=0.3193168 gops=0.2603 samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG3 reps=42 t_median_ms=0.411648 gbps=0.9531347 gops=0.7769745 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG3 reps=45 t_median_ms=0.386944 gbps=1.013987 gops=0.8265796 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG1 reps=45 t_median_ms=0.395264 gbps=0.6279955 gops=0.8091807 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG1 reps=41 t_median_ms=0.40448 gbps=0.6136867 gops=0.7907437 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG2 reps=15 t_median_ms=1.226624 gbps=0.2023636 gops=0.2607482 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG2 reps=15 t_median_ms=1.245088 gbps=0.1993626 gops=0.2568814 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG3 reps=43 t_median_ms=0.388096 gbps=0.6395943 gops=0.824126 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=4 instance=G22 algorithm=ALG3 reps=42 t_median_ms=0.390144 gbps=0.6362369 gops=0.8197999 samples=- check=PASS
+LAYOUT update update_f32 col n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=128 t_median_ms=0.125392 gbps=1.286462 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=128 t_median_ms=0.124928 gbps=1.29124 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=128 t_median_ms=0.124928 gbps=0.9039447 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=127 t_median_ms=0.128 gbps=0.88225 gops=- samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG1 reps=16 t_median_ms=1.236992 gbps=0.6952899 gops=2.133142 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG1 reps=15 t_median_ms=1.262592 gbps=0.6811924 gops=2.089891 samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG2 reps=13 t_median_ms=1.55648 gbps=0.5525725 gops=1.695287 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG2 reps=12 t_median_ms=1.60864 gbps=0.5346554 gops=1.640317 samples=- check=PASS
+LAYOUT product spmm_fp32 col n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG3 reps=13 t_median_ms=1.499136 gbps=0.5737091 gops=1.760134 samples=- check=PASS
+LAYOUT product spmm_fp32 row n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG3 reps=14 t_median_ms=1.468416 gbps=0.5857114 gops=1.796957 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG1 reps=17 t_median_ms=1.16704 gbps=0.4631752 gops=2.261002 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG1 reps=17 t_median_ms=1.180672 gbps=0.4578274 gops=2.234897 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG2 reps=14 t_median_ms=1.410048 gbps=0.3833515 gops=1.871341 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG2 reps=13 t_median_ms=1.492992 gbps=0.3620542 gops=1.767377 samples=- check=PASS
+LAYOUT product spmm_int8 col n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG3 reps=14 t_median_ms=1.454 gbps=0.3717634 gops=1.814773 samples=- check=PASS
+LAYOUT product spmm_int8 row n=2000 n_pad=2016 R=33 instance=G22 algorithm=ALG3 reps=14 t_median_ms=1.435504 gbps=0.3765535 gops=1.838156 samples=- check=PASS
+LAYOUT update update_f32 col n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=80 t_median_ms=0.223232 gbps=5.961618 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=78 t_median_ms=0.223232 gbps=5.961618 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=67 t_median_ms=0.264192 gbps=3.526436 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=76 t_median_ms=0.231264 gbps=4.028539 gops=- samples=- check=PASS
+BENCH_DONE rows=87 fail=0 unsupported=2 seconds=5.1
+========= ERROR SUMMARY: 0 errors
+exit 0

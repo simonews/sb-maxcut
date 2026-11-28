@@ -1,0 +1,24 @@
+BUILD_cuda: FAIL (44/45, expected 45; skipped 0, warnings 0, 140 s; exit configure 0, build 0, ctest 8)
+F08R3_VERDICT: FAIL (total 1790 s; full logs: /home/simone/sbmc_logs/f08r3/)
+  see: /home/simone/sbmc_logs/f08r3/cuda_ctest.log
+  | 43/45 Test #43: test_sbmc_bench ..................***Failed   36.07 sec
+  | The following tests FAILED:
+  | Errors while running CTest
+F08R3 2026-11-28T21:07:45Z mode=run branch=fase-08 commit=c3ac5c5 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none
+NOTES: AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+BUILD_cpu-strict: PASS (34/34, skipped 0, warnings 0, 58 s)
+BUILD_cpu: PASS (34/34, skipped 0, warnings 0, 58 s)
+BUILD_cuda-strict: PASS (45/45, skipped 0, warnings 0, 134 s)
+SANITIZER_memcheck_test_gpu_base: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app GPU_BASE_VERDICT: PASS)
+SANITIZER_memcheck_test_gpu_layout: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app GPU_LAYOUT_VERDICT: PASS)
+SANITIZER_memcheck_sbmc_bench_layout: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app BENCH_DONE rows=87 fail=0 unsupported=2 seconds=5.1)
+SANITIZER_racecheck_sbmc_bench_layout: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app BENCH_DONE rows=36 fail=0 unsupported=0 seconds=2.7)
+LAYOUT_BENCH: PASS (1944 rows, per round 648,648,648 of 648; check FAIL 0, UNSUPPORTED 12; exits 0,0,0; 1387 s)
+PRODUCTS: N 20000, R 2048: sgemm col 7.80 TFLOPS (60% of FFMA); sgemm row 7.76 TFLOPS (60% of FFMA); lt_int8 col 82.14 TOPS (77% of IMMA); lt_int8 row 30.88 TOPS (29% of IMMA); best SpMM at R 2048: G22 spmm_int8 row ALG3 0.1874 ms, G81 spmm_int8 row ALG3 1.9415 ms
+LAYOUT_FAMILY dense_fp32 N20000 max_loss_col=0.3%@512 max_loss_row=13.4%@32
+LAYOUT_FAMILY dense_int8 N20000 max_loss_col=61.3%@16 max_loss_row=10.5%@2048
+LAYOUT_FAMILY sparse_fp32 G22 max_loss_col=299.6%@512 max_loss_row=13.3%@1
+LAYOUT_FAMILY sparse_int8 G22 max_loss_col=236.0%@512 max_loss_row=27.8%@1
+LAYOUT_VERDICT: single=none dense=none sparse=none (analysis exit 0; informative, approved at the review)
+TELEMETRY: 7969 samples; SM clock min 855 / max of the means 2715 MHz; temperature max 77.3 C; power mean 45.7 / max 100.6 W; pstates P0;P3;P4;P5; clock_event_reasons 0x0000000000000425
+GIT_STATUS: PASS (28 entries, all in results/f08/layout/)

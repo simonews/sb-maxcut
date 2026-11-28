@@ -1,0 +1,42 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool racecheck --error-exitcode 1 build/cuda/apps/sbmc_bench layout --quick --no-telemetry --components update,transpose,pack
+========= COMPUTE-SANITIZER
+BENCH_DEVICE 0 NVIDIA GeForce RTX 4050 Laptop GPU cc=8.9 sm=20 sm_clock_attribute_mhz=2055
+LAYOUT transpose transpose_s8 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.197536 gbps=0.0004063464 gops=- samples=- check=PASS
+LAYOUT transpose transpose_i32 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.501888 gbps=0.001535473 gops=- samples=- check=PASS
+LAYOUT pack pack col n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.086944 gbps=0.000233539 gops=- samples=- check=PASS
+LAYOUT pack pack row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.064704 gbps=0.0002345645 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.070624 gbps=0.004166746 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.04832 gbps=0.004185155 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.06368 gbps=0.002921196 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=1031 n_pad=1056 R=1 instance=- algorithm=- reps=5 t_median_ms=5.077728 gbps=0.002913114 gops=- samples=- check=PASS
+LAYOUT transpose transpose_s8 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.200896 gbps=0.001624336 gops=- samples=- check=PASS
+LAYOUT transpose transpose_i32 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.389216 gbps=0.0062703 gops=- samples=- check=PASS
+LAYOUT pack pack col n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.078016 gbps=0.0009357986 gops=- samples=- check=PASS
+LAYOUT pack pack row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.069824 gbps=0.0009373106 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.040128 gbps=0.01676783 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.070656 gbps=0.01666688 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.072576 gbps=0.01166429 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=1031 n_pad=1056 R=4 instance=- algorithm=- reps=5 t_median_ms=5.046272 gbps=0.01172509 gops=- samples=- check=PASS
+LAYOUT transpose transpose_s8 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=10.58714 gbps=0.006583083 gops=- samples=- check=PASS
+LAYOUT transpose transpose_i32 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=11.31315 gbps=0.02464247 gops=- samples=- check=PASS
+LAYOUT pack pack col n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=5.897216 gbps=0.006647883 gops=- samples=- check=PASS
+LAYOUT pack pack row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=5.029888 gbps=0.007794209 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=5.16576 gbps=0.1349703 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=5.127136 gbps=0.135987 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=5.122048 gbps=0.09530094 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=1031 n_pad=1056 R=33 instance=- algorithm=- reps=5 t_median_ms=5.083136 gbps=0.09603048 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=5 t_median_ms=5.046272 gbps=0.007991642 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=5 t_median_ms=5.072896 gbps=0.0079497 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=5 t_median_ms=5.023744 gbps=0.005619713 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=2000 n_pad=2016 R=1 instance=- algorithm=- reps=5 t_median_ms=5.03808 gbps=0.005603722 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=5 t_median_ms=5.037056 gbps=0.03202506 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=5 t_median_ms=5.05344 gbps=0.03192123 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=5 t_median_ms=5.042176 gbps=0.02239668 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=2000 n_pad=2016 R=4 instance=- algorithm=- reps=5 t_median_ms=5.055264 gbps=0.02233869 gops=- samples=- check=PASS
+LAYOUT update update_f32 col n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=5 t_median_ms=5.069536 gbps=0.262514 gops=- samples=- check=PASS
+LAYOUT update update_f32 row n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=5 t_median_ms=5.112832 gbps=0.260291 gops=- samples=- check=PASS
+LAYOUT update update_i32 col n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=5 t_median_ms=5.182176 gbps=0.1797808 gops=- samples=- check=PASS
+LAYOUT update update_i32 row n=2000 n_pad=2016 R=33 instance=- algorithm=- reps=5 t_median_ms=5.103616 gbps=0.1825482 gops=- samples=- check=PASS
+BENCH_DONE rows=36 fail=0 unsupported=0 seconds=2.7
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+exit 0

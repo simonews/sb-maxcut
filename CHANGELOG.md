@@ -3,6 +3,133 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F08-R3c] - 2026-11-28
+
+### Fixed
+
+- `apps/sbmc_bench.cpp`: absurd `sm_clock_kernel_mhz` (about 1e-11 MHz) on short bandwidth
+  points of the laptop (test_sbmc_bench FAIL with `cuda`; 5 rows of 261 at 1 MiB in the CSV of
+  F08-R2): in a block one %globaltimer reading was 0, and the 20 us filter kept it. A block is now
+  also discarded when a timer reading is 0, when ns_end <= ns_begin, or when its clock is outside
+  [100, 5000] MHz (`block_clock`, a pure function on the host); a point with blocks discarded for a
+  zero timer or a clock out of range writes one line on stderr. Micro schema 1, the kernels and the
+  tests are unchanged; why the timer reads 0 (WSL or driver) is not known.
+
+## [F08-R3b] - 2026-11-28
+
+### Fixed
+
+- `apps/sbmc_bench.cpp`: `sbmc_bench layout` crashed (segmentation fault) at its first product,
+  R = 1, on the laptop: with one replica the reference of the last column (r = R - 1 = 0) was
+  left empty and the check read beyond it. The reference now computes the two columns
+  explicitly (the same column when R = 1), and the check of a column fails, instead of reading
+  out of bounds, when the reference has another size.
+
+## [F08-R3] - 2026-11-28
+
+Phase 08, part 3 of 3: the N x R layout microbenchmark (E4, first part), its analysis with rule
+U5, and two expectations of `test_gpu_base` fixed after the run of F08-R2 on the laptop. No
+change to the solvers, to sbmc_run, to micro schema 1 or to the benchmarks of `sbmc_bench all`.
+Tests: 34 with `cpu` and `cpu-strict`, 45 with `cuda` and `cuda-strict`, 42 with `t4` and
+`t4-strict`.
+
+### Added
+
+- `src/gpu/bench/layout.hpp`, `layout_kernels.cu`, `layout_products.cpp`, `layout_host.cpp` (in
+  `sbmc_gpu_bench`): the column-major and row-major layouts of the N_pad x R matrices, the data
+  from Philox, the products of cuBLAS (`sgemm`, `gemmex_int8`), cuBLASLt (`lt_int8`) and cuSPARSE
+  (`spmm_fp32`, `spmm_int8` with ALG1, ALG2, ALG3), with the combinations rejected by the library
+  kept as a rejection; the dSB update with the reduction per replica (`update_f32`,
+  `update_i32`), the tiled transposes (`transpose_s8`, `transpose_i32`) and the packing of the
+  signs; the exact host references.
+- `apps/sbmc_bench.cpp`: `sbmc_bench layout [--gset DIR] [--components ...]`, one row of the CSV
+  layout schema 1 per point (check PASS, FAIL or UNSUPPORTED); `all` unchanged.
+- `python/sbmc_micro.py`: `analyze --micro --layout --out`, the measured roofs, the time per step
+  of the families dense_fp32, dense_int8, sparse_fp32 and sparse_int8, the verdict of rule U5 and
+  the plots (step, ratio, products against the roofs).
+- Tests: `test_gpu_layout` (gpu: products, update, transposes and pack against exact references,
+  the update bit for bit in the strict presets), `test_sbmc_micro` (python, fake CSV files).
+- `scripts/laptop/f08r3.sh`: builds and tests from scratch, compute-sanitizer (memcheck and
+  racecheck), three rounds of `sbmc_bench layout` and the analysis on the laptop, with a summary
+  of about 20 lines.
+
+### Changed
+
+- `tests/gpu/test_gpu_base.cu`: ERROR_LAUNCH expects the error that the launch leaves
+  (`cudaPeekAtLastError`), not a fixed code; ERROR_CUBLAS uses the first call that fails without
+  the macro (`cublasSetVector` with elemSize 0, then `cublasSgemv` with a null handle), with its
+  status, name and message.
+- `tests/python/test_sbmc_bench.py`: `layout --quick` and the errors of the new options (option
+  `--gset` of the test).
+- `src/gpu/CMakeLists.txt`: the four new sources of `sbmc_gpu_bench`; `tests/CMakeLists.txt`:
+  the two new tests, `test_gpu_layout` in `test_cuda_rpath`.
+
+## [F08-R2] - 2026-11-28
+
+Phase 08, part 2 of 3: a short general README, the base of the GPU code and the microbenchmarks
+of the GPU (E4, first part). No change to the solvers, to sbmc_run, to the results schema or to
+the campaigns. Tests: 33 with `cpu` and `cpu-strict`, 43 with `cuda` and `cuda-strict`, 40 with
+`t4` and `t4-strict`.
+
+### Added
+
+- `README.md`, new: the problem, the algorithm, what is implemented and compared, correctness,
+  TTS99, the platforms, the status, the layout, a quick start; no phases and no measured numbers.
+- `include/sbmc/gpu_info.hpp`: `DeviceInfo`, `gpu_device_count()`, `gpu_device_info()`, without
+  CUDA types (also in the header check).
+- `src/gpu/`: the library `sbmc_gpu` (alias `sbmc::gpu`, CUDA builds only), with `check.hpp` and
+  `check.cpp` (`SBMC_CUDA_CHECK`, `SBMC_CUBLAS_CHECK`, `SBMC_CUSPARSE_CHECK`,
+  `SBMC_CUDA_CHECK_LAUNCH`, which throw `sbmc::GpuError`), `resources.hpp` (move-only RAII owners:
+  `DeviceBuffer`, `PinnedBuffer`, `Stream`, `Event`, the handles of cuBLAS, cuBLASLt and
+  cuSPARSE; the copies; `EventTimer`), `gpu_info.cpp`, and `gpu_sampler.hpp` and
+  `gpu_sampler.cpp` (`GpuSampler`: nvidia-smi as a child process every 100 ms, windows of
+  samples); the library `sbmc_gpu_bench` in `src/gpu/bench/` (bandwidth, compute and launch
+  kernels, with the SM clock measured inside the kernels).
+- `apps/sbmc_bench.cpp`: `sbmc_bench bandwidth|pcie|compute|launch|all`, one row of the CSV micro
+  schema 1 per point.
+- Tests: `test_gpu_base` (gpu), `test_gpu_telemetry` (tools, no GPU), `test_sbmc_bench` (gpu,
+  Python), `check_bench_sass` (probe, no GPU: the instructions of the compute kernels in the SASS
+  of every architecture of the preset).
+- `scripts/laptop/f08r2.sh`: builds and tests from scratch, compute-sanitizer (memcheck and
+  racecheck) and three rounds of `sbmc_bench all` on the laptop, with a summary of about 20
+  lines.
+
+### Changed
+
+- The former `README.md` is now `docs/dev-notes.md`, unchanged (development notes, not
+  maintained).
+- `include/sbmc/error.hpp`: `sbmc::GpuError`, derived from `sbmc::Error`, with `library()`,
+  `code()`, `name()`, `message()`, `expression()`, `file()` and `line()`.
+- `CMakeLists.txt`: `src/gpu` with `SBMC_ENABLE_CUDA`; `apps/CMakeLists.txt`: `sbmc_bench`;
+  `tests/CMakeLists.txt`: the four tests, the new CUDA executables in `test_cuda_rpath`;
+  `src/core/CMakeLists.txt`: `gpu_info.hpp` in the header check.
+
+## [F08-R1] - 2026-11-28
+
+Phase 08, part 1 of 3: the results of phase 07 in the README and the probes of the GPU
+environment on the laptop. No change to the code, to CMake, to the presets, to the tests, to the
+results schema or to the campaigns.
+
+### Added
+
+- `scripts/laptop/f08r1.sh`: `run "$NOTES"` checks the repository and the toolkit (nvcc
+  V13.4.92), builds from scratch and tests `cpu-strict`, `cpu`, `cuda-strict` and `cuda` (33, 33,
+  39 and 39 tests, none skipped, no warning), records the device from `smoke_simt`, probes every
+  field of nvidia-smi of WSL and of Windows (`VALUE`, `NA`, `INVALID`, `NOT_FOUND`), samples both
+  sources every 100 ms at rest and under `ctest -L gpu`, reads the registry value
+  `EnableInterface` of the debugger interface (read only) and runs compute-sanitizer memcheck on
+  `smoke_simt` and `test_curand_philox`; `sanitizer` repeats the last part. Outputs in
+  `results/f08/env/`, logs in `~/sbmc_logs/f08r1/`, a summary of about 20 lines with
+  `F08R1_VERDICT`.
+
+### Changed
+
+- `README.md`: Status (phase 07 complete, phase 08 part 1); "Results" subsections for E2 (the
+  choices at level 1000 and the new edge b = 2 of SA on G2), E3 (the most severe common level,
+  SA/SB) and E9 (the last point of every series); the external check opens with its result (SA
+  2.3-2.7 times faster per proposal than dwave-samplers, z and KS PASS) and its values; the new
+  subsection "GPU environment probes (phase 08)"; the script in "Tools".
+
 ## [F07-R4e] - 2026-11-27
 
 Correction before E9: on the laptop `scripts/laptop/f07r4.sh run` stopped at the bitwise

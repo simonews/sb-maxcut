@@ -1,0 +1,13 @@
+name,value,unit,bench,kernel,size_bytes,rounds,sm_clock_kernel_mhz,ops_per_clk_sm
+dram_read,186.248,GB/s,bandwidth,read,1073741824,3,,
+dram_copy,169.636,GB/s,bandwidth,copy,1073741824,3,,
+l2_read,585.1428,GB/s,bandwidth,read,8388608,3,,
+pcie_h2d_pinned,12.72412,GB/s,pcie,h2d_pinned,268435456,3,,
+pcie_d2h_pinned,13.14124,GB/s,pcie,d2h_pinned,268435456,3,,
+ffma,12951.36,GOPS,compute,ffma,,3,2685.38,241.035
+dp4a,27224.88,GOPS,compute,dp4a,,3,2687.283,506.5164
+popc,53474.55,GOPS,compute,popc,,3,2683.584,996.2568
+imma,106880.4,GOPS,compute,imma,,3,2674.049,1996.448
+hmma,27147.23,GOPS,compute,hmma,,3,2686.998,505.0933
+launch_latency,19.523,us,launch,launch_latency,,3,,
+launch_batch,5.478529,us,launch,launch_batch_10000,,3,,
