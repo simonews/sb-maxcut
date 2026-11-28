@@ -8,7 +8,8 @@
 # only file with Windows API (--affinity, --print-topology and the columns of the process
 # environment); cpu_topology.hpp holds the rules of the masks, the same on every platform. Part
 # 4b: on Windows the three applications get the runtime DLLs of the toolchain next to them
-# (cmake/SbmcWindowsRuntime.cmake), since they are linked dynamically.
+# (cmake/SbmcWindowsRuntime.cmake), since they are linked dynamically. Phase 08: sbmc_bench, the
+# microbenchmarks of the GPU, with CUDA only (apps/sbmc_bench.cpp).
 
 # CLI11 (third_party/CLI11, single header): command line parsing, for the applications only. The
 # public headers of the project never include it.
@@ -54,6 +55,22 @@ add_executable(sbmc_spectrum sbmc_spectrum.cpp)
 set_target_properties(sbmc_spectrum PROPERTIES RUNTIME_OUTPUT_DIRECTORY
                                                "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(sbmc_spectrum PRIVATE sbmc::flags sbmc::core sbmc::cli11)
+
+# Phase 08: sbmc_bench, the microbenchmarks of the GPU (CUDA builds only): the kernels come from
+# sbmc_gpu_bench (src/gpu/bench/), the base and the telemetry from sbmc::gpu, which also brings
+# sbmc::cuda_rpath. The C++ compiler of the build information is completed with the version of
+# nvcc.
+if(SBMC_ENABLE_CUDA)
+  add_executable(sbmc_bench sbmc_bench.cpp)
+  set_target_properties(sbmc_bench PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                              "${CMAKE_CURRENT_BINARY_DIR}")
+  add_dependencies(sbmc_bench sbmc_build_info)
+  target_include_directories(sbmc_bench PRIVATE "${PROJECT_BINARY_DIR}/generated")
+  target_compile_definitions(sbmc_bench
+    PRIVATE "SBMC_CUDA_COMPILER_VERSION=\"${CMAKE_CUDA_COMPILER_VERSION}\"")
+  target_link_libraries(sbmc_bench PRIVATE sbmc::flags sbmc_gpu_bench sbmc::gpu sbmc::core
+                                           sbmc::cli11)
+endif()
 
 if(WIN32)
   foreach(_sbmc_app IN ITEMS sbmc_run sbmc_bruteforce sbmc_spectrum)

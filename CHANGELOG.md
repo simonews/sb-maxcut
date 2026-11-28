@@ -3,6 +3,46 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F08-R2] - 2026-11-28
+
+Phase 08, part 2 of 3: a short general README, the base of the GPU code and the microbenchmarks
+of the GPU (E4, first part). No change to the solvers, to sbmc_run, to the results schema or to
+the campaigns. Tests: 33 with `cpu` and `cpu-strict`, 43 with `cuda` and `cuda-strict`, 40 with
+`t4` and `t4-strict`.
+
+### Added
+
+- `README.md`, new: the problem, the algorithm, what is implemented and compared, correctness,
+  TTS99, the platforms, the status, the layout, a quick start; no phases and no measured numbers.
+- `include/sbmc/gpu_info.hpp`: `DeviceInfo`, `gpu_device_count()`, `gpu_device_info()`, without
+  CUDA types (also in the header check).
+- `src/gpu/`: the library `sbmc_gpu` (alias `sbmc::gpu`, CUDA builds only), with `check.hpp` and
+  `check.cpp` (`SBMC_CUDA_CHECK`, `SBMC_CUBLAS_CHECK`, `SBMC_CUSPARSE_CHECK`,
+  `SBMC_CUDA_CHECK_LAUNCH`, which throw `sbmc::GpuError`), `resources.hpp` (move-only RAII owners:
+  `DeviceBuffer`, `PinnedBuffer`, `Stream`, `Event`, the handles of cuBLAS, cuBLASLt and
+  cuSPARSE; the copies; `EventTimer`), `gpu_info.cpp`, and `gpu_sampler.hpp` and
+  `gpu_sampler.cpp` (`GpuSampler`: nvidia-smi as a child process every 100 ms, windows of
+  samples); the library `sbmc_gpu_bench` in `src/gpu/bench/` (bandwidth, compute and launch
+  kernels, with the SM clock measured inside the kernels).
+- `apps/sbmc_bench.cpp`: `sbmc_bench bandwidth|pcie|compute|launch|all`, one row of the CSV micro
+  schema 1 per point.
+- Tests: `test_gpu_base` (gpu), `test_gpu_telemetry` (tools, no GPU), `test_sbmc_bench` (gpu,
+  Python), `check_bench_sass` (probe, no GPU: the instructions of the compute kernels in the SASS
+  of every architecture of the preset).
+- `scripts/laptop/f08r2.sh`: builds and tests from scratch, compute-sanitizer (memcheck and
+  racecheck) and three rounds of `sbmc_bench all` on the laptop, with a summary of about 20
+  lines.
+
+### Changed
+
+- The former `README.md` is now `docs/dev-notes.md`, unchanged (development notes, not
+  maintained).
+- `include/sbmc/error.hpp`: `sbmc::GpuError`, derived from `sbmc::Error`, with `library()`,
+  `code()`, `name()`, `message()`, `expression()`, `file()` and `line()`.
+- `CMakeLists.txt`: `src/gpu` with `SBMC_ENABLE_CUDA`; `apps/CMakeLists.txt`: `sbmc_bench`;
+  `tests/CMakeLists.txt`: the four tests, the new CUDA executables in `test_cuda_rpath`;
+  `src/core/CMakeLists.txt`: `gpu_info.hpp` in the header check.
+
 ## [F08-R1] - 2026-11-28
 
 Phase 08, part 1 of 3: the results of phase 07 in the README and the probes of the GPU

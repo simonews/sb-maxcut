@@ -13,10 +13,12 @@
 # <build>/tests/bruteforce/, sbmc_spectrum with its files in <build>/tests/spectrum/ and the runner
 # of the campaigns with its files in <build>/tests/campaign/ and, with series, <build>/tests/
 # series/), tools/ (test tools, executables in <build>/tests/tools/: sbmc_trace and
-# sbmc_sa_thresholds), gpu/ (CUDA tests, executables in <build>/tests/gpu/), smoke/
+# sbmc_sa_thresholds), gpu/ (CUDA tests, executables in <build>/tests/gpu/; from phase 08 the
+# base of the GPU code and the telemetry, with fake nvidia-smi scripts in <build>/tests/telemetry/;
+# sbmc_bench is tested from python/, with its files in <build>/tests/bench/), smoke/
 # (CUDA smoke tests, executables in <build>/tests/smoke/), scripts/ (tool tests and checks:
-# sync_from_zip.sh, the build information, RPATH). Tests that cannot run on the current machine exit
-# with 77, registered as SKIP_RETURN_CODE. On Windows (presets win-cpu and win-cpu-strict, phase 07,
+# sync_from_zip.sh, the build information, RPATH, the SASS of sbmc_bench). Tests that cannot run
+# on the current machine exit with 77, registered as SKIP_RETURN_CODE. On Windows (presets win-cpu and win-cpu-strict, phase 07,
 # part 4) only the C++ tests of label cpu are registered, and the tool sbmc_sa_thresholds is built.
 
 add_library(doctest INTERFACE)
@@ -351,6 +353,41 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_curand_philox COMMAND test_curand_philox)
   set_tests_properties(test_curand_philox PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_curand_philox>")
+
+  # Phase 08, the base of the GPU code (sbmc::gpu) and sbmc_bench. test_gpu_base (gpu): GpuError
+  # from the four error-check macros, the RAII owners, the copies, the event timer and DeviceInfo.
+  add_executable(test_gpu_base gpu/test_gpu_base.cu)
+  set_target_properties(test_gpu_base PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                 "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_link_libraries(test_gpu_base PRIVATE sbmc::flags sbmc::gpu)
+  add_test(NAME test_gpu_base COMMAND test_gpu_base)
+  set_tests_properties(test_gpu_base PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_gpu_base>")
+
+  # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
+  # <build>/tests/telemetry/.
+  add_executable(test_gpu_telemetry gpu/test_gpu_telemetry.cpp)
+  set_target_properties(test_gpu_telemetry PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                      "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_gpu_telemetry
+    PRIVATE "SBMC_TEST_WORKDIR=\"${CMAKE_CURRENT_BINARY_DIR}/telemetry\"")
+  target_link_libraries(test_gpu_telemetry PRIVATE sbmc::flags sbmc::gpu doctest)
+  add_test(NAME test_gpu_telemetry COMMAND test_gpu_telemetry)
+  set_tests_properties(test_gpu_telemetry PROPERTIES LABELS "tools")
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_gpu_telemetry>")
+
+  # sbmc_bench (apps/): its command line, its output file and the rows of all --quick
+  # (test_sbmc_bench, gpu, files in <build>/tests/bench/); the instructions of its compute
+  # kernels in the SASS of every architecture of the preset (check_bench_sass, probe, no GPU).
+  sbmc_add_python_test(test_sbmc_bench gpu
+                       ARGS "--tool" "$<TARGET_FILE:sbmc_bench>"
+                            "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/bench")
+  add_test(NAME check_bench_sass
+           COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_bench_sass.sh"
+                   "${CUDAToolkit_BIN_DIR}/cuobjdump" "$<TARGET_FILE:sbmc_bench>"
+                   ${CMAKE_CUDA_ARCHITECTURES})
+  set_tests_properties(check_bench_sass PROPERTIES LABELS "probe" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:sbmc_bench>")
 
   # Every CUDA executable of the build must find the CUDA libraries through RPATH (a folder with
   # libcudart.so.13) and have no RUNPATH. Skipped (77) when readelf is missing.
