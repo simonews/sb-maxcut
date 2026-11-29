@@ -45,6 +45,10 @@ set_target_properties(sbmc_run PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURR
 add_dependencies(sbmc_run sbmc_build_info)
 target_include_directories(sbmc_run PRIVATE "${PROJECT_BINARY_DIR}/generated")
 target_link_libraries(sbmc_run PRIVATE sbmc::flags sbmc::cpu sbmc::cli11)
+target_compile_definitions(sbmc_run PRIVATE "SBMC_WITH_GPU=$<BOOL:${SBMC_ENABLE_CUDA}>")
+if(SBMC_ENABLE_CUDA)
+  target_link_libraries(sbmc_run PRIVATE sbmc::gpu sbmc::cuda_rpath)
+endif()
 
 add_executable(sbmc_bruteforce sbmc_bruteforce.cpp)
 set_target_properties(sbmc_bruteforce PROPERTIES RUNTIME_OUTPUT_DIRECTORY

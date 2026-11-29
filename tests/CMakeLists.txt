@@ -252,7 +252,16 @@ sbmc_add_python_test(test_sbmc_run apps WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}
                      ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
                           "--trace-tool" "$<TARGET_FILE:sbmc_trace>"
                           "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/apps"
-                          "--strict-fp" "$<BOOL:${SBMC_STRICT_FP}>")
+                          "--strict-fp" "$<BOOL:${SBMC_STRICT_FP}>"
+                          "--cuda" "$<BOOL:${SBMC_ENABLE_CUDA}>")
+sbmc_add_python_test(test_sbmc_g1 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g1")
+if(SBMC_ENABLE_CUDA)
+  sbmc_add_python_test(test_sbmc_run_gpu "gpu;apps" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+                       ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
+                            "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/apps_gpu"
+                            "--strict-fp" "$<BOOL:${SBMC_STRICT_FP}>")
+endif()
 # sbmc_bruteforce (apps/), with absolute paths; its files go to <build>/tests/bruteforce/.
 sbmc_add_python_test(test_sbmc_bruteforce apps
                      ARGS "--tool" "$<TARGET_FILE:sbmc_bruteforce>"
@@ -428,7 +437,7 @@ if(SBMC_ENABLE_CUDA)
                    "${CUDAToolkit_BIN_DIR}/cuobjdump" "$<TARGET_FILE:sbmc_bench>"
                    ${CMAKE_CUDA_ARCHITECTURES})
   set_tests_properties(check_bench_sass PROPERTIES LABELS "probe" SKIP_RETURN_CODE 77)
-  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:sbmc_bench>")
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:sbmc_bench>" "$<TARGET_FILE:sbmc_run>")
 
   # Every CUDA executable of the build must find the CUDA libraries through RPATH (a folder with
   # libcudart.so.13) and have no RUNPATH. Skipped (77) when readelf is missing.

@@ -3,6 +3,13 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F09-R2] - 2026-11-29
+
+Phase 09, part 2 of 2: expose G1 in `sbmc_run --variant g1`, with device selection,
+GPU metadata and run-phase telemetry. Add CLI and GPU integration tests, the G1 measurement
+analysis and the laptop procedure for strict equality, memcheck and the two measurements.
+Results and replica schemas are unchanged. Expected tests: 35 (CPU), 48 (CUDA), 45 (T4).
+
 ## [F09-R1] - 2026-11-29
 
 Phase 09, part 1 of 2: G1, dSB on the GPU in FP32 with the SGEMM of cuBLAS and an update kernel,

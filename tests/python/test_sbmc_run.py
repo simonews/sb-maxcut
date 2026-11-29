@@ -3,7 +3,7 @@
 
 Run by CTest from the repository root (the defaults of sbmc_run are relative to it) as:
   <python> -I -B test_sbmc_run.py --sbmc-run <sbmc_run> --trace-tool <sbmc_trace>
-                                  --workdir <build>/tests/apps --strict-fp 0|1
+                                  --workdir <build>/tests/apps --strict-fp 0|1 --cuda 0|1
 Checks, as in F04-C2, section 5.9, F05-C2, section 5.9, F06-C1, section 5.11, F06-C2,
 section 5.10, F07-C1, section 5.12, and F07-C2, section 5.8:
 1. exit status 2 for the errors of the command line (--variant, --threads, the options of --algo sa
@@ -150,6 +150,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--workdir", required=True, help="build folder for the files of the test")
     parser.add_argument("--strict-fp", required=True, choices=["0", "1"],
                         help="1 in the strict presets (no FMA contraction), 0 otherwise")
+    parser.add_argument("--cuda", required=True, choices=["0", "1"])
     return parser.parse_args()
 
 
@@ -761,6 +762,8 @@ def check_every_row(report: Report, workdir: Path) -> None:
                     wrong.append(f"{where}: lambdas {lambdas!r}, expected numbers")
             elif lambdas != ("", ""):
                 wrong.append(f"{where}: lambda_min and lambda_max {lambdas!r} without an estimate")
+            if any(row[c] for c in ALWAYS_EMPTY):
+                wrong.append(f"{where}: expected empty CPU-only columns")
             if row["cpu_classes"] != "":
                 wrong.append(f"{where}: cpu_classes not empty")
             if path.name not in special:
@@ -863,13 +866,13 @@ def main() -> int:
         ("--variant c2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c2"],
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
-         "--threads requires --variant c1 or c2"),
+         "--threads requires --variant c1, c2 or g1"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
-         "--threads requires --variant c1 or c2"),
+         "--threads requires --variant c1, c2 or g1"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
-         "--threads requires --variant c1 or c2"),
+         "--threads requires --variant c1, c2 or g1"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2}"),
+         "--variant: c3 not in {c0,c1,c2,g1}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -877,6 +880,17 @@ def main() -> int:
         ("--replica-out on the --out file, absolute", four + sa + out_relative
          + ["--replica-out", out[1]], "--replica-out must differ from --out"),
     ]
+    sa_usage_cases += [
+        ("g1 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g1"],
+         "--variant g1 requires --algo dsb"),
+        ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
+        ("device with c0", four + base + ["--device", "0"], "--device requires --variant g1"),
+        ("no telemetry with c0", four + base + ["--no-telemetry"],
+         "--no-telemetry requires --variant g1"),
+    ]
+    if args.cuda == "0":
+        sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
+                               "--variant g1 requires a CUDA build (SBMC_ENABLE_CUDA)"))
     for name, arguments, message in sa_usage_cases:
         result = run(arguments + (out if "--replica-out" not in arguments else []))
         first = result.stderr.strip().splitlines()[0:1]
