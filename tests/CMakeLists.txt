@@ -16,8 +16,8 @@
 # series/), tools/ (test tools, executables in <build>/tests/tools/: sbmc_trace and
 # sbmc_sa_thresholds), gpu/ (CUDA tests, executables in <build>/tests/gpu/; from phase 08 the
 # base of the GPU code and the telemetry, with fake nvidia-smi scripts in <build>/tests/telemetry/,
-# and the layout benchmark; sbmc_bench is tested from python/, with its files in
-# <build>/tests/bench/), smoke/
+# and the layout benchmark; from phase 09 G1, dSB on the GPU in FP32; sbmc_bench is tested from
+# python/, with its files in <build>/tests/bench/), smoke/
 # (CUDA smoke tests, executables in <build>/tests/smoke/), scripts/ (tool tests and checks:
 # sync_from_zip.sh, the build information, RPATH, the SASS of sbmc_bench). Tests that cannot run
 # on the current machine exit with 77, registered as SKIP_RETURN_CODE. On Windows (presets win-cpu and win-cpu-strict, phase 07,
@@ -385,6 +385,23 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_gpu_layout COMMAND test_gpu_layout)
   set_tests_properties(test_gpu_layout PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_gpu_layout>")
+
+  # test_sb_gpu (gpu, phase 09): G1, run_sb_gpu_fp32 of sbmc/sb_gpu.hpp. Part H on the host in
+  # every build, also without a GPU (dense_rows_fp32, coupling_row_norm_max, sb_fp32_device_bytes,
+  # the preconditions); with a GPU T3 (field_fp32 exact on every element), T7 against
+  # run_sb_sequential bit for bit in the strict presets, and in every preset the independence from
+  # the split of the replicas and from check_threads. Exit 77 without a CUDA device.
+  add_executable(test_sb_gpu gpu/test_sb_gpu.cu)
+  set_target_properties(test_sb_gpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                               "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_gpu PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_gpu PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_gpu COMMAND test_sb_gpu)
+  set_tests_properties(test_sb_gpu PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_gpu>")
 
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.
