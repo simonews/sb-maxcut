@@ -3,6 +3,61 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F09-R2] - 2026-11-29
+
+Phase 09, part 2 of 2: expose G1 in `sbmc_run --variant g1`, with device selection,
+GPU metadata and run-phase telemetry. Add CLI and GPU integration tests, the G1 measurement
+analysis and the laptop procedure for strict equality, memcheck and the two measurements.
+Results and replica schemas are unchanged. Expected tests: 35 (CPU), 48 (CUDA), 45 (T4).
+
+## [F09-R1] - 2026-11-29
+
+Phase 09, part 1 of 2: G1, dSB on the GPU in FP32 with the SGEMM of cuBLAS and an update kernel,
+column-major, checked with T3 and T7. No change to the CPU solvers, to the applications, to the
+benchmarks of phase 08 or to the README; `sbmc_run --variant g1`, the telemetry and the measurement
+are part 2. Tests: 34 with `cpu` and `cpu-strict`, 46 with `cuda` and `cuda-strict`, 43 with `t4`
+and `t4-strict`.
+
+### Added
+
+- `include/sbmc/sb_gpu.hpp` (public, no CUDA type; implemented in `sbmc_gpu`, only with
+  `SBMC_ENABLE_CUDA`): `sbmc::gpu::SbGpuOptions` and `run_sb_gpu_fp32`, dSB only. Every field of
+  the result has the meaning of C0 and, in the strict presets, its bits (except threads and
+  times); the preconditions (a)-(i) are checked before any large allocation, among them
+  L = max_i sum_j |J_ij| <= 2^24, which makes the FP32 product exact, and the device memory
+  (`sb_fp32_device_bytes` against `cudaMemGetInfo`); the copies of the outputs are in the check
+  time; the current device is restored, also after an exception.
+- `src/gpu/sb_fp32.hpp`, `sb_fp32.cu`, `sb_fp32_host.cpp` (in `sbmc_gpu`): N_pad = n rounded up to
+  a multiple of 32; `coupling_row_norm_max`, `dense_rows_fp32`, `sb_fp32_device_bytes`;
+  `upload_dense_j_fp32` (panels of at most 64 MiB; for a DenseSpinGlass the INT8 rows of the
+  final check, so that J is generated once); `field_fp32` (one `cublasSgemm`,
+  `CUBLAS_DEFAULT_MATH`, no TF32); the kernels: x0 from `initial_position` on the device, the
+  step (energy term per replica with one 64-bit atomic per block, copy of the best signs,
+  `sb_update`, new signs in a double buffer), the balance per replica and the copy of the best
+  signs, with grids that fold R > 65535 on gridDim.y and int64 indices; the work of one thread
+  in `__host__ __device__` functions; the final check with OpenMP on the host.
+- Tests: `test_sb_gpu` (gpu). Part H on the host, also without a GPU (exit 77 after it): FP32 rows
+  of J, L, the device bytes, the preconditions and their order. With a GPU: T3 (`field_fp32`
+  exact on every element), T7 against `run_sb_sequential` bit for bit in the strict presets, and
+  in every preset the independence from the split of the replicas, from `check_threads` and from
+  `keep_final_state`, the memory precondition without allocating, the times.
+- `scripts/laptop/f09r1.sh`: builds and tests from scratch, `test_sb_gpu` alone and the
+  compute-sanitizer (memcheck on `cuda-strict` and `cuda`, racecheck on `cuda-strict`) on the
+  laptop, with a summary of about 15 lines.
+
+### Changed
+
+- `src/gpu/CMakeLists.txt`: the sources of G1 in `sbmc_gpu`, which now links `sbmc::core` and
+  OpenMP; `sbmc_gpu_bench` unchanged.
+- `src/core/CMakeLists.txt`: `sb_gpu.hpp` in the header check.
+- `tests/CMakeLists.txt`: `test_sb_gpu`, also in the files checked by `test_cuda_rpath`.
+
+### Notes
+
+- `weighted_isolated_13` has L = 4294969294 > 2^24 and is rejected by `run_sb_gpu_fp32`; T7 runs a
+  copy whose weights of absolute value 2^31 - 1 become 2^22 - 1 (same edges, signs and isolated
+  nodes) and checks the rejection of the original.
+
 ## [F08-R3c] - 2026-11-28
 
 ### Fixed

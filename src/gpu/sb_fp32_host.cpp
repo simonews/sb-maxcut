@@ -1,0 +1,676 @@
+// G1, the host side (sbmc/sb_gpu.hpp, src/gpu/sb_fp32.hpp): the preconditions, J in FP32 built
+// in panels and uploaded, the cuBLAS product, the loop of the steps with the kernels of
+// sb_fp32.cu, the copies of the results and the final check with OpenMP (this file is compiled as
+// C++ with the OpenMP flags; the kernels are in sb_fp32.cu).
+//
+// run_sb_gpu_fp32. Preparation [t0, t1): the preconditions (a)-(i) of sbmc/sb_gpu.hpp; for a
+// DenseSpinGlass its INT8 rows n x N_pad on the host (dense_rows_int8 with ld N_pad), used for the
+// panels of J and for the final check; J uploaded in panels; stream (non-blocking), cuBLAS handle
+// (CUBLAS_DEFAULT_MATH, pointer mode host), the device buffers, p, the outputs on the host, the
+// init kernel, then cudaStreamSynchronize. The instance is checked in full by total_weight (e) and,
+// with the automatic c0, also by auto_c0 (g), as in C0, and never again: J, L and the final check
+// use internal unchecked code. Run [t1, t2): for m = 0, ..., M - 1 with cur = m mod 2, field_fp32
+// on s[cur], the step kernel and the balance kernel, and with m < trace_steps the copies of x and
+// y into the trace; then the final evaluation of s(M), cur = M mod 2: field_fp32 on s[cur], the
+// step kernel without update (energy of s(M) and, where flag, the copy of s(M - 1) =
+// s[1 - cur]), the balance with m = M (also final_e), the copy of s(M) where flag; then
+// cudaStreamSynchronize. Check [t2, t3): the copies of best_e, best_step, final_e, the best signs
+// and, with keep_final_state, final_x and final_y (cudaMemcpy2DAsync from the column-major
+// matrices to replica-major vectors, then cudaStreamSynchronize); the cuts; the direct cut of every
+// replica in a parallel region with num_threads(min(T_req, R)), schedule(static). A mismatch is
+// thrown after t3 for the smallest replica.
+#include <cublas_v2.h>
+#include <cuda_runtime_api.h>
+#include <omp.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <string>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include <sbmc/error.hpp>
+#include <sbmc/gpu_info.hpp>
+#include <sbmc/instance.hpp>
+#include <sbmc/sb.hpp>
+#include <sbmc/sb_gpu.hpp>
+
+#include "gpu/check.hpp"
+#include "gpu/resources.hpp"
+#include "gpu/sb_fp32.hpp"
+
+namespace sbmc::gpu {
+namespace {
+
+constexpr const char* kRun = "run_sb_gpu_fp32";
+constexpr std::int64_t kMaxSpins = std::numeric_limits<std::int32_t>::max();  // 2^31 - 1
+constexpr std::int64_t kMaxAbsWeight = std::int64_t{1} << 24;                 // -w exact in FP32
+constexpr std::int64_t kMaxRowNorm = std::int64_t{1} << 24;  // L: exact FP32 product
+constexpr std::int64_t kMaxDenseSpins = 32768;               // INT8 rows on the host: 1 GiB
+constexpr std::int64_t kReplicaIndexLimit = std::int64_t{1} << 32;
+constexpr std::int64_t kMiB = std::int64_t{1} << 20;
+constexpr std::int64_t kCublasMargin = 64 * kMiB;
+constexpr std::int64_t kPanelBytes = 64 * kMiB;      // panels of J on the host
+constexpr std::int64_t kInt8ChunkBytes = 16 * kMiB;  // INT8 rows of a DenseSpinGlass per chunk
+
+using Clock = std::chrono::steady_clock;
+
+double milliseconds(Clock::time_point from, Clock::time_point to) {
+  return std::chrono::duration<double, std::milli>(to - from).count();
+}
+
+[[noreturn]] void invalid(const char* function, const std::string& reason) {
+  throw InvalidArgument(std::string(function) + ": " + reason);
+}
+
+[[noreturn]] void invalid_run(const std::string& reason) {
+  invalid(kRun, reason);
+}
+
+bool finite_positive(float v) {
+  return std::isfinite(v) && v > 0.0f;
+}
+
+std::int64_t spins_of(const Instance& inst) {
+  return std::visit([](const auto& g) { return g.n; }, inst);
+}
+
+// --- Checks: copies of those of src/core/instance.cpp and src/cpu/sb_sequential.cpp -----------
+
+std::string edge_text(std::size_t index, const Edge& e) {
+  return "edge " + std::to_string(index) + " (u = " + std::to_string(e.u) +
+         ", v = " + std::to_string(e.v) + ", w = " + std::to_string(e.w) + ")";
+}
+
+void check_spin_count(std::int64_t n, const char* function) {
+  if (n < 1 || n > kMaxSpins) {
+    invalid(function, "number of spins n = " + std::to_string(n) + " is outside [1, 2147483647]");
+  }
+}
+
+// Full check of a Graph, as check_graph of instance.cpp.
+void check_graph(const Graph& g, const char* function) {
+  check_spin_count(g.n, function);
+  for (std::size_t k = 0; k < g.edges.size(); ++k) {
+    const Edge& e = g.edges[k];
+    if (e.u < 0 || e.u >= e.v || e.v >= g.n) {
+      invalid(function, edge_text(k, e) + ": expected 0 <= u < v < n = " + std::to_string(g.n));
+    }
+    if (e.w == 0) {
+      invalid(function, edge_text(k, e) + ": the weight must not be 0");
+    }
+    if (e.w == std::numeric_limits<std::int32_t>::min()) {
+      invalid(function, edge_text(k, e) + ": the weight must not be INT32_MIN");
+    }
+    if (k > 0) {
+      const Edge& prev = g.edges[k - 1];
+      if (prev.u > e.u || (prev.u == e.u && prev.v >= e.v)) {
+        invalid(function, edge_text(k, e) + " does not follow " + edge_text(k - 1, prev) +
+                              ": edges must be in strictly increasing (u, v) order");
+      }
+    }
+  }
+}
+
+// The shape of dense_rows_*, as check_rows of instance.cpp.
+void check_rows(std::int64_t n, std::int64_t row_begin, std::int64_t row_end, std::int64_t ld,
+                std::size_t out_size, const char* function) {
+  if (ld < n || ld > kMaxSpins) {
+    invalid(function, "the leading dimension ld = " + std::to_string(ld) +
+                          " is outside [n = " + std::to_string(n) + ", 2147483647]");
+  }
+  if (row_begin < 0 || row_begin > row_end || row_end > ld) {
+    invalid(function,
+            "the row range [" + std::to_string(row_begin) + ", " + std::to_string(row_end) +
+                ") does not satisfy 0 <= row_begin <= row_end <= ld = " + std::to_string(ld));
+  }
+  const auto needed =
+      static_cast<std::uint64_t>(row_end - row_begin) * static_cast<std::uint64_t>(ld);
+  if (static_cast<std::uint64_t>(out_size) < needed) {
+    invalid(function, "the output has " + std::to_string(out_size) +
+                          " elements, (row_end - row_begin) * ld = " + std::to_string(needed) +
+                          " are needed");
+  }
+}
+
+// The instance and the shape for dense_rows_fp32, in the order of dense_rows_int8.
+void check_dense_rows_fp32(const Instance& inst, std::int64_t row_begin, std::int64_t row_end,
+                           std::int64_t n_pad, std::size_t out_size, const char* function) {
+  if (const auto* g = std::get_if<Graph>(&inst)) {
+    check_graph(*g, function);
+    for (std::size_t k = 0; k < g->edges.size(); ++k) {
+      const Edge& e = g->edges[k];
+      if (e.w < -kMaxAbsWeight || e.w > kMaxAbsWeight) {
+        invalid(function,
+                edge_text(k, e) + ": |w| must be at most 2^24, so that J = -w is exact in FP32");
+      }
+    }
+    check_rows(g->n, row_begin, row_end, n_pad, out_size, function);
+  } else {
+    const auto& dense = std::get<DenseSpinGlass>(inst);
+    check_spin_count(dense.n, function);
+    check_rows(dense.n, row_begin, row_end, n_pad, out_size, function);
+  }
+}
+
+// The checks of check_params of sb_sequential.cpp, same conditions, same order, same text.
+void check_params(const SbParams& p, int trace_steps) {
+  if (p.algorithm != SbAlgorithm::ballistic && p.algorithm != SbAlgorithm::discrete) {
+    invalid_run("algorithm " + std::to_string(static_cast<int>(p.algorithm)) +
+                " is neither ballistic (0) nor discrete (1)");
+  }
+  if (p.replicas < 1) {
+    invalid_run("replicas = " + std::to_string(p.replicas) + " must be at least 1");
+  }
+  if (p.steps < 1) {
+    invalid_run("steps = " + std::to_string(p.steps) + " must be at least 1");
+  }
+  if (!finite_positive(p.dt)) {
+    invalid_run("dt = " + std::to_string(p.dt) + " must be finite and > 0");
+  }
+  if (!finite_positive(p.a0)) {
+    invalid_run("a0 = " + std::to_string(p.a0) + " must be finite and > 0");
+  }
+  if (!std::isfinite(p.c0) || p.c0 < 0.0f) {
+    invalid_run("c0 = " + std::to_string(p.c0) + " must be finite and >= 0 (0: automatic)");
+  }
+  if (p.eval_every < 0) {
+    invalid_run("eval_every = " + std::to_string(p.eval_every) + " must be >= 0");
+  }
+  if (p.first_replica < 0) {
+    invalid_run("first_replica = " + std::to_string(p.first_replica) + " is negative");
+  }
+  if (p.first_replica > kReplicaIndexLimit - p.replicas) {
+    invalid_run("first_replica + replicas = " + std::to_string(p.first_replica) + " + " +
+                std::to_string(p.replicas) + " exceeds 2^32");
+  }
+  if (trace_steps < 0 || trace_steps > p.steps) {
+    invalid_run("trace_steps = " + std::to_string(trace_steps) +
+                " is outside [0, steps = " + std::to_string(p.steps) + "]");
+  }
+}
+
+// Runs `call`; an InvalidArgument it throws gets the prefix "run_sb_gpu_fp32: ".
+template <class Call>
+auto with_run_prefix(const Call& call) {
+  try {
+    return call();
+  } catch (const InvalidArgument& error) {
+    invalid_run(error.what());
+  }
+}
+
+// --- J in FP32 ---------------------------------------------------------------------------------
+
+// Rows [row_begin, row_end) of J, stride ld, without any check (the caller has checked the
+// instance, |w| <= 2^24 and the shape).
+void fill_rows_unchecked(const Graph& g, std::int64_t row_begin, std::int64_t row_end,
+                         std::int64_t ld, float* out) {
+  std::fill(out, out + (row_end - row_begin) * ld, 0.0f);
+  for (const Edge& e : g.edges) {
+    const auto j_uv = static_cast<float>(-static_cast<std::int64_t>(e.w));  // exact: |w| <= 2^24
+    if (e.u >= row_begin && e.u < row_end) {
+      out[(e.u - row_begin) * ld + e.v] = j_uv;
+    }
+    if (e.v >= row_begin && e.v < row_end) {
+      out[(e.v - row_begin) * ld + e.u] = j_uv;
+    }
+  }
+}
+
+// The INT8 rows of dense_rows_int8, in chunks of at most kInt8ChunkBytes (at least one row; a
+// multiple of four rows, the groups of dense_rows_int8, when four fit), converted to float.
+void fill_rows_unchecked(const DenseSpinGlass& g, std::int64_t row_begin, std::int64_t row_end,
+                         std::int64_t ld, float* out) {
+  std::int64_t chunk_rows = std::max<std::int64_t>(1, kInt8ChunkBytes / ld);
+  if (chunk_rows >= 4) {
+    chunk_rows = chunk_rows / 4 * 4;
+  }
+  std::vector<std::int8_t> rows(
+      static_cast<std::size_t>(std::min(chunk_rows, row_end - row_begin) * ld));
+  for (std::int64_t begin = row_begin; begin < row_end; begin += chunk_rows) {
+    const std::int64_t end = std::min(begin + chunk_rows, row_end);
+    const std::int64_t count = (end - begin) * ld;
+    dense_rows_int8(g, begin, end, ld, std::span<std::int8_t>(rows.data(), rows.size()));
+    float* const target = out + (begin - row_begin) * ld;
+    for (std::int64_t k = 0; k < count; ++k) {
+      target[k] = static_cast<float>(rows[static_cast<std::size_t>(k)]);
+    }
+  }
+}
+
+void fill_rows_unchecked(const Instance& inst, std::int64_t row_begin, std::int64_t row_end,
+                         std::int64_t ld, float* out) {
+  std::visit([&](const auto& g) { fill_rows_unchecked(g, row_begin, row_end, ld, out); }, inst);
+}
+
+// J n_pad x n_pad on the current device, in panels of at most kPanelBytes; no check (the callers
+// have checked the instance, |w| <= 2^24 and the shape). dense_rows: INT8 rows n x n_pad, or empty.
+DeviceBuffer<float> upload_unchecked(const Instance& inst, std::int64_t n_pad,
+                                     std::span<const std::int8_t> dense_rows) {
+  const std::int64_t n = spins_of(inst);
+  const auto un_pad = static_cast<std::size_t>(n_pad);
+  DeviceBuffer<float> j(un_pad * un_pad);
+  const std::int64_t panel_rows =
+      std::clamp<std::int64_t>(kPanelBytes / (4 * n_pad), std::int64_t{1}, n_pad);
+  std::vector<float> panel(static_cast<std::size_t>(panel_rows) * un_pad);
+  for (std::int64_t begin = 0; begin < n_pad; begin += panel_rows) {
+    const std::int64_t end = std::min(begin + panel_rows, n_pad);
+    if (dense_rows.empty()) {
+      fill_rows_unchecked(inst, begin, end, n_pad, panel.data());
+    } else {
+      for (std::int64_t i = begin; i < end; ++i) {
+        float* const row = panel.data() + (i - begin) * n_pad;
+        if (i < n) {
+          const std::int8_t* const source = dense_rows.data() + i * n_pad;
+          for (std::int64_t c = 0; c < n_pad; ++c) {
+            row[c] = static_cast<float>(source[c]);
+          }
+        } else {
+          std::fill(row, row + n_pad, 0.0f);
+        }
+      }
+    }
+    SBMC_CUDA_CHECK(cudaMemcpy(j.data() + begin * n_pad, panel.data(),
+                               static_cast<std::size_t>((end - begin) * n_pad) * sizeof(float),
+                               cudaMemcpyHostToDevice));
+  }
+  // A copy from pageable memory may return before its DMA ends, on the legacy stream, which the
+  // non-blocking stream of the engine does not wait for.
+  SBMC_CUDA_CHECK(cudaDeviceSynchronize());
+  return j;
+}
+
+// --- Device and final check --------------------------------------------------------------------
+
+// Restores the current device of the thread at the end of the scope.
+class CurrentDeviceGuard {
+ public:
+  CurrentDeviceGuard() { SBMC_CUDA_CHECK(cudaGetDevice(&device_)); }
+  ~CurrentDeviceGuard() { gpu::detail::forget_release_error(cudaSetDevice(device_)); }
+  CurrentDeviceGuard(const CurrentDeviceGuard&) = delete;
+  CurrentDeviceGuard& operator=(const CurrentDeviceGuard&) = delete;
+
+ private:
+  int device_ = 0;
+};
+
+std::string mebibytes_up(std::uint64_t bytes) {
+  return std::to_string((bytes + static_cast<std::uint64_t>(kMiB) - 1) /
+                        static_cast<std::uint64_t>(kMiB));
+}
+
+std::string mebibytes_down(std::uint64_t bytes) {
+  return std::to_string(bytes / static_cast<std::uint64_t>(kMiB));
+}
+
+struct CheckStatus {
+  bool mismatch = false;
+  std::int64_t cut = 0;
+};
+
+// The direct cut of every replica against best_cut, in a parallel region of min(T_req, R)
+// threads; returns the size of the team.
+template <class DirectCut>
+int check_cuts(const SbResult& result, int threads_requested, const DirectCut& direct_cut,
+               std::vector<CheckStatus>& status) {
+  const int replicas = result.replicas;
+  const auto n = static_cast<std::size_t>(result.n);
+  const int team_request = std::min(threads_requested, replicas);
+  int team = 0;
+#pragma omp parallel num_threads(team_request)
+  {
+#pragma omp single
+    team = omp_get_num_threads();
+#pragma omp for schedule(static)
+    for (int r = 0; r < replicas; ++r) {
+      const auto ur = static_cast<std::size_t>(r);
+      const std::int64_t cut =
+          direct_cut(std::span<const Spin>(result.best_spins.data() + ur * n, n));
+      if (cut != result.per_replica[ur].best_cut) {
+        status[ur].mismatch = true;
+        status[ur].cut = cut;
+      }
+    }
+  }
+  return team;
+}
+
+// Column-major rows [0, n) of the R columns (stride n_pad elements) into a replica-major vector.
+template <class T>
+void copy_columns(std::vector<T>& host, const T* device, std::int64_t n, std::int64_t n_pad,
+                  int replicas, cudaStream_t stream) {
+  SBMC_CUDA_CHECK(cudaMemcpy2DAsync(
+      host.data(), static_cast<std::size_t>(n) * sizeof(T), device,
+      static_cast<std::size_t>(n_pad) * sizeof(T), static_cast<std::size_t>(n) * sizeof(T),
+      static_cast<std::size_t>(replicas), cudaMemcpyDeviceToHost, stream));
+}
+
+}  // namespace
+
+// --- Public parts of sb_fp32.hpp ---------------------------------------------------------------
+
+std::int64_t coupling_row_norm_max(const Instance& inst) {
+  if (const auto* dense = std::get_if<DenseSpinGlass>(&inst)) {
+    return dense->n - 1;
+  }
+  const Graph& g = std::get<Graph>(inst);
+  const std::size_t m = g.edges.size();
+  if (m == 0) {
+    return 0;
+  }
+  std::int64_t best = 0;
+  if (g.n <= static_cast<std::int64_t>(2 * m) + 1024) {
+    std::vector<std::int64_t> sum(static_cast<std::size_t>(g.n), 0);
+    for (const Edge& e : g.edges) {
+      const std::int64_t a = e.w < 0 ? -static_cast<std::int64_t>(e.w) : e.w;
+      sum[static_cast<std::size_t>(e.u)] += a;
+      sum[static_cast<std::size_t>(e.v)] += a;
+    }
+    best = *std::max_element(sum.begin(), sum.end());
+  } else {
+    // Few edges for many nodes: the (node, |w|) pairs sorted by node, summed run by run.
+    std::vector<std::pair<std::int32_t, std::int64_t>> pairs;
+    pairs.reserve(2 * m);
+    for (const Edge& e : g.edges) {
+      const std::int64_t a = e.w < 0 ? -static_cast<std::int64_t>(e.w) : e.w;
+      pairs.emplace_back(e.u, a);
+      pairs.emplace_back(e.v, a);
+    }
+    std::sort(pairs.begin(), pairs.end());
+    for (std::size_t k = 0; k < pairs.size();) {
+      std::int64_t sum = 0;
+      const std::int32_t node = pairs[k].first;
+      for (; k < pairs.size() && pairs[k].first == node; ++k) {
+        sum += pairs[k].second;
+      }
+      best = std::max(best, sum);
+    }
+  }
+  return best;
+}
+
+void dense_rows_fp32(const Instance& inst, std::int64_t row_begin, std::int64_t row_end,
+                     std::int64_t n_pad, std::span<float> out) {
+  check_dense_rows_fp32(inst, row_begin, row_end, n_pad, out.size(), "dense_rows_fp32");
+  fill_rows_unchecked(inst, row_begin, row_end, n_pad, out.data());
+}
+
+std::int64_t sb_fp32_device_bytes(std::int64_t n_pad, int replicas, int steps) {
+  constexpr const char* kFunction = "sb_fp32_device_bytes";
+  if (n_pad < 1) {
+    invalid(kFunction, "n_pad = " + std::to_string(n_pad) + " must be at least 1");
+  }
+  if (replicas < 1) {
+    invalid(kFunction, "replicas = " + std::to_string(replicas) + " must be at least 1");
+  }
+  if (steps < 1) {
+    invalid(kFunction, "steps = " + std::to_string(steps) + " must be at least 1");
+  }
+  const std::int64_t r = replicas;
+  const std::int64_t terms[][3] = {{4, n_pad, n_pad}, {21, n_pad, r}, {29, r, 1}, {4, steps, 1}};
+  std::int64_t total = kCublasMargin;
+  for (const auto& term : terms) {
+    std::int64_t product = 0;
+    if (__builtin_mul_overflow(term[0], term[1], &product) ||
+        __builtin_mul_overflow(product, term[2], &product) ||
+        __builtin_add_overflow(total, product, &total)) {
+      return std::numeric_limits<std::int64_t>::max();
+    }
+  }
+  return total;
+}
+
+DeviceBuffer<float> upload_dense_j_fp32(const Instance& inst, std::int64_t n_pad,
+                                        std::span<const std::int8_t> dense_rows) {
+  constexpr const char* kFunction = "upload_dense_j_fp32";
+  const auto elements = static_cast<std::uint64_t>(std::max<std::int64_t>(n_pad, 0)) *
+                        static_cast<std::uint64_t>(std::max<std::int64_t>(n_pad, 0));
+  check_dense_rows_fp32(inst, 0, n_pad, n_pad,
+                        static_cast<std::size_t>(std::min<std::uint64_t>(
+                            elements, std::numeric_limits<std::size_t>::max())),
+                        kFunction);
+  if (!dense_rows.empty()) {
+    if (!std::holds_alternative<DenseSpinGlass>(inst)) {
+      invalid(kFunction, "dense_rows is only for a DenseSpinGlass");
+    }
+    const auto needed =
+        static_cast<std::uint64_t>(spins_of(inst)) * static_cast<std::uint64_t>(n_pad);
+    if (dense_rows.size() != needed) {
+      invalid(kFunction, "dense_rows has " + std::to_string(dense_rows.size()) +
+                             " elements, n * n_pad = " + std::to_string(needed) + " expected");
+    }
+  }
+  return upload_unchecked(inst, n_pad, dense_rows);
+}
+
+void field_fp32(cublasHandle_t handle, const float* j, const float* s, float* f, std::int64_t n_pad,
+                int replicas) {
+  if (n_pad > std::numeric_limits<int>::max()) {
+    invalid("field_fp32", "n_pad = " + std::to_string(n_pad) + " exceeds 2^31 - 1");
+  }
+  const float alpha = 1.0f;
+  const float beta = 0.0f;
+  const auto m = static_cast<int>(n_pad);
+  SBMC_CUBLAS_CHECK(cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, m, replicas, m, &alpha, j, m, s,
+                                m, &beta, f, m));
+}
+
+// --- run_sb_gpu_fp32 ---------------------------------------------------------------------------
+
+SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                         int trace_steps) {
+  const Clock::time_point t0 = Clock::now();
+  const int max_threads = omp_get_max_threads();
+
+  // (a) - (c): the parameters.
+  check_params(params, trace_steps);
+  if (params.algorithm != SbAlgorithm::discrete) {
+    invalid_run("only dSB (bSB on the GPU: phase 18)");
+  }
+  if (options.device < 0) {
+    invalid_run("device = " + std::to_string(options.device) + " must be >= 0");
+  }
+  if (options.check_threads < 0) {
+    invalid_run("check_threads = " + std::to_string(options.check_threads) +
+                " must be >= 0 (0: the default number of OpenMP threads)");
+  }
+  // (d) - (g): the instance.
+  const auto* dense = std::get_if<DenseSpinGlass>(&inst);
+  if (dense != nullptr && dense->n > kMaxDenseSpins) {
+    invalid_run("n = " + std::to_string(dense->n) +
+                ": the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts "
+                "n <= 32768");
+  }
+  const std::int64_t total = with_run_prefix([&] { return total_weight(inst); });
+  const std::int64_t norm = coupling_row_norm_max(inst);
+  if (norm > kMaxRowNorm) {
+    invalid_run("L = max_i sum_j |J_ij| = " + std::to_string(norm) +
+                " exceeds 2^24: the FP32 product would not be exact");
+  }
+  const float c0 = params.c0 > 0.0f ? params.c0 : with_run_prefix([&] { return auto_c0(inst); });
+  // (h) - (i): the device.
+  const int devices = gpu_device_count();
+  if (devices == 0) {
+    invalid_run("no CUDA device (or no usable driver)");
+  }
+  if (options.device >= devices) {
+    invalid_run("device = " + std::to_string(options.device) + " is outside [0, " +
+                std::to_string(devices) + "), the CUDA devices of the machine");
+  }
+  const CurrentDeviceGuard guard;  // declared first: restores the device after every release
+  SBMC_CUDA_CHECK(cudaSetDevice(options.device));
+  const std::int64_t n = spins_of(inst);
+  const std::int64_t n_pad = sb_fp32_padded(n);
+  const int replicas = params.replicas;
+  const int steps = params.steps;
+  std::size_t free_bytes = 0;
+  std::size_t device_bytes = 0;
+  SBMC_CUDA_CHECK(cudaMemGetInfo(&free_bytes, &device_bytes));
+  const auto needed = static_cast<std::uint64_t>(sb_fp32_device_bytes(n_pad, replicas, steps));
+  if (needed > free_bytes) {
+    invalid_run("the run needs " + mebibytes_up(needed) + " MiB on device " +
+                std::to_string(options.device) + ", " + mebibytes_down(free_bytes) +
+                " MiB are free (N_pad = " + std::to_string(n_pad) +
+                ", R = " + std::to_string(replicas) + ", M = " + std::to_string(steps) + ")");
+  }
+
+  // Preparation after the preconditions.
+  const int threads_requested = options.check_threads > 0 ? options.check_threads : max_threads;
+  const std::vector<float> p_host = pressure_schedule(params.a0, steps);
+  const float dt = params.dt;
+  const float dt_a0 = params.dt * params.a0;
+  const auto un = static_cast<std::size_t>(n);
+  const auto un_pad = static_cast<std::size_t>(n_pad);
+  const auto ur = static_cast<std::size_t>(replicas);
+  const std::size_t elements = un_pad * ur;
+
+  std::vector<std::int8_t> dense_rows;
+  if (dense != nullptr) {
+    dense_rows.resize(un * un_pad);
+    dense_rows_int8(*dense, 0, n, n_pad, dense_rows);
+  }
+  const DeviceBuffer<float> j = upload_unchecked(inst, n_pad, dense_rows);
+
+  const Stream stream;
+  const CublasHandle cublas;
+  SBMC_CUBLAS_CHECK(cublasSetStream(cublas.get(), stream.get()));
+  SBMC_CUBLAS_CHECK(cublasSetMathMode(cublas.get(), CUBLAS_DEFAULT_MATH));
+  SBMC_CUBLAS_CHECK(cublasSetPointerMode(cublas.get(), CUBLAS_POINTER_MODE_HOST));
+  int sm_count = 0;
+  SBMC_CUDA_CHECK(
+      cudaDeviceGetAttribute(&sm_count, cudaDevAttrMultiProcessorCount, options.device));
+
+  const DeviceBuffer<float> x(elements);
+  const DeviceBuffer<float> y(elements);
+  const DeviceBuffer<float> s0(elements);
+  const DeviceBuffer<float> s1(elements);
+  const DeviceBuffer<float> f(elements);
+  const DeviceBuffer<std::int8_t> best(elements);
+  const DeviceBuffer<long long> e_acc(ur);
+  const DeviceBuffer<long long> best_e(ur);
+  const DeviceBuffer<long long> final_e(ur);
+  const DeviceBuffer<int> best_step(ur);
+  const DeviceBuffer<unsigned char> flag(ur);
+  const DeviceBuffer<float> p(static_cast<std::size_t>(steps));
+  copy_to_device_async(p, std::span<const float>(p_host), stream);
+
+  detail::SbFp32Device d;
+  d.n = n;
+  d.n_pad = n_pad;
+  d.replicas = replicas;
+  d.x = x.data();
+  d.y = y.data();
+  d.s[0] = s0.data();
+  d.s[1] = s1.data();
+  d.f = f.data();
+  d.best = best.data();
+  d.e_acc = e_acc.data();
+  d.best_e = best_e.data();
+  d.final_e = final_e.data();
+  d.best_step = best_step.data();
+  d.flag = flag.data();
+  d.p = p.data();
+
+  SbResult result;
+  result.n = n;
+  result.replicas = replicas;
+  result.steps = steps;
+  result.first_replica = params.first_replica;
+  result.c0 = c0;
+  result.total_weight = total;
+  result.trace_steps = trace_steps;
+  result.per_replica.resize(ur);
+  result.best_spins.resize(un * ur);
+  if (options.keep_final_state) {
+    result.final_x.resize(un * ur);
+    result.final_y.resize(un * ur);
+  }
+  result.trace_x.resize(static_cast<std::size_t>(trace_steps) * un * ur);
+  result.trace_y.resize(static_cast<std::size_t>(trace_steps) * un * ur);
+  std::vector<long long> host_best_e(ur);
+  std::vector<long long> host_final_e(ur);
+  std::vector<int> host_best_step(ur);
+  std::vector<CheckStatus> status(ur);
+
+  detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
+  SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
+
+  // Run.
+  const Clock::time_point t1 = Clock::now();
+  for (int m = 0; m < steps; ++m) {
+    const int cur = m % 2;
+    field_fp32(cublas.get(), j.data(), d.s[cur], d.f, n_pad, replicas);
+    detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
+    detail::launch_sb_fp32_balance(d, m, false, stream.get());
+    if (m < trace_steps) {
+      const std::size_t at = static_cast<std::size_t>(m) * un * ur;
+      SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_x.data() + at, un * sizeof(float), d.x,
+                                        un_pad * sizeof(float), un * sizeof(float), ur,
+                                        cudaMemcpyDeviceToHost, stream.get()));
+      SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_y.data() + at, un * sizeof(float), d.y,
+                                        un_pad * sizeof(float), un * sizeof(float), ur,
+                                        cudaMemcpyDeviceToHost, stream.get()));
+    }
+  }
+  const int last = steps % 2;  // s(M)
+  field_fp32(cublas.get(), j.data(), d.s[last], d.f, n_pad, replicas);
+  detail::launch_sb_fp32_step(d, last, steps, dt, c0, dt_a0, false, stream.get());
+  detail::launch_sb_fp32_balance(d, steps, true, stream.get());
+  detail::launch_sb_fp32_copy_best(d, last, stream.get());
+  SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
+  const Clock::time_point t2 = Clock::now();
+
+  // Check: the copies, the cuts, the direct cut of every replica.
+  copy_to_host_async(std::span<long long>(host_best_e), best_e, stream);
+  copy_to_host_async(std::span<int>(host_best_step), best_step, stream);
+  copy_to_host_async(std::span<long long>(host_final_e), final_e, stream);
+  copy_columns(result.best_spins, best.data(), n, n_pad, replicas, stream.get());
+  if (options.keep_final_state) {
+    copy_columns(result.final_x, d.x, n, n_pad, replicas, stream.get());
+    copy_columns(result.final_y, d.y, n, n_pad, replicas, stream.get());
+  }
+  SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
+  for (std::size_t r = 0; r < ur; ++r) {
+    SbReplicaResult& out = result.per_replica[r];
+    out.best_energy = host_best_e[r];
+    out.best_cut = (total - host_best_e[r]) / 2;
+    out.best_step = host_best_step[r];
+    out.final_cut = (total - host_final_e[r]) / 2;
+  }
+  if (dense != nullptr) {
+    const std::span<const std::int8_t> rows(dense_rows);
+    result.threads = check_cuts(
+        result, threads_requested,
+        [&](std::span<const Spin> s) {
+          return sbmc::detail::cut_dense_rows_unchecked(rows, n, n_pad, s);
+        },
+        status);
+  } else {
+    const Graph& g = std::get<Graph>(inst);
+    result.threads = check_cuts(
+        result, threads_requested,
+        [&](std::span<const Spin> s) { return sbmc::detail::cut_edges_unchecked(g, s); }, status);
+  }
+  const Clock::time_point t3 = Clock::now();
+  for (std::size_t r = 0; r < ur; ++r) {
+    if (status[r].mismatch) {
+      throw Error(std::string(kRun) + ": internal error: replica " + std::to_string(r) +
+                  ": the direct cut gives " + std::to_string(status[r].cut) +
+                  ", (W - best_energy) / 2 gives " +
+                  std::to_string(result.per_replica[r].best_cut));
+    }
+  }
+  result.times.prep_ms = milliseconds(t0, t1);
+  result.times.run_ms = milliseconds(t1, t2);
+  result.times.check_ms = milliseconds(t2, t3);
+  return result;
+}
+
+}  // namespace sbmc::gpu

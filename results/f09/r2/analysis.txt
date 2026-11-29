@@ -1,0 +1,4 @@
+G1 R=1024 M=2000: speedup_run=1.08565 speedup_solve=1.02826
+K2000 R=1024 M=200: speedup_run=8.91547 speedup_solve=5.8186
+G81 N=20000: R=1: 8891 us ratio=1.02948; R=64: 11024.5 us ratio=1.0272; R=2048: 218208 us ratio=1.00695
+dense_n20000_s1 N=20000: R=1: 8868.21 us ratio=1.02684; R=64: 12087 us ratio=1.1262; R=2048: 227513 us ratio=1.04989

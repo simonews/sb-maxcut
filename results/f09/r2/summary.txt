@@ -1,0 +1,15 @@
+F09R2 2026-11-29T19:15:11Z branch=fase-09 commit=3ec4ee0 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.14" NOTES=AC; Windows <profilo energetico>; Armoury Crate <modalità>; GPU dedicata
+BUILD_cpu-strict: PASS (35/35, skipped 0, warnings 0, 61 s)
+BUILD_cpu: PASS (35/35, skipped 0, warnings 0, 59 s)
+BUILD_cuda-strict: PASS (48/48, skipped 0, warnings 0, 159 s)
+BUILD_cuda: PASS (48/48, skipped 0, warnings 0, 151 s)
+EQUAL_G1: PASS (1 result, 1024 replicas)
+EQUAL_K2000: PASS (1 result, 1024 replicas)
+SANITIZER: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0)
+MEASURE: PASS (runs 20/20, steps 72/72; nonzero exits 0)
+G1 R=1024 M=2000: speedup_run=1.08565 speedup_solve=1.02826
+K2000 R=1024 M=200: speedup_run=8.91547 speedup_solve=5.8186
+G81 N=20000: R=1: 8891 us ratio=1.02948; R=64: 11024.5 us ratio=1.0272; R=2048: 218208 us ratio=1.00695
+dense_n20000_s1 N=20000: R=1: 8868.21 us ratio=1.02684; R=64: 12087 us ratio=1.1262; R=2048: 227513 us ratio=1.04989
+GIT_STATUS: PASS (16 entries, all in results/f09/r2/)
+F09R2_VERDICT: PASS (total 678 s; full logs: /home/simone/sbmc_logs/f09r2/)

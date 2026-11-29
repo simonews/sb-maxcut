@@ -7,8 +7,8 @@
 # OpenMP only: the public headers contain no CUDA type and include no CUDA header; the only
 # CUDA-related element is the macro SBMC_HD of sbmc/philox.hpp, active under __CUDACC__ only
 # (sb_sign and sb_update of sbmc/sb.hpp, sa_initial_spin and sa_acceptance_word of sbmc/sa.hpp
-# use it). sbmc/gpu_info.hpp (phase 08) has no CUDA type either; it is implemented in sbmc_gpu
-# (src/gpu/), built only with SBMC_ENABLE_CUDA.
+# use it). sbmc/gpu_info.hpp (phase 08) and sbmc/sb_gpu.hpp (phase 09, G1) have no CUDA type
+# either; they are implemented in sbmc_gpu (src/gpu/), built only with SBMC_ENABLE_CUDA.
 
 add_library(sbmc_headers INTERFACE)
 add_library(sbmc::headers ALIAS sbmc_headers)
@@ -43,6 +43,7 @@ set(_sbmc_public_headers
   bruteforce.hpp
   results.hpp
   gpu_info.hpp
+  sb_gpu.hpp
 )
 set(_sbmc_header_check_dir "${CMAKE_CURRENT_BINARY_DIR}/header_check")
 set(_sbmc_header_check_cxx_sources "")
