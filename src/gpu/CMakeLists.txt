@@ -5,12 +5,11 @@
 # SBMC_CUSPARSE_CHECK and SBMC_CUDA_CHECK_LAUNCH, which throw sbmc::GpuError; resources.hpp, the
 # RAII owners (DeviceBuffer, PinnedBuffer, Stream, Event, the handles of cuBLAS, cuBLASLt and
 # cuSPARSE), the copies and EventTimer; gpu_info.cpp, the functions of sbmc/gpu_info.hpp;
-# gpu_sampler.hpp and gpu_sampler.cpp, the telemetry of nvidia-smi (host code, Linux). Phase 09:
-# G1, dSB in FP32 with the SGEMM of cuBLAS (run_sb_gpu_fp32 of sbmc/sb_gpu.hpp): sb_fp32.hpp, the
-# parts of the engine used by the tests and the declarations of its kernels; sb_fp32.cu, the
-# kernels (initial state, update with the energy per replica, balance, copy of the best signs);
-# sb_fp32_host.cpp, the host side (preconditions, J in panels, field_fp32, the loop of the steps,
-# the final check with OpenMP, which is why sbmc_gpu links sbmc::core and OpenMP::OpenMP_CXX). Its
+# gpu_sampler.hpp and gpu_sampler.cpp, the telemetry of nvidia-smi (host code, Linux). Phase 10:
+# G1 and G2 share the engine in sb_fp32.hpp (state and work per thread), sb_fp32.cu (kernels)
+# and sb_fp32_host.cpp (preconditions, panel upload, product selection, loop and final check).
+# G1 uses FP32 SGEMM; G2 uses sb_int8.hpp and sb_int8_host.cpp for the INT8 cuBLASLt product.
+# The final check uses OpenMP, hence sbmc_gpu links sbmc::core and OpenMP::OpenMP_CXX. Its
 # internal headers are included as "gpu/<name>" (include folder src/). It propagates
 # sbmc::cuda_rpath and the CUDA libraries, so every executable that links it finds them through
 # RPATH.
@@ -19,11 +18,12 @@
 # architectures of the preset; from phase 08, part 3, also the layout benchmark (bench/layout.hpp):
 # its kernels (layout_kernels.cu), its cuBLAS, cuBLASLt and cuSPARSE products
 # (layout_products.cpp) and its host references (layout_host.cpp), shared by sbmc_bench layout and
-# test_gpu_layout. Unchanged in phase 09: the variants live in sbmc_gpu, the benchmarks here.
+# test_gpu_layout. Unchanged in phases 09 and 10: the variants live in sbmc_gpu, the benchmarks here.
 
 find_package(Threads REQUIRED)
 
-add_library(sbmc_gpu STATIC check.cpp gpu_info.cpp gpu_sampler.cpp sb_fp32.cu sb_fp32_host.cpp)
+add_library(sbmc_gpu STATIC check.cpp gpu_info.cpp gpu_sampler.cpp
+                            sb_fp32.cu sb_fp32_host.cpp sb_int8_host.cpp)
 add_library(sbmc::gpu ALIAS sbmc_gpu)
 target_include_directories(sbmc_gpu PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(sbmc_gpu

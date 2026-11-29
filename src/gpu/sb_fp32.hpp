@@ -1,5 +1,5 @@
-// G1, dSB on the GPU in FP32 with cuBLAS (phase 09): the parts of the engine of
-// run_sb_gpu_fp32 (sbmc/sb_gpu.hpp) that the tests use on their own and, in namespace detail, the
+// Common dSB engine for G1 and G2 (phase 10): the parts of the engine of
+// the GPU solvers (sbmc/sb_gpu.hpp) that the tests use on their own and, in namespace detail, the
 // device state, the shape of the launches, the work of one thread of every kernel (SBMC_HD
 // functions, compiled for the device in sb_fp32.cu and for the host where an emulation of the
 // kernels needs them) and the launches. Internal header of sbmc_gpu (CUDA types); also included
@@ -7,7 +7,7 @@
 //
 // Layout (decision of 2026-11-28): the N_pad x R matrices are column-major, element (i, r) at
 // i + r * N_pad (int64 indices), N_pad = sb_fp32_padded(n); the padding rows i >= n are 0 in J, in
-// the signs and in F, and are never updated. J is dense FP32, N_pad x N_pad, symmetric, so its
+// the signs and in F, and are never updated. J is dense FP32 or INT8, N_pad x N_pad, symmetric, so its
 // row-major rows are also its columns.
 #pragma once
 
@@ -77,16 +77,17 @@ void field_fp32(cublasHandle_t handle, const float* j, const float* s, float* f,
 
 namespace detail {
 
-// Device state of run_sb_gpu_fp32: the N_pad x R matrices (column-major) and the arrays of R
-// elements. s[0] and s[1] are the double buffer of the signs (+-1.0f, 0 in the padding rows).
-struct SbFp32Device {
+// Device state of the shared engine: the N_pad x R matrices (column-major) and the arrays of R
+// elements. s[0] and s[1] are the double buffer of the signs (+-1, 0 in the padding rows).
+template <class S, class F>
+struct SbDevice {
   std::int64_t n = 0;
   std::int64_t n_pad = 0;
   int replicas = 0;
   float* x = nullptr;
   float* y = nullptr;
-  float* s[2] = {nullptr, nullptr};
-  float* f = nullptr;
+  S* s[2] = {nullptr, nullptr};
+  F* f = nullptr;
   std::int8_t* best = nullptr;    // best signs, INT8
   long long* e_acc = nullptr;     // sum_i s_i F_i of the configuration being evaluated
   long long* best_e = nullptr;    // best energy, INT64_MAX before the first evaluation
@@ -95,6 +96,9 @@ struct SbFp32Device {
   unsigned char* flag = nullptr;  // 1: the last evaluated configuration became the best one
   const float* p = nullptr;       // p[m], M elements
 };
+
+using SbFp32Device = SbDevice<float, float>;
+using SbInt8Device = SbDevice<std::int8_t, std::int32_t>;
 
 // Shape of the launches of the kernels (sb_fp32.cu). Step and copy: blockIdx.x is a chunk of
 // kSbFp32RowsPerBlock rows, blockIdx.y a replica; with R > 65535 a block takes the replicas
@@ -134,31 +138,34 @@ constexpr unsigned sb_fp32_balance_blocks(int replicas) noexcept {
 
 // s[k], k = 0 or 1, with a select: an index computed at run time into the array of the kernel
 // parameter would copy the whole parameter to local memory on the device (120 bytes of stack).
-SBMC_HD inline float* sb_fp32_signs(const SbFp32Device& d, int k) {
+template <class S, class F>
+SBMC_HD inline S* sb_fp32_signs(const SbDevice<S, F>& d, int k) {
   return k == 0 ? d.s[0] : d.s[1];
 }
 
 // Init of element e = i + r N_pad of the matrices.
-SBMC_HD inline void sb_fp32_init_element(const SbFp32Device& d, std::int64_t e, std::uint64_t seed,
+template <class S, class F>
+SBMC_HD inline void sb_fp32_init_element(const SbDevice<S, F>& d, std::int64_t e, std::uint64_t seed,
                                          std::int64_t first_replica) {
   const std::int64_t r = e / d.n_pad;
   const std::int64_t i = e - r * d.n_pad;
   float x = 0.0f;
-  float s = 0.0f;
+  S s = S{0};
   if (i < d.n) {
     x = initial_position(seed, static_cast<std::uint32_t>(first_replica + r),
                          static_cast<std::uint32_t>(i));
-    s = static_cast<float>(sb_sign(x));
+    s = static_cast<S>(sb_sign(x));
   }
   d.x[e] = x;
   d.y[e] = 0.0f;
   d.s[0][e] = s;
-  d.s[1][e] = 0.0f;
+  d.s[1][e] = S{0};
   d.best[e] = 0;
 }
 
 // Init of the arrays of replica r.
-SBMC_HD inline void sb_fp32_init_replica(const SbFp32Device& d, std::int64_t r) {
+template <class S, class F>
+SBMC_HD inline void sb_fp32_init_replica(const SbDevice<S, F>& d, std::int64_t r) {
   d.e_acc[r] = 0;
   d.best_e[r] = LLONG_MAX;
   d.final_e[r] = 0;
@@ -169,38 +176,39 @@ SBMC_HD inline void sb_fp32_init_replica(const SbFp32Device& d, std::int64_t r) 
 // Thread `thread` of a step block on replica r and the rows [first, min(first + 1024, n)): rows
 // first + thread, first + thread + 256, ...; returns its term of sum_i s_i F_i. With kUpdate, the
 // update of those rows with p = pm (the caller reads p[m]); without, only the energy and the copy.
-template <bool kUpdate>
-SBMC_HD inline long long sb_fp32_step_thread(const SbFp32Device& d, std::int64_t r,
+template <bool kUpdate, class S, class F>
+SBMC_HD inline long long sb_fp32_step_thread(const SbDevice<S, F>& d, std::int64_t r,
                                              std::int64_t first, int thread, int cur, float pm,
                                              float dt, float c0, float dt_a0) {
   const std::int64_t last = first + kSbFp32RowsPerBlock < d.n ? first + kSbFp32RowsPerBlock : d.n;
-  const float* const s_now = sb_fp32_signs(d, cur);
-  float* const s_other = sb_fp32_signs(d, 1 - cur);
+  const S* const s_now = sb_fp32_signs(d, cur);
+  S* const s_other = sb_fp32_signs(d, 1 - cur);
   const bool copy = d.flag[r] != 0;
   const std::int64_t column = r * d.n_pad;
   long long sum = 0;
   for (std::int64_t i = first + thread; i < last; i += kSbFp32Threads) {
     const std::int64_t e = column + i;
-    const float s = s_now[e];
-    const float f = d.f[e];
-    sum += static_cast<long long>(s) * static_cast<long long>(f);
+    const S s = s_now[e];
+    const F field = d.f[e];
+    sum += static_cast<long long>(s) * static_cast<long long>(field);
     if (copy) {
       d.best[e] = static_cast<std::int8_t>(s_other[e]);  // s(m - 1), before the write below
     }
     if constexpr (kUpdate) {
       float x = d.x[e];
       float y = d.y[e];
-      sb_update(x, y, f, pm, dt, c0, dt_a0);
+      sb_update(x, y, static_cast<float>(field), pm, dt, c0, dt_a0);
       d.x[e] = x;
       d.y[e] = y;
-      s_other[e] = static_cast<float>(sb_sign(x));
+      s_other[e] = static_cast<S>(sb_sign(x));
     }
   }
   return sum;
 }
 
 // The balance of replica r (see launch_sb_fp32_balance).
-SBMC_HD inline void sb_fp32_balance_replica(const SbFp32Device& d, std::int64_t r, int m,
+template <class S, class F>
+SBMC_HD inline void sb_fp32_balance_replica(const SbDevice<S, F>& d, std::int64_t r, int m,
                                             bool final_evaluation) {
   const long long energy = -d.e_acc[r] / 2;
   d.e_acc[r] = 0;
@@ -216,10 +224,11 @@ SBMC_HD inline void sb_fp32_balance_replica(const SbFp32Device& d, std::int64_t 
 }
 
 // Thread `thread` of a copy block on replica r with flag[r] and the chunk that starts at `first`.
-SBMC_HD inline void sb_fp32_copy_thread(const SbFp32Device& d, std::int64_t r, std::int64_t first,
+template <class S, class F>
+SBMC_HD inline void sb_fp32_copy_thread(const SbDevice<S, F>& d, std::int64_t r, std::int64_t first,
                                         int thread, int from) {
   const std::int64_t last = first + kSbFp32RowsPerBlock < d.n ? first + kSbFp32RowsPerBlock : d.n;
-  const float* const s = sb_fp32_signs(d, from);
+  const S* const s = sb_fp32_signs(d, from);
   const std::int64_t column = r * d.n_pad;
   for (std::int64_t i = first + thread; i < last; i += kSbFp32Threads) {
     d.best[column + i] = static_cast<std::int8_t>(s[column + i]);
@@ -230,28 +239,32 @@ SBMC_HD inline void sb_fp32_copy_thread(const SbFp32Device& d, std::int64_t r, s
 // SBMC_CUDA_CHECK_LAUNCH; no synchronization with the host.
 //
 // init: x(i, r) = initial_position(seed, first_replica + r, i) for i < n, 0 in the padding;
-// y = 0; s[0] = (float)sb_sign(x) for i < n, 0 in the padding; s[1] = 0; best = 0; per replica
+// y = 0; s[0] = (S)sb_sign(x) for i < n, 0 in the padding; s[1] = 0; best = 0; per replica
 // e_acc = 0, best_e = INT64_MAX, final_e = 0, best_step = 0, flag = 0. Grid-stride over N_pad R
 // elements with at most 32 blocks per SM (sm_count >= 1).
-void launch_sb_fp32_init(const SbFp32Device& d, std::uint64_t seed, std::int64_t first_replica,
+template <class S, class F>
+void launch_sb_fp32_init(const SbDevice<S, F>& d, std::uint64_t seed, std::int64_t first_replica,
                          int sm_count, cudaStream_t stream);
 
 // step with update = true, for i < n and every r: e_acc[r] += (int64)s * (int64)f with
 // s = s[cur](i, r) and f = F(i, r) (block reduction, one 64-bit atomic per block and replica); if
-// flag[r], best(i, r) = (int8)s[1 - cur](i, r), read before the write below; sb_update(x, y, f,
-// p[m], dt, c0, dt_a0); s[1 - cur](i, r) = (float)sb_sign(x). update = false (the final
+// flag[r], best(i, r) = (int8)s[1 - cur](i, r), read before the write below; sb_update(x, y, (float)f,
+// p[m], dt, c0, dt_a0); s[1 - cur](i, r) = (S)sb_sign(x). update = false (the final
 // evaluation): the energy term and the copy of s[1 - cur] where flag only; p is not read.
-void launch_sb_fp32_step(const SbFp32Device& d, int cur, int m, float dt, float c0, float dt_a0,
+template <class S, class F>
+void launch_sb_fp32_step(const SbDevice<S, F>& d, int cur, int m, float dt, float c0, float dt_a0,
                          bool update, cudaStream_t stream);
 
 // The energy balance, one thread per replica: E = -e_acc[r] / 2; e_acc[r] = 0;
 // flag[r] = (E < best_e[r]); if flag[r], best_e[r] = E and best_step[r] = m; with
 // final_evaluation = true, also final_e[r] = E.
-void launch_sb_fp32_balance(const SbFp32Device& d, int m, bool final_evaluation,
+template <class S, class F>
+void launch_sb_fp32_balance(const SbDevice<S, F>& d, int m, bool final_evaluation,
                             cudaStream_t stream);
 
 // best(i, r) = (int8)s[from](i, r) for i < n and every r with flag[r].
-void launch_sb_fp32_copy_best(const SbFp32Device& d, int from, cudaStream_t stream);
+template <class S, class F>
+void launch_sb_fp32_copy_best(const SbDevice<S, F>& d, int from, cudaStream_t stream);
 
 }  // namespace detail
 

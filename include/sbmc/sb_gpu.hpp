@@ -1,5 +1,6 @@
 // G1 (phase 09): dSB on the GPU in FP32, with the SGEMM of cuBLAS for the field and a kernel for
-// the update (reference document, sections 6, 10.2, 10.3 and 11). Implemented in sbmc_gpu
+// the update (reference document, sections 6, 10.2, 10.3 and 11). G2 (phase 10) shares the engine
+// and uses the INT8/INT32 field product of cuBLASLt. Implemented in sbmc_gpu
 // (src/gpu/sb_fp32.cu, src/gpu/sb_fp32_host.cpp): defined only in the builds with
 // SBMC_ENABLE_CUDA, in namespace sbmc::gpu. No CUDA type: the header is usable by C++ code that
 // does not include CUDA headers.
@@ -13,15 +14,27 @@
 // sums, so F_i = (float)(sum_j J_ij s_j), as in C0.
 #pragma once
 
+#include <string>
+
 #include <sbmc/instance.hpp>
 #include <sbmc/sb.hpp>
 
 namespace sbmc::gpu {
 
+struct SbGpuReport {
+  std::string product;
+  std::string algorithm;
+  int candidates = 0;
+  int chosen = 0;  // index among the usable candidates, in heuristic order
+  double tuning_ms = 0.0;
+};
+
 struct SbGpuOptions {
   int device = 0;                // CUDA device of the run, >= 0
   int check_threads = 0;         // OpenMP threads of the final check; 0: omp_get_max_threads()
   bool keep_final_state = true;  // false: final_x and final_y stay empty (no copy)
+  int lt_candidates = 8;         // 1..8; ignored by G1 after validation
+  SbGpuReport* report = nullptr;
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -39,7 +52,7 @@ struct SbGpuOptions {
 // functions called in (e) and (g) keep their own text after this prefix):
 //   (a) those of run_sb_sequential on the parameters and trace_steps, with the same conditions in
 //       the same order; (b) algorithm discrete (bSB on the GPU: phase 18); (c) device >= 0 and
-//       check_threads >= 0; (d) n <= 32768 for a DenseSpinGlass (the final check uses its INT8
+//       check_threads >= 0 and 1 <= lt_candidates <= 8; (d) n <= 32768 for a DenseSpinGlass (the final check uses its INT8
 //       rows on the host, as C0); (e) total_weight, the full check of the instance, once;
 //       (f) L <= 2^24; (g) c0 = params.c0 when > 0, otherwise auto_c0; (h) at least one CUDA
 //       device ("no CUDA device") and device < their number; (i) the device bytes of the run
@@ -56,5 +69,13 @@ struct SbGpuOptions {
 // solution (reference document, section 8.5).
 SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
+
+// G2: same contract and timings as G1, with INT8 signs and J, INT32 field, and
+// cuBLASLt TN (J is symmetric). Every partial sum is exact for L <= INT32_MAX;
+// the field is converted to float only for sb_update. Graph weights must fit in
+// [-127, 127] (nonzero). Algorithm tuning (D2) is part of prep; output copies
+// remain in check. The optional report is written only on successful return.
+SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
+                        const SbGpuOptions& options = {}, int trace_steps = 0);
 
 }  // namespace sbmc::gpu

@@ -3,6 +3,12 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F10-R1] - 2026-11-29
+
+Phase 10, part 1: share the dSB GPU engine between G1 and G2; add INT8 cuBLASLt
+with INT32 accumulation, preparation-time algorithm tuning, T3/T7/invariance
+checks and the laptop validation procedure. Test registration is unchanged.
+
 ## [F09-R2] - 2026-11-29
 
 Phase 09, part 2 of 2: expose G1 in `sbmc_run --variant g1`, with device selection,
