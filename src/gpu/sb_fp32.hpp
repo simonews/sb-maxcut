@@ -7,8 +7,8 @@
 //
 // Layout (decision of 2026-11-28): the N_pad x R matrices are column-major, element (i, r) at
 // i + r * N_pad (int64 indices), N_pad = sb_fp32_padded(n); the padding rows i >= n are 0 in J, in
-// the signs and in F, and are never updated. J is dense FP32 or INT8, N_pad x N_pad, symmetric, so its
-// row-major rows are also its columns.
+// the signs and in F, and are never updated. J is dense FP32 or INT8, N_pad x N_pad, symmetric, so
+// its row-major rows are also its columns.
 #pragma once
 
 #include <cublas_v2.h>
@@ -145,8 +145,8 @@ SBMC_HD inline S* sb_fp32_signs(const SbDevice<S, F>& d, int k) {
 
 // Init of element e = i + r N_pad of the matrices.
 template <class S, class F>
-SBMC_HD inline void sb_fp32_init_element(const SbDevice<S, F>& d, std::int64_t e, std::uint64_t seed,
-                                         std::int64_t first_replica) {
+SBMC_HD inline void sb_fp32_init_element(const SbDevice<S, F>& d, std::int64_t e,
+                                         std::uint64_t seed, std::int64_t first_replica) {
   const std::int64_t r = e / d.n_pad;
   const std::int64_t i = e - r * d.n_pad;
   float x = 0.0f;
@@ -248,8 +248,8 @@ void launch_sb_fp32_init(const SbDevice<S, F>& d, std::uint64_t seed, std::int64
 
 // step with update = true, for i < n and every r: e_acc[r] += (int64)s * (int64)f with
 // s = s[cur](i, r) and f = F(i, r) (block reduction, one 64-bit atomic per block and replica); if
-// flag[r], best(i, r) = (int8)s[1 - cur](i, r), read before the write below; sb_update(x, y, (float)f,
-// p[m], dt, c0, dt_a0); s[1 - cur](i, r) = (S)sb_sign(x). update = false (the final
+// flag[r], best(i, r) = (int8)s[1 - cur](i, r), read before the write below; sb_update(x, y,
+// (float)f, p[m], dt, c0, dt_a0); s[1 - cur](i, r) = (S)sb_sign(x). update = false (the final
 // evaluation): the energy term and the copy of s[1 - cur] where flag only; p is not read.
 template <class S, class F>
 void launch_sb_fp32_step(const SbDevice<S, F>& d, int cur, int m, float dt, float c0, float dt_a0,

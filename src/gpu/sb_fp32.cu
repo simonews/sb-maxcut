@@ -1,8 +1,8 @@
-// The shared kernels of G1 and G2 (src/gpu/sb_fp32.hpp, namespace detail): the initial state, the step (energy
-// term, copy of the best signs, update, new signs), the energy balance per replica and the copy of
-// the best signs. The work of one thread is in the SBMC_HD functions of sb_fp32.hpp, shared with
-// the host emulation that checks the engine without a GPU; here are the grids, the block sum and
-// the launches. The host side of the engine is in sb_fp32_host.cpp.
+// The shared kernels of G1 and G2 (src/gpu/sb_fp32.hpp, namespace detail): the initial state, the
+// step (energy term, copy of the best signs, update, new signs), the energy balance per replica and
+// the copy of the best signs. The work of one thread is in the SBMC_HD functions of sb_fp32.hpp,
+// shared with the host emulation that checks the engine without a GPU; here are the grids, the
+// block sum and the launches. The host side of the engine is in sb_fp32_host.cpp.
 //
 // Grids (sb_fp32_rows_grid, sb_fp32_init_blocks, sb_fp32_balance_blocks). Step and copy:
 // blockIdx.x is a chunk of 1024 rows (256 threads, 4 rows each), blockIdx.y a replica; with
@@ -112,8 +112,9 @@ dim3 rows_grid(const SbDevice<S, F>& d) {
 template <class S, class F>
 void launch_sb_fp32_init(const SbDevice<S, F>& d, std::uint64_t seed, std::int64_t first_replica,
                          int sm_count, cudaStream_t stream) {
-  init_kernel<S, F><<<sb_fp32_init_blocks(d.n_pad, d.replicas, sm_count), kSbFp32Threads, 0, stream>>>(
-      d, seed, first_replica);
+  init_kernel<S, F>
+      <<<sb_fp32_init_blocks(d.n_pad, d.replicas, sm_count), kSbFp32Threads, 0, stream>>>(
+          d, seed, first_replica);
   SBMC_CUDA_CHECK_LAUNCH();
 }
 
@@ -131,8 +132,8 @@ void launch_sb_fp32_step(const SbDevice<S, F>& d, int cur, int m, float dt, floa
 template <class S, class F>
 void launch_sb_fp32_balance(const SbDevice<S, F>& d, int m, bool final_evaluation,
                             cudaStream_t stream) {
-  balance_kernel<S, F><<<sb_fp32_balance_blocks(d.replicas), kSbFp32Threads, 0, stream>>>(
-      d, m, final_evaluation);
+  balance_kernel<S, F>
+      <<<sb_fp32_balance_blocks(d.replicas), kSbFp32Threads, 0, stream>>>(d, m, final_evaluation);
   SBMC_CUDA_CHECK_LAUNCH();
 }
 
@@ -142,12 +143,16 @@ void launch_sb_fp32_copy_best(const SbDevice<S, F>& d, int from, cudaStream_t st
   SBMC_CUDA_CHECK_LAUNCH();
 }
 
-template void launch_sb_fp32_init(const SbFp32Device&, std::uint64_t, std::int64_t, int, cudaStream_t);
-template void launch_sb_fp32_step(const SbFp32Device&, int, int, float, float, float, bool, cudaStream_t);
+template void launch_sb_fp32_init(const SbFp32Device&, std::uint64_t, std::int64_t, int,
+                                  cudaStream_t);
+template void launch_sb_fp32_step(const SbFp32Device&, int, int, float, float, float, bool,
+                                  cudaStream_t);
 template void launch_sb_fp32_balance(const SbFp32Device&, int, bool, cudaStream_t);
 template void launch_sb_fp32_copy_best(const SbFp32Device&, int, cudaStream_t);
-template void launch_sb_fp32_init(const SbInt8Device&, std::uint64_t, std::int64_t, int, cudaStream_t);
-template void launch_sb_fp32_step(const SbInt8Device&, int, int, float, float, float, bool, cudaStream_t);
+template void launch_sb_fp32_init(const SbInt8Device&, std::uint64_t, std::int64_t, int,
+                                  cudaStream_t);
+template void launch_sb_fp32_step(const SbInt8Device&, int, int, float, float, float, bool,
+                                  cudaStream_t);
 template void launch_sb_fp32_balance(const SbInt8Device&, int, bool, cudaStream_t);
 template void launch_sb_fp32_copy_best(const SbInt8Device&, int, cudaStream_t);
 

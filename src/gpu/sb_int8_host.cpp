@@ -37,7 +37,8 @@ std::string attribute(const cublasLtMatmulAlgo_t& algo, cublasLtMatmulAlgoConfig
   T value{};
   std::size_t written = 0;
   if (cublasLtMatmulAlgoConfigGetAttribute(&algo, attr, &value, sizeof(value), &written) !=
-          CUBLAS_STATUS_SUCCESS || written != sizeof(value)) {
+          CUBLAS_STATUS_SUCCESS ||
+      written != sizeof(value)) {
     return "?";
   }
   return std::to_string(value);
@@ -74,10 +75,10 @@ LtInt8Field::LtInt8Field(cublasLtHandle_t handle, std::int64_t n_pad, int replic
   SBMC_CUBLAS_CHECK(cublasLtMatmulDescCreate(d.desc.out(), CUBLAS_COMPUTE_32I, CUDA_R_32I));
   const auto op_a = static_cast<std::int32_t>(CUBLAS_OP_T);
   const auto op_b = static_cast<std::int32_t>(CUBLAS_OP_N);
-  SBMC_CUBLAS_CHECK(cublasLtMatmulDescSetAttribute(d.desc.get(), CUBLASLT_MATMUL_DESC_TRANSA,
-                                                  &op_a, sizeof(op_a)));
-  SBMC_CUBLAS_CHECK(cublasLtMatmulDescSetAttribute(d.desc.get(), CUBLASLT_MATMUL_DESC_TRANSB,
-                                                  &op_b, sizeof(op_b)));
+  SBMC_CUBLAS_CHECK(cublasLtMatmulDescSetAttribute(d.desc.get(), CUBLASLT_MATMUL_DESC_TRANSA, &op_a,
+                                                   sizeof(op_a)));
+  SBMC_CUBLAS_CHECK(cublasLtMatmulDescSetAttribute(d.desc.get(), CUBLASLT_MATMUL_DESC_TRANSB, &op_b,
+                                                   sizeof(op_b)));
   const auto n = static_cast<std::uint64_t>(n_pad);
   const auto r = static_cast<std::uint64_t>(replicas);
   SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.a.out(), CUDA_R_8I, n, n, n_pad));
@@ -87,14 +88,17 @@ LtInt8Field::LtInt8Field(cublasLtHandle_t handle, std::int64_t n_pad, int replic
   SBMC_CUBLAS_CHECK(cublasLtMatmulPreferenceCreate(preference.out()));
   const auto max_workspace = static_cast<std::uint64_t>(kSbInt8WorkspaceBytes);
   SBMC_CUBLAS_CHECK(cublasLtMatmulPreferenceSetAttribute(preference.get(),
-      CUBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES, &max_workspace, sizeof(max_workspace)));
+                                                         CUBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES,
+                                                         &max_workspace, sizeof(max_workspace)));
   std::array<cublasLtMatmulHeuristicResult_t, 8> results{};
   int returned = 0;
   SBMC_CUBLAS_CHECK(cublasLtMatmulAlgoGetHeuristic(handle, d.desc.get(), d.a.get(), d.b.get(),
-      d.c.get(), d.c.get(), preference.get(), max_candidates, results.data(), &returned));
+                                                   d.c.get(), d.c.get(), preference.get(),
+                                                   max_candidates, results.data(), &returned));
   for (int k = 0; k < returned; ++k) {
     const auto& candidate = results[static_cast<std::size_t>(k)];
-    if (candidate.state == CUBLAS_STATUS_SUCCESS && candidate.workspaceSize <= kSbInt8WorkspaceBytes) {
+    if (candidate.state == CUBLAS_STATUS_SUCCESS &&
+        candidate.workspaceSize <= kSbInt8WorkspaceBytes) {
       d.algorithms.push_back(candidate);
       d.descriptions.push_back(describe(candidate.algo));
     }
@@ -107,17 +111,20 @@ LtInt8Field::LtInt8Field(cublasLtHandle_t handle, std::int64_t n_pad, int replic
 }
 
 LtInt8Field::~LtInt8Field() = default;
-int LtInt8Field::candidates() const { return static_cast<int>(impl_->algorithms.size()); }
+int LtInt8Field::candidates() const {
+  return static_cast<int>(impl_->algorithms.size());
+}
 const std::string& LtInt8Field::description(int k) const {
   return impl_->descriptions.at(static_cast<std::size_t>(k));
 }
 void LtInt8Field::run(int k, const std::int8_t* j, const std::int8_t* s, std::int32_t* f,
-                     void* workspace, cudaStream_t stream) const {
+                      void* workspace, cudaStream_t stream) const {
   const auto& d = *impl_;
   const auto& algo = d.algorithms.at(static_cast<std::size_t>(k)).algo;
   const std::int32_t alpha = 1, beta = 0;
   SBMC_CUBLAS_CHECK(cublasLtMatmul(d.handle, d.desc.get(), &alpha, j, d.a.get(), s, d.b.get(),
-      &beta, f, d.c.get(), f, d.c.get(), &algo, workspace, kSbInt8WorkspaceBytes, stream));
+                                   &beta, f, d.c.get(), f, d.c.get(), &algo, workspace,
+                                   kSbInt8WorkspaceBytes, stream));
 }
 
 }  // namespace sbmc::gpu

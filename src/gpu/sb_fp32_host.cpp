@@ -1,7 +1,7 @@
 // G1/G2 common host engine (sbmc/sb_gpu.hpp, src/gpu/sb_fp32.hpp): the preconditions, J built
-// in panels and uploaded, the field product (FP32 or INT8), the loop of the steps with the kernels of
-// sb_fp32.cu, the copies of the results and the final check with OpenMP (this file is compiled as
-// C++ with the OpenMP flags; the kernels are in sb_fp32.cu).
+// in panels and uploaded, the field product (FP32 or INT8), the loop of the steps with the kernels
+// of sb_fp32.cu, the copies of the results and the final check with OpenMP (this file is compiled
+// as C++ with the OpenMP flags; the kernels are in sb_fp32.cu).
 //
 // Preparation [t0, t1): the preconditions (a)-(i) of sbmc/sb_gpu.hpp; for a
 // DenseSpinGlass its INT8 rows n x N_pad on the host (dense_rows_int8 with ld N_pad), used for the
@@ -165,7 +165,7 @@ void check_dense_rows_fp32(const Instance& inst, std::int64_t row_begin, std::in
 void check_params(const SbParams& p, int trace_steps, const char* kRun) {
   if (p.algorithm != SbAlgorithm::ballistic && p.algorithm != SbAlgorithm::discrete) {
     invalid_run(kRun, "algorithm " + std::to_string(static_cast<int>(p.algorithm)) +
-                " is neither ballistic (0) nor discrete (1)");
+                          " is neither ballistic (0) nor discrete (1)");
   }
   if (p.replicas < 1) {
     invalid_run(kRun, "replicas = " + std::to_string(p.replicas) + " must be at least 1");
@@ -190,11 +190,11 @@ void check_params(const SbParams& p, int trace_steps, const char* kRun) {
   }
   if (p.first_replica > kReplicaIndexLimit - p.replicas) {
     invalid_run(kRun, "first_replica + replicas = " + std::to_string(p.first_replica) + " + " +
-                std::to_string(p.replicas) + " exceeds 2^32");
+                          std::to_string(p.replicas) + " exceeds 2^32");
   }
   if (trace_steps < 0 || trace_steps > p.steps) {
     invalid_run(kRun, "trace_steps = " + std::to_string(trace_steps) +
-                " is outside [0, steps = " + std::to_string(p.steps) + "]");
+                          " is outside [0, steps = " + std::to_string(p.steps) + "]");
   }
 }
 
@@ -208,7 +208,8 @@ auto with_run_prefix(const char* kRun, const Call& call) {
   }
 }
 
-// --- Dense J panels ---------------------------------------------------------------------------------
+// --- Dense J panels
+// ---------------------------------------------------------------------------------
 
 // Rows [row_begin, row_end) of J, stride ld, without any check (the caller has checked the
 // instance, |w| <= 2^24 and the shape).
@@ -251,8 +252,9 @@ template <class T>
 void fill_rows_unchecked(const Instance& inst, std::int64_t row_begin, std::int64_t row_end,
                          std::int64_t ld, T* out) {
   if constexpr (std::is_same_v<T, std::int8_t>) {
-    dense_rows_int8(inst, row_begin, row_end, ld,
-                    std::span<std::int8_t>(out, static_cast<std::size_t>((row_end - row_begin) * ld)));
+    dense_rows_int8(
+        inst, row_begin, row_end, ld,
+        std::span<std::int8_t>(out, static_cast<std::size_t>((row_end - row_begin) * ld)));
   } else {
     std::visit([&](const auto& g) { fill_rows_unchecked(g, row_begin, row_end, ld, out); }, inst);
   }
@@ -266,9 +268,8 @@ DeviceBuffer<T> upload_unchecked(const Instance& inst, std::int64_t n_pad,
   const std::int64_t n = spins_of(inst);
   const auto un_pad = static_cast<std::size_t>(n_pad);
   DeviceBuffer<T> j(un_pad * un_pad);
-  const std::int64_t panel_rows =
-      std::clamp<std::int64_t>(kPanelBytes / (static_cast<std::int64_t>(sizeof(T)) * n_pad),
-                               std::int64_t{1}, n_pad);
+  const std::int64_t panel_rows = std::clamp<std::int64_t>(
+      kPanelBytes / (static_cast<std::int64_t>(sizeof(T)) * n_pad), std::int64_t{1}, n_pad);
   std::vector<T> panel(static_cast<std::size_t>(panel_rows) * un_pad);
   for (std::int64_t begin = 0; begin < n_pad; begin += panel_rows) {
     const std::int64_t end = std::min(begin + panel_rows, n_pad);
@@ -412,8 +413,8 @@ void dense_rows_fp32(const Instance& inst, std::int64_t row_begin, std::int64_t 
   fill_rows_unchecked(inst, row_begin, row_end, n_pad, out.data());
 }
 
-static std::int64_t device_bytes(std::int64_t n_pad, int replicas, int steps,
-                                 bool int8, const char* kFunction) {
+static std::int64_t device_bytes(std::int64_t n_pad, int replicas, int steps, bool int8,
+                                 const char* kFunction) {
   if (n_pad < 1) {
     invalid(kFunction, "n_pad = " + std::to_string(n_pad) + " must be at least 1");
   }
@@ -424,7 +425,8 @@ static std::int64_t device_bytes(std::int64_t n_pad, int replicas, int steps,
     invalid(kFunction, "steps = " + std::to_string(steps) + " must be at least 1");
   }
   const std::int64_t r = replicas;
-  const std::int64_t terms[][3] = {{int8 ? 1 : 4, n_pad, n_pad}, {int8 ? 15 : 21, n_pad, r}, {29, r, 1}, {4, steps, 1}};
+  const std::int64_t terms[][3] = {
+      {int8 ? 1 : 4, n_pad, n_pad}, {int8 ? 15 : 21, n_pad, r}, {29, r, 1}, {4, steps, 1}};
   std::int64_t total = kCublasMargin + (int8 ? 32 * kMiB : 0);
   for (const auto& term : terms) {
     std::int64_t product = 0;
@@ -450,16 +452,16 @@ static void check_int8_weights(const Instance& inst, const char* function, bool 
     for (std::size_t k = 0; k < g->edges.size(); ++k) {
       const Edge& e = g->edges[k];
       if (e.w < -127 || e.w > 127) {
-        invalid(function, edge_text(k, e) +
-            (upload ? ": |w| must be at most 127, so that J = -w fits INT8"
-                    : ": weights must fit in INT8 (|w| <= 127)"));
+        invalid(function,
+                edge_text(k, e) + (upload ? ": |w| must be at most 127, so that J = -w fits INT8"
+                                          : ": weights must fit in INT8 (|w| <= 127)"));
       }
     }
   }
 }
 
 DeviceBuffer<std::int8_t> upload_dense_j_int8(const Instance& inst, std::int64_t n_pad,
-                                             std::span<const std::int8_t> dense_rows) {
+                                              std::span<const std::int8_t> dense_rows) {
   constexpr const char* fn = "upload_dense_j_int8";
   if (const auto* g = std::get_if<Graph>(&inst)) {
     check_graph(*g, fn);
@@ -469,13 +471,13 @@ DeviceBuffer<std::int8_t> upload_dense_j_int8(const Instance& inst, std::int64_t
   }
   // Validate the shape without allocating the full matrix on the host.
   check_rows(spins_of(inst), 0, n_pad, n_pad, std::numeric_limits<std::size_t>::max(), fn);
-  if (!dense_rows.empty() && (!std::holds_alternative<DenseSpinGlass>(inst) ||
-      dense_rows.size() != static_cast<std::uint64_t>(spins_of(inst)) * n_pad)) {
+  if (!dense_rows.empty() &&
+      (!std::holds_alternative<DenseSpinGlass>(inst) ||
+       dense_rows.size() != static_cast<std::uint64_t>(spins_of(inst)) * n_pad)) {
     invalid(fn, "dense_rows must contain exactly n * n_pad elements of a DenseSpinGlass");
   }
-  return with_run_prefix(fn, [&] {
-    return upload_unchecked<std::int8_t>(inst, n_pad, dense_rows);
-  });
+  return with_run_prefix(fn,
+                         [&] { return upload_unchecked<std::int8_t>(inst, n_pad, dense_rows); });
 }
 
 DeviceBuffer<float> upload_dense_j_fp32(const Instance& inst, std::int64_t n_pad,
@@ -598,18 +600,20 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   }
   if (options.check_threads < 0) {
     invalid_run(kRun, "check_threads = " + std::to_string(options.check_threads) +
-                " must be >= 0 (0: the default number of OpenMP threads)");
+                          " must be >= 0 (0: the default number of OpenMP threads)");
   }
   if (options.lt_candidates < 1 || options.lt_candidates > 8) {
-    invalid_run(kRun, "lt_candidates = " + std::to_string(options.lt_candidates) +
-                " is outside [1, 8]");
+    invalid_run(kRun,
+                "lt_candidates = " + std::to_string(options.lt_candidates) + " is outside [1, 8]");
   }
   // (d) - (g): the instance.
   const auto* dense = std::get_if<DenseSpinGlass>(&inst);
   if (dense != nullptr && dense->n > kMaxDenseSpins) {
-    invalid_run(kRun, "n = " + std::to_string(dense->n) +
-                ": the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts "
-                "n <= 32768");
+    invalid_run(
+        kRun,
+        "n = " + std::to_string(dense->n) +
+            ": the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts "
+            "n <= 32768");
   }
   const std::int64_t total = with_run_prefix(kRun, [&] { return total_weight(inst); });
   if constexpr (int8) {
@@ -618,10 +622,11 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   const std::int64_t norm = coupling_row_norm_max(inst);
   if (norm > (int8 ? std::numeric_limits<std::int32_t>::max() : kMaxRowNorm)) {
     invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
-                (int8 ? " exceeds 2^31 - 1: the INT32 product would not be exact"
-                      : " exceeds 2^24: the FP32 product would not be exact"));
+                          (int8 ? " exceeds 2^31 - 1: the INT32 product would not be exact"
+                                : " exceeds 2^24: the FP32 product would not be exact"));
   }
-  const float c0 = params.c0 > 0.0f ? params.c0 : with_run_prefix(kRun, [&] { return auto_c0(inst); });
+  const float c0 =
+      params.c0 > 0.0f ? params.c0 : with_run_prefix(kRun, [&] { return auto_c0(inst); });
   // (h) - (i): the device.
   const int devices = gpu_device_count();
   if (devices == 0) {
@@ -629,7 +634,7 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   }
   if (options.device >= devices) {
     invalid_run(kRun, "device = " + std::to_string(options.device) + " is outside [0, " +
-                std::to_string(devices) + "), the CUDA devices of the machine");
+                          std::to_string(devices) + "), the CUDA devices of the machine");
   }
   const CurrentDeviceGuard guard;  // declared first: restores the device after every release
   SBMC_CUDA_CHECK(cudaSetDevice(options.device));
@@ -640,14 +645,14 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   std::size_t free_bytes = 0;
   std::size_t device_bytes = 0;
   SBMC_CUDA_CHECK(cudaMemGetInfo(&free_bytes, &device_bytes));
-  const auto needed = static_cast<std::uint64_t>(
-      int8 ? sb_int8_device_bytes(n_pad, replicas, steps)
-           : sb_fp32_device_bytes(n_pad, replicas, steps));
+  const auto needed =
+      static_cast<std::uint64_t>(int8 ? sb_int8_device_bytes(n_pad, replicas, steps)
+                                      : sb_fp32_device_bytes(n_pad, replicas, steps));
   if (needed > free_bytes) {
     invalid_run(kRun, "the run needs " + mebibytes_up(needed) + " MiB on device " +
-                std::to_string(options.device) + ", " + mebibytes_down(free_bytes) +
-                " MiB are free (N_pad = " + std::to_string(n_pad) +
-                ", R = " + std::to_string(replicas) + ", M = " + std::to_string(steps) + ")");
+                          std::to_string(options.device) + ", " + mebibytes_down(free_bytes) +
+                          " MiB are free (N_pad = " + std::to_string(n_pad) + ", R = " +
+                          std::to_string(replicas) + ", M = " + std::to_string(steps) + ")");
   }
 
   // Preparation after the preconditions.
@@ -810,7 +815,7 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbG
 }
 
 SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
-                        int trace_steps) {
+                         int trace_steps) {
   return run_engine<std::int8_t, std::int32_t, Int8Product>(inst, params, options, trace_steps);
 }
 

@@ -52,11 +52,11 @@ struct SbGpuOptions {
 // functions called in (e) and (g) keep their own text after this prefix):
 //   (a) those of run_sb_sequential on the parameters and trace_steps, with the same conditions in
 //       the same order; (b) algorithm discrete (bSB on the GPU: phase 18); (c) device >= 0 and
-//       check_threads >= 0 and 1 <= lt_candidates <= 8; (d) n <= 32768 for a DenseSpinGlass (the final check uses its INT8
-//       rows on the host, as C0); (e) total_weight, the full check of the instance, once;
-//       (f) L <= 2^24; (g) c0 = params.c0 when > 0, otherwise auto_c0; (h) at least one CUDA
-//       device ("no CUDA device") and device < their number; (i) the device bytes of the run
-//       (sb_fp32_device_bytes of src/gpu/sb_fp32.hpp) at most the free bytes of cudaMemGetInfo.
+//       check_threads >= 0 and 1 <= lt_candidates <= 8; (d) n <= 32768 for a DenseSpinGlass (the
+//       final check uses its INT8 rows on the host, as C0); (e) total_weight, the full check of the
+//       instance, once; (f) L <= 2^24; (g) c0 = params.c0 when > 0, otherwise auto_c0; (h) at least
+//       one CUDA device ("no CUDA device") and device < their number; (i) the device bytes of the
+//       run (sb_fp32_device_bytes of src/gpu/sb_fp32.hpp) at most the free bytes of cudaMemGetInfo.
 // After the preconditions: GpuError for a failed call of CUDA or cuBLAS; sbmc::Error with
 // "internal" for the smallest replica whose direct cut differs from its best_cut, as in C0. The
 // current device of the calling thread is restored before the return, also with an exception.
@@ -76,6 +76,6 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params,
 // [-127, 127] (nonzero). Algorithm tuning (D2) is part of prep; output copies
 // remain in check. The optional report is written only on successful return.
 SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
-                        const SbGpuOptions& options = {}, int trace_steps = 0);
+                         const SbGpuOptions& options = {}, int trace_steps = 0);
 
 }  // namespace sbmc::gpu
