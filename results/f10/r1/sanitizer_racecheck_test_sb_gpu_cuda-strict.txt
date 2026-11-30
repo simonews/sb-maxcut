@@ -1,0 +1,234 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool racecheck --error-exitcode 1 --kernel-name kns=4sbmc3gpu6detail build/cuda-strict/tests/gpu/test_sb_gpu
+========= COMPUTE-SANITIZER
+test_sb_gpu: strict build, 1 CUDA device(s)
+H G1 PADDED: PASS (0 1 32 33 1000 1031 -> 0 32 32 64 1024 1056)
+H G1 DENSE_ROWS four_nodes: PASS (n 4, n_pad 32, 6/6 ranges)
+H G1 DENSE_ROWS sparse_24_unit: PASS (n 24, n_pad 32, 6/6 ranges)
+H G1 DENSE_ROWS G1: PASS (n 800, n_pad 800, 6/6 ranges)
+H G1 DENSE_ROWS random_1031: PASS (n 1031, n_pad 1056, 6/6 ranges)
+H G1 DENSE_ROWS dense_1031_3: PASS (n 1031, n_pad 1056, 6/6 ranges)
+H G1 DENSE_ROWS large_weights: PASS (w = 1000, -2^24, -129 -> J = -1000, 16777216, 129)
+H G1 DENSE_ROWS_PRE ld < n: PASS (dense_rows_fp32: the leading dimension ld = 3 is outside [n = 4, 2147483647])
+H G1 DENSE_ROWS_PRE row_end > ld: PASS (dense_rows_fp32: the row range [0, 33) does not satisfy 0 <= row_begin <= row_end <= ld = 32)
+H G1 DENSE_ROWS_PRE output: PASS (dense_rows_fp32: the output has 128 elements, (row_end - row_begin) * ld = 160 are needed)
+H G1 DENSE_ROWS_PRE invalid graph: PASS (dense_rows_fp32: edge 0 (u = 1, v = 1, w = 1): expected 0 <= u < v < n = 3)
+H G1 DENSE_ROWS_PRE |w| = 2^24 + 1: PASS (dense_rows_fp32: edge 0 (u = 0, v = 1, w = 16777217): |w| must be at most 2^24, so that J = -w is exact in FP32)
+H G1 DENSE_ROWS_PRE dense n = 0: PASS (dense_rows_fp32: number of spins n = 0 is outside [1, 2147483647])
+H G1 DENSE_ROWS_PRE output untouched: PASS
+H G1 NORM four_nodes: PASS (L = 3, expected 3)
+H G1 NORM weighted_isolated_13: PASS (L = 4294969294, expected 4294969294)
+H G1 NORM sparse_1e6: PASS (L = 4294967294, expected 4294967294)
+H G1 NORM no_edges: PASS (L = 0, expected 0)
+H G1 NORM dense_100_1: PASS (L = 99, expected 99)
+H G1 NORM dense_1_1: PASS (L = 0, expected 0)
+H G1 DEVICE_BYTES: PASS (72302573, 67108922, saturated 9223372036854775807)
+H G1 DEVICE_BYTES_PRE n_pad: PASS (sb_fp32_device_bytes: n_pad = 0 must be at least 1)
+H G1 DEVICE_BYTES_PRE replicas: PASS (sb_fp32_device_bytes: replicas = 0 must be at least 1)
+H G1 DEVICE_BYTES_PRE steps: PASS (sb_fp32_device_bytes: steps = 0 must be at least 1)
+H G1 PRE (a) algorithm 7: PASS (run_sb_gpu_fp32: algorithm 7 is neither ballistic (0) nor discrete (1))
+H G1 PRE (a) replicas 0: PASS (run_sb_gpu_fp32: replicas = 0 must be at least 1)
+H G1 PRE (a) steps 0: PASS (run_sb_gpu_fp32: steps = 0 must be at least 1)
+H G1 PRE (a) dt 0: PASS (run_sb_gpu_fp32: dt = 0.000000 must be finite and > 0)
+H G1 PRE (a) dt nan: PASS (run_sb_gpu_fp32: dt = nan must be finite and > 0)
+H G1 PRE (a) a0 inf: PASS (run_sb_gpu_fp32: a0 = inf must be finite and > 0)
+H G1 PRE (a) a0 -1: PASS (run_sb_gpu_fp32: a0 = -1.000000 must be finite and > 0)
+H G1 PRE (a) c0 -1: PASS (run_sb_gpu_fp32: c0 = -1.000000 must be finite and >= 0 (0: automatic))
+H G1 PRE (a) c0 inf: PASS (run_sb_gpu_fp32: c0 = inf must be finite and >= 0 (0: automatic))
+H G1 PRE (a) eval_every -1: PASS (run_sb_gpu_fp32: eval_every = -1 must be >= 0)
+H G1 PRE (a) first_replica -1: PASS (run_sb_gpu_fp32: first_replica = -1 is negative)
+H G1 PRE (a) first_replica + replicas > 2^32: PASS (run_sb_gpu_fp32: first_replica + replicas = 4294967294 + 3 exceeds 2^32)
+H G1 PRE (a) trace_steps -1: PASS (run_sb_gpu_fp32: trace_steps = -1 is outside [0, steps = 50])
+H G1 PRE (a) trace_steps 51: PASS (run_sb_gpu_fp32: trace_steps = 51 is outside [0, steps = 50])
+H G1 PRE (a) replicas 0 before steps 0: PASS (run_sb_gpu_fp32: replicas = 0 must be at least 1)
+H G1 PRE (b) ballistic: PASS (run_sb_gpu_fp32: only dSB (bSB on the GPU: phase 18))
+H G1 PRE order (a) before (b): PASS (run_sb_gpu_fp32: replicas = 0 must be at least 1)
+H G1 PRE (c) device -1: PASS (run_sb_gpu_fp32: device = -1 must be >= 0)
+H G1 PRE (c) check_threads -2: PASS (run_sb_gpu_fp32: check_threads = -2 must be >= 0 (0: the default number of OpenMP threads))
+H G1 PRE order (b) before (c): PASS (run_sb_gpu_fp32: only dSB (bSB on the GPU: phase 18))
+H G1 PRE (c) lt_candidates 0: PASS (run_sb_gpu_fp32: lt_candidates = 0 is outside [1, 8])
+H G1 PRE (c) lt_candidates 9: PASS (run_sb_gpu_fp32: lt_candidates = 9 is outside [1, 8])
+H G1 PRE (d) dense 32769: PASS (run_sb_gpu_fp32: n = 32769: the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts n <= 32768)
+H G1 PRE order (c) before (d): PASS (run_sb_gpu_fp32: check_threads = -1 must be >= 0 (0: the default number of OpenMP threads))
+H G1 PRE (e) invalid edge: PASS (run_sb_gpu_fp32: total_weight: edge 0 (u = 1, v = 1, w = 1): expected 0 <= u < v < n = 3)
+H G1 PRE (e) graph n 0: PASS (run_sb_gpu_fp32: total_weight: number of spins n = 0 is outside [1, 2147483647])
+H G1 PRE (e) dense n 0: PASS (run_sb_gpu_fp32: total_weight: number of spins n = 0 is outside [1, 2147483647])
+H G1 PRE order (d) before (e): PASS (run_sb_gpu_fp32: n = 40000: the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts n <= 32768)
+H G1 PRE (f) w = 2^24 + 1: PASS (run_sb_gpu_fp32: L = max_i sum_j |J_ij| = 16777217 exceeds 2^24: the FP32 product would not be exact)
+H G1 PRE (f) weighted_isolated_13: PASS (run_sb_gpu_fp32: L = max_i sum_j |J_ij| = 4294969294 exceeds 2^24: the FP32 product would not be exact)
+H G1 PRE order (e) before (f): PASS (run_sb_gpu_fp32: total_weight: edge 1 (u = 0, v = 0, w = 1): expected 0 <= u < v < n = 3)
+H G1 PRE (g) auto_c0 n 1: PASS (run_sb_gpu_fp32: auto_c0: n = 1: at least 2 spins are needed)
+H G1 PRE (g) auto_c0 zero variance: PASS (run_sb_gpu_fp32: auto_c0: the variance of the off-diagonal couplings is not positive (var = 0.000000))
+H G1 PRE order (f) before (g): PASS (run_sb_gpu_fp32: L = max_i sum_j |J_ij| = 16777217 exceeds 2^24: the FP32 product would not be exact)
+H G2 DEVICE_BYTES: PASS
+H G2 DEVICE_BYTES_PRE n_pad: PASS (sb_int8_device_bytes: n_pad = 0 must be at least 1)
+H G2 DEVICE_BYTES_PRE replicas: PASS (sb_int8_device_bytes: replicas = 0 must be at least 1)
+H G2 DEVICE_BYTES_PRE steps: PASS (sb_int8_device_bytes: steps = 0 must be at least 1)
+H G2 INT32 energy before float conversion: PASS
+H G2 UPLOAD_PRE weights: PASS (upload_dense_j_int8: edge 0 (u = 0, v = 1, w = 128): |w| must be at most 127, so that J = -w fits INT8)
+H G2 PRE (a) algorithm 7: PASS (run_sb_gpu_int8: algorithm 7 is neither ballistic (0) nor discrete (1))
+H G2 PRE (a) replicas 0: PASS (run_sb_gpu_int8: replicas = 0 must be at least 1)
+H G2 PRE (a) steps 0: PASS (run_sb_gpu_int8: steps = 0 must be at least 1)
+H G2 PRE (a) dt 0: PASS (run_sb_gpu_int8: dt = 0.000000 must be finite and > 0)
+H G2 PRE (a) dt nan: PASS (run_sb_gpu_int8: dt = nan must be finite and > 0)
+H G2 PRE (a) a0 inf: PASS (run_sb_gpu_int8: a0 = inf must be finite and > 0)
+H G2 PRE (a) a0 -1: PASS (run_sb_gpu_int8: a0 = -1.000000 must be finite and > 0)
+H G2 PRE (a) c0 -1: PASS (run_sb_gpu_int8: c0 = -1.000000 must be finite and >= 0 (0: automatic))
+H G2 PRE (a) c0 inf: PASS (run_sb_gpu_int8: c0 = inf must be finite and >= 0 (0: automatic))
+H G2 PRE (a) eval_every -1: PASS (run_sb_gpu_int8: eval_every = -1 must be >= 0)
+H G2 PRE (a) first_replica -1: PASS (run_sb_gpu_int8: first_replica = -1 is negative)
+H G2 PRE (a) first_replica + replicas > 2^32: PASS (run_sb_gpu_int8: first_replica + replicas = 4294967294 + 3 exceeds 2^32)
+H G2 PRE (a) trace_steps -1: PASS (run_sb_gpu_int8: trace_steps = -1 is outside [0, steps = 50])
+H G2 PRE (a) trace_steps 51: PASS (run_sb_gpu_int8: trace_steps = 51 is outside [0, steps = 50])
+H G2 PRE (a) replicas 0 before steps 0: PASS (run_sb_gpu_int8: replicas = 0 must be at least 1)
+H G2 PRE (b) ballistic: PASS (run_sb_gpu_int8: only dSB (bSB on the GPU: phase 18))
+H G2 PRE order (a) before (b): PASS (run_sb_gpu_int8: replicas = 0 must be at least 1)
+H G2 PRE (c) device -1: PASS (run_sb_gpu_int8: device = -1 must be >= 0)
+H G2 PRE (c) check_threads -2: PASS (run_sb_gpu_int8: check_threads = -2 must be >= 0 (0: the default number of OpenMP threads))
+H G2 PRE order (b) before (c): PASS (run_sb_gpu_int8: only dSB (bSB on the GPU: phase 18))
+H G2 PRE (c) lt_candidates 0: PASS (run_sb_gpu_int8: lt_candidates = 0 is outside [1, 8])
+H G2 PRE (c) lt_candidates 9: PASS (run_sb_gpu_int8: lt_candidates = 9 is outside [1, 8])
+H G2 PRE (d) dense 32769: PASS (run_sb_gpu_int8: n = 32769: the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts n <= 32768)
+H G2 PRE order (c) before (d): PASS (run_sb_gpu_int8: check_threads = -1 must be >= 0 (0: the default number of OpenMP threads))
+H G2 PRE (e) invalid edge: PASS (run_sb_gpu_int8: total_weight: edge 0 (u = 1, v = 1, w = 1): expected 0 <= u < v < n = 3)
+H G2 PRE (e) graph n 0: PASS (run_sb_gpu_int8: total_weight: number of spins n = 0 is outside [1, 2147483647])
+H G2 PRE (e) dense n 0: PASS (run_sb_gpu_int8: total_weight: number of spins n = 0 is outside [1, 2147483647])
+H G2 PRE order (d) before (e): PASS (run_sb_gpu_int8: n = 40000: the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts n <= 32768)
+H G2 PRE (f) w=-128: PASS (run_sb_gpu_int8: edge 0 (u = 0, v = 1, w = -128): weights must fit in INT8 (|w| <= 127))
+H G2 PRE (f) w=128: PASS (run_sb_gpu_int8: edge 0 (u = 0, v = 1, w = 128): weights must fit in INT8 (|w| <= 127))
+H G2 PRE (f) weighted_isolated_13: PASS (run_sb_gpu_int8: edge 0 (u = 0, v = 1, w = 2147483647): weights must fit in INT8 (|w| <= 127))
+H G2 PRE (f) L > INT32_MAX: PASS (run_sb_gpu_int8: L = max_i sum_j |J_ij| = 2147483767 exceeds 2^31 - 1: the INT32 product would not be exact)
+H G2 PRE order (e) before (f): PASS (run_sb_gpu_int8: total_weight: edge 1 (u = 0, v = 0, w = 1): expected 0 <= u < v < n = 3)
+H G2 PRE (g) auto_c0 n 1: PASS (run_sb_gpu_int8: auto_c0: n = 1: at least 2 spins are needed)
+H G2 PRE (g) auto_c0 zero variance: PASS (run_sb_gpu_int8: auto_c0: the variance of the off-diagonal couplings is not positive (var = 0.000000))
+H G2 PRE order (f) before (g): PASS (run_sb_gpu_int8: edge 0 (u = 0, v = 1, w = 16777217): weights must fit in INT8 (|w| <= 127))
+T3 G1 random n=1000 edges=249892 N_pad=1024 R=1: PASS (1024 elements, exact, padding rows 0)
+T3 G1 random n=1000 edges=249892 N_pad=1024 R=3: PASS (3072 elements, exact, padding rows 0)
+T3 G1 random n=1000 edges=249892 N_pad=1024 R=32: PASS (32768 elements, exact, padding rows 0)
+T3 G1 random n=1000 edges=249892 N_pad=1024 R=33: PASS (33792 elements, exact, padding rows 0)
+T3 G1 random n=1031 edges=265763 N_pad=1056 R=1: PASS (1056 elements, exact, padding rows 0)
+T3 G1 random n=1031 edges=265763 N_pad=1056 R=3: PASS (3168 elements, exact, padding rows 0)
+T3 G1 random n=1031 edges=265763 N_pad=1056 R=32: PASS (33792 elements, exact, padding rows 0)
+T3 G1 random n=1031 edges=265763 N_pad=1056 R=33: PASS (34848 elements, exact, padding rows 0)
+T3 G1 upload dense_1031_3 from INT8 rows: PASS (N_pad 1056, bit for bit)
+T3 G1 upload dense_1031_3 in panels: PASS (N_pad 1056, bit for bit)
+T3 G1 dense_1031_3 R=33: PASS (34848 elements, exact, padding rows 0)
+T7 G1 four_nodes R=3 M=50 trace=50: PASS (R 3, M 50, c0 0.300000, max best_cut 4, threads 3, trace 50)
+T7 G1 four_nodes R=1 M=1: PASS (R 1, M 1, c0 0.300000, max best_cut 0, threads 1, trace 0)
+T7 G1 torus_4x6_pm1 R=33 M=200 trace=20: PASS (R 33, M 200, c0 0.247136, max best_cut 24, threads 16, trace 20)
+T7 G1 sparse_24_unit R=32 M=300: PASS (R 32, M 300, c0 0.269268, max best_cut 40, threads 16, trace 0)
+T7 G1 weighted_isolated_13_reduced R=1 M=100: PASS (R 1, M 100, c0 0.000000, max best_cut 12582920, threads 1, trace 0)
+T7 G1 G1 R=33 M=300 first_replica=7 trace=5: PASS (R 33, M 300, c0 0.074436, max best_cut 11591, threads 16, trace 5)
+T7 G1 dense_1031_3 R=1 M=100 trace=10: PASS (R 1, M 100, c0 0.015572, max best_cut 12242, threads 1, trace 10)
+T7 G1 dense_1031_3 R=32 M=100 trace=10: PASS (R 32, M 100, c0 0.015572, max best_cut 12432, threads 16, trace 10)
+T7 G1 dense_1031_3 R=33 M=100 trace=10: PASS (R 33, M 100, c0 0.015572, max best_cut 12432, threads 16, trace 10)
+T7 G1 dense_2000_1 R=3 M=50: PASS (R 3, M 50, c0 0.011180, max best_cut 32048, threads 3, trace 0)
+T7 G1 two_nodes w=2^24 R=2 M=10 c0=2^-24: PASS (R 2, M 10, c0 0.000000, max best_cut 16777216, threads 2, trace 0)
+T7 G1 G1 R=33 M=300 first_replica=7 trace=5 keep_final_state=false: PASS (R 33, M 300, c0 0.074436, max best_cut 11591, threads 16, trace 5, final state not kept)
+T7 G1 weighted_isolated_13 R=1 M=100 rejected (L > 2^24): PASS (run_sb_gpu_fp32: L = max_i sum_j |J_ij| = 4294969294 exceeds 2^24: the FP32 product would not be exact)
+INV G1 SPLIT G1 R=33 first_replica=7 M=100 trace=5: PASS (R 33 against (7, 16) + (23, 17))
+INV G1 SPLIT dense_1031_3 R=33 M=100 trace=10: PASS (R 33 against (0, 1) + (1, 32))
+INV G1 L two_nodes w=2^24+1: PASS (run_sb_gpu_fp32: L = max_i sum_j |J_ij| = 16777217 exceeds 2^24: the FP32 product would not be exact)
+INV G1 MEMORY dense_1024_1 R=2^30: PASS (run_sb_gpu_fp32: the run needs 22049861 MiB on device 0, 5022 MiB are free (N_pad = 1024, R = 1073741824, M = 10); free before 5022 MiB, after 5022 MiB; 0.000825 s)
+INV G1 DEVICE device = count: PASS (run_sb_gpu_fp32: device = 1 is outside [0, 1), the CUDA devices of the machine)
+INV G1 CHECK_THREADS G1 R=33 M=100: PASS (threads 1 and 3, same results)
+INV G1 REPORT G1: PASS
+INV G1 KEEP_FINAL_STATE G1 R=33 M=50: PASS (final_x and final_y empty, the rest equal)
+INV G1 TIMES G1 R=33 M=100: PASS (prep 8.262423 ms, run 1652.228827 ms, check 4.885287 ms, outside 1666.848921 ms; device restored)
+T3 G2 random_1000 upload: PASS
+INFO G2 random_1000 R=1 candidates=4
+T3 G2 random_1000 R=1 k=0: PASS (id=11 tile=0 splitk=1 stages=0)
+T3 G2 random_1000 R=1 k=1: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=1 k=2: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=1 k=3: PASS (id=64 tile=20 splitk=1 stages=8)
+INFO G2 random_1000 R=3 candidates=4
+T3 G2 random_1000 R=3 k=0: PASS (id=11 tile=0 splitk=1 stages=0)
+T3 G2 random_1000 R=3 k=1: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=3 k=2: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=3 k=3: PASS (id=64 tile=20 splitk=1 stages=8)
+INFO G2 random_1000 R=16 candidates=4
+T3 G2 random_1000 R=16 k=0: PASS (id=11 tile=0 splitk=1 stages=0)
+T3 G2 random_1000 R=16 k=1: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=16 k=2: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=16 k=3: PASS (id=64 tile=20 splitk=1 stages=8)
+INFO G2 random_1000 R=32 candidates=4
+T3 G2 random_1000 R=32 k=0: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=32 k=1: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=32 k=2: PASS (id=64 tile=20 splitk=1 stages=8)
+T3 G2 random_1000 R=32 k=3: PASS (id=20 tile=11 splitk=1 stages=0)
+INFO G2 random_1000 R=33 candidates=3
+T3 G2 random_1000 R=33 k=0: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=33 k=1: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1000 R=33 k=2: PASS (id=64 tile=20 splitk=1 stages=8)
+T3 G2 random_1031 upload: PASS
+INFO G2 random_1031 R=1 candidates=4
+T3 G2 random_1031 R=1 k=0: PASS (id=11 tile=0 splitk=1 stages=0)
+T3 G2 random_1031 R=1 k=1: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=1 k=2: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=1 k=3: PASS (id=64 tile=20 splitk=1 stages=8)
+INFO G2 random_1031 R=3 candidates=4
+T3 G2 random_1031 R=3 k=0: PASS (id=11 tile=0 splitk=1 stages=0)
+T3 G2 random_1031 R=3 k=1: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=3 k=2: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=3 k=3: PASS (id=64 tile=20 splitk=1 stages=8)
+INFO G2 random_1031 R=16 candidates=4
+T3 G2 random_1031 R=16 k=0: PASS (id=11 tile=0 splitk=1 stages=0)
+T3 G2 random_1031 R=16 k=1: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=16 k=2: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=16 k=3: PASS (id=64 tile=20 splitk=1 stages=8)
+INFO G2 random_1031 R=32 candidates=4
+T3 G2 random_1031 R=32 k=0: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=32 k=1: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=32 k=2: PASS (id=64 tile=20 splitk=1 stages=8)
+T3 G2 random_1031 R=32 k=3: PASS (id=20 tile=11 splitk=1 stages=0)
+INFO G2 random_1031 R=33 candidates=3
+T3 G2 random_1031 R=33 k=0: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=33 k=1: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 random_1031 R=33 k=2: PASS (id=64 tile=20 splitk=1 stages=8)
+T3 G2 complete_127 upload: PASS
+INFO G2 complete_127 R=33 candidates=3
+T3 G2 complete_127 R=33 k=0: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 complete_127 R=33 k=1: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 complete_127 R=33 k=2: PASS (id=64 tile=20 splitk=1 stages=8)
+T3 G2 dense_1031_3 upload: PASS
+INFO G2 dense_1031_3 R=33 candidates=3
+T3 G2 dense_1031_3 R=33 k=0: PASS (id=21 tile=18 splitk=1 stages=21)
+T3 G2 dense_1031_3 R=33 k=1: PASS (id=23 tile=18 splitk=1 stages=21)
+T3 G2 dense_1031_3 R=33 k=2: PASS (id=64 tile=20 splitk=1 stages=8)
+T7 G2 four_nodes_R3 C0: PASS
+T7 G2 four_nodes_R3 G1_G2: PASS
+T7 G2 four_nodes_R1 C0: PASS
+T7 G2 four_nodes_R1 G1_G2: PASS
+T7 G2 torus_4x6_pm1 C0: PASS
+T7 G2 torus_4x6_pm1 G1_G2: PASS
+T7 G2 sparse_24_unit C0: PASS
+T7 G2 sparse_24_unit G1_G2: PASS
+T7 G2 G1_R33 C0: PASS
+T7 G2 G1_R33 G1_G2: PASS
+T7 G2 G1_no_final C0: PASS
+T7 G2 G1_no_final G1_G2: PASS
+T7 G2 dense_1031_R1 C0: PASS
+T7 G2 dense_1031_R1 G1_G2: PASS
+T7 G2 dense_1031_R16 C0: PASS
+T7 G2 dense_1031_R16 G1_G2: PASS
+T7 G2 dense_1031_R32 C0: PASS
+T7 G2 dense_1031_R32 G1_G2: PASS
+T7 G2 dense_1031_R33 C0: PASS
+T7 G2 dense_1031_R33 G1_G2: PASS
+T7 G2 dense_2000_R3 C0: PASS
+T7 G2 dense_2000_R3 G1_G2: PASS
+T7 G2 weighted_300_R33 C0: PASS
+T7 G2 weighted_300_R33 G1_G2: PASS
+INV G2 SPLIT G1 R33: PASS (R 33 against (7, 16) + (23, 17))
+INV G2 SPLIT dense_1031 R33: PASS (R 33 against (0, 1) + (1, 32))
+INV G2 CANDIDATES n=800: PASS
+INV G2 CHECK_THREADS n=800: PASS
+INV G2 CANDIDATES n=1031: PASS
+INV G2 CHECK_THREADS n=1031: PASS
+INV G2 weights: PASS (run_sb_gpu_int8: edge 0 (u = 0, v = 1, w = 2147483647): weights must fit in INT8 (|w| <= 127))
+INV G2 MEMORY: PASS (run_sb_gpu_int8: the run needs 15758434 MiB on device 0, 5020 MiB are free (N_pad = 1024, R = 1073741824, M = 10))
+INV G2 DEVICE: PASS (run_sb_gpu_int8: device = 1 is outside [0, 1), the CUDA devices of the machine)
+INV G2 DEVICE_RESTORE: PASS
+SB_GPU_SUMMARY: H=100/100 T3=59/59 T7=37/37 INV=19/19 G1_H=58/58 G1_T3=11/11 G1_T7=13/13 G1_INV=9/9 G2_H=42/42 G2_T3=48/48 G2_T7=24/24 G2_INV=10/10
+SB_GPU_VERDICT: PASS
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+exit 0
