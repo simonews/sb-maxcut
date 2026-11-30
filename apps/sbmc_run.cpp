@@ -476,8 +476,8 @@ std::string telemetry_number(const std::optional<double>& value) {
     return {};
   }
   std::array<char, 64> text{};
-  const auto [end, error] = std::to_chars(text.data(), text.data() + text.size(), *value,
-                                          std::chars_format::general, 7);
+  const auto [end, error] =
+      std::to_chars(text.data(), text.data() + text.size(), *value, std::chars_format::general, 7);
   return error == std::errc{} ? std::string(text.data(), end) : std::string();
 }
 #endif
@@ -734,9 +734,8 @@ int run(const Options& options, bool dense) {
       if (sampler) {
         using Duration = std::chrono::steady_clock::duration;
         using Milliseconds = std::chrono::duration<double, std::milli>;
-        const auto first =
-            outcome.start +
-            std::chrono::duration_cast<Duration>(Milliseconds(outcome.times.prep_ms));
+        const auto first = outcome.start + std::chrono::duration_cast<Duration>(
+                                               Milliseconds(outcome.times.prep_ms));
         const auto last =
             first + std::chrono::duration_cast<Duration>(Milliseconds(outcome.times.run_ms));
         std::this_thread::sleep_until(last + sbmc::gpu::GpuSampler::kWindowTail);
@@ -1069,12 +1068,11 @@ int main(int argc, char** argv) {
                             ->check(CLI::NonNegativeNumber);
   CLI::Option* no_telemetry =
       app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi (g1/g2 only)");
-  CLI::Option* lt_candidates =
-      app.add_option("--lt-candidates", options.lt_candidates,
-                     "Maximum cuBLASLt candidates (g2 only)")
-          ->capture_default_str()
-          ->type_name("K")
-          ->transform(decimal);
+  CLI::Option* lt_candidates = app.add_option("--lt-candidates", options.lt_candidates,
+                                              "Maximum cuBLASLt candidates (g2 only)")
+                                   ->capture_default_str()
+                                   ->type_name("K")
+                                   ->transform(decimal);
   CLI::Option* a0 = app.add_option("--a0", options.a0, "dsb and bsb: a0")
                         ->capture_default_str()
                         ->type_name("X")
