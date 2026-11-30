@@ -1,0 +1,99 @@
+# sbmc Kaggle run summary
+run: sbmc_fase-10_20261130-205125
+ref: fase-10
+date_utc: 2026-11-30T20:51:25Z
+commit: 68c39b3bd4ae723c80cb5eefd76c8609f3178510
+git_status: clean
+nproc: 4
+gpus_visible: 2 (nvidia-smi -L)
+context: ok (1_context.log)
+
+[toolkit]
+setup: ok (2_setup.log)
+venv_bootstrap: system pip 26.2.2
+nvcc: Cuda compilation tools, release 13.4, V13.4.92
+nvidia_nvjitlink: 13.4.92
+
+[preset t4-strict]
+configure: ok (3_t4-strict_configure.log)
+build: ok (3_t4-strict_build.log)
+ctest: FAILED (exit status 8) (3_t4-strict_ctest.log)
+tests_passed: 42 (test_sanity, test_philox, test_instance, test_rudy, test_initial_state, test_sb, test_gset, test_k2000, test_results, test_spectrum, test_sb_sequential, test_sa_sequential, test_sb_openmp, test_sa_openmp, test_bruteforce, test_t2, test_solve_times, test_cpu_topology, test_p0, test_t8, test_data, test_sbmc_e2, test_sbmc_e3, test_sbmc_dwave, test_sbmc_e9, test_sbmc_run, test_sbmc_g1, test_sbmc_g2, test_sbmc_run_gpu, test_sbmc_bruteforce, test_sbmc_spectrum, test_sync_from_zip, test_build_info, smoke_simt, test_curand_philox, test_gpu_base, test_gpu_layout, test_sb_gpu, test_gpu_telemetry, test_sbmc_bench, check_bench_sass, test_cuda_rpath)
+tests_failed: 4 (test_sbmc_tts, test_sbmc_micro, test_sbmc_campaign, test_sbmc_campaign_series)
+tests_skipped: 0
+
+[preset t4]
+configure: ok (3_t4_configure.log)
+build: ok (3_t4_build.log)
+ctest: FAILED (exit status 8) (3_t4_ctest.log)
+tests_passed: 42 (test_sanity, test_philox, test_instance, test_rudy, test_initial_state, test_sb, test_gset, test_k2000, test_results, test_spectrum, test_sb_sequential, test_sa_sequential, test_sb_openmp, test_sa_openmp, test_bruteforce, test_t2, test_solve_times, test_cpu_topology, test_p0, test_t8, test_data, test_sbmc_e2, test_sbmc_e3, test_sbmc_dwave, test_sbmc_e9, test_sbmc_run, test_sbmc_g1, test_sbmc_g2, test_sbmc_run_gpu, test_sbmc_bruteforce, test_sbmc_spectrum, test_sync_from_zip, test_build_info, smoke_simt, test_curand_philox, test_gpu_base, test_gpu_layout, test_sb_gpu, test_gpu_telemetry, test_sbmc_bench, check_bench_sass, test_cuda_rpath)
+tests_failed: 4 (test_sbmc_tts, test_sbmc_micro, test_sbmc_campaign, test_sbmc_campaign_series)
+tests_skipped: 0
+
+[smoke_simt]
+binary: build/t4/tests/smoke/smoke_simt
+rpath (readelf -d): /root/.local/share/sbmc/cuda-13.4.3/lib-shim
+runpath (readelf -d): none
+result: ok
+output: 4_smoke_simt.txt
+versions:
+  cuda_runtime_version: 13040 (13.4)
+  cuda_driver_version: 13000 (13.0)
+  cublas_version: 13.8.0
+  cublaslt_version: 130800
+  cuda_runtime_compiled: 13040 (13.4)
+  cuda_runtime_loaded: 13040 (13.4)
+  cublas_compiled: 13.8.0
+  cublas_loaded: 13.8.0
+  device_count: 2
+  device0_name: Tesla T4
+  device0_compute_capability: 7.5
+  device1_name: Tesla T4
+  device1_compute_capability: 7.5
+verdicts:
+  CUDA_RUNTIME_MATCH: PASS
+  CUBLAS_MATCH: PASS
+  device0_verdict: PASS
+  device1_verdict: PASS
+  SIMT_VECTOR_ADD: PASS
+  CUBLAS_SGEMM: PASS
+  CUBLASLT_HANDLE: PASS
+  SIMT_VERDICT: PASS
+libraries (ldd):
+  libcudart.so.13 => /root/.local/share/sbmc/cuda-13.4.3/lib-shim/libcudart.so.13
+  libcublas.so.13 => /root/.local/share/sbmc/cuda-13.4.3/lib-shim/libcublas.so.13
+  libcublasLt.so.13 => /root/.local/share/sbmc/cuda-13.4.3/lib-shim/libcublasLt.so.13
+
+[p2p]
+cuda_device_can_access_peer (smoke_simt):
+  p2p_access_0_to_1: yes
+  p2p_access_1_to_0: yes
+nvidia_smi_topo_p2p_r:
+   	[4mGPU0	GPU1	[0m
+   GPU0	X	OK	
+   GPU1	OK	X	
+  
+  Legend:
+  
+    X    = Self
+    OK   = Status Ok
+    CNS  = Chipset not supported
+    GNS  = GPU not supported
+    TNS  = Topology not supported
+    NS   = Not supported
+    U    = Unknown
+
+[env_report]
+file: env_a650ccdb0ae6_20261130-210350.txt (copy of results/env/env_a650ccdb0ae6_20261130-210350.txt in the clone)
+result: ok (5_env_report.log)
+
+[notes]
+none
+
+[result]
+secret_scan: clean (3 variables searched)
+failed: t4-strict ctest, t4 ctest
+elapsed_s: 747
+exit_code: 1
+verdict: FAIL
+archive: /kaggle/working/sbmc_f10k_fase-10_20261130-205113/sbmc_fase-10_20261130-205125.tar.gz

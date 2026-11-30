@@ -1,0 +1,211 @@
+kaggle_run.sh: run sbmc_fase-10_20261130-205125
+    clone : /tmp/sbmc/sb-maxcut
+    output: /kaggle/working/sbmc_f10k_fase-10_20261130-205113/sbmc_fase-10_20261130-205125
+==> [1/6] context (log: 1_context.log)
+    ok (0 s)
+==> [2/6] scripts/setup_cuda_pypi.sh --presets t4 (log: 2_setup.log)
+    ok (101 s)
+==> [3/6] t4-strict: configure from scratch (log: 3_t4-strict_configure.log)
+    ok (7 s)
+==> [3/6] t4-strict: build (log: 3_t4-strict_build.log)
+    ok (153 s)
+==> [3/6] t4-strict: ctest (log: 3_t4-strict_ctest.log)
+    FAILED, exit status 8 (175 s), log: 3_t4-strict_ctest.log
+==> [3/6] t4: configure from scratch (log: 3_t4_configure.log)
+    ok (5 s)
+==> [3/6] t4: build (log: 3_t4_build.log)
+    ok (149 s)
+==> [3/6] t4: ctest (log: 3_t4_ctest.log)
+    FAILED, exit status 8 (154 s), log: 3_t4_ctest.log
+==> [4/6] build/t4/tests/smoke/smoke_simt (output: 4_smoke_simt.txt)
+    ok (1 s)
+==> [5/6] scripts/env_report.sh --preset t4 (log: 5_env_report.log)
+    ok (2 s)
+==> [6/6] summary.txt, secret scan, archive
+
+---- last 40 lines of 3_t4-strict_ctest.log ----
+36/46 Test #36: test_sync_from_zip ...............   Passed    1.85 sec
+      Start 37: test_build_info
+37/46 Test #37: test_build_info ..................   Passed    0.26 sec
+      Start 38: smoke_simt
+38/46 Test #38: smoke_simt .......................   Passed    1.04 sec
+      Start 39: test_curand_philox
+39/46 Test #39: test_curand_philox ...............   Passed    0.46 sec
+      Start 40: test_gpu_base
+40/46 Test #40: test_gpu_base ....................   Passed    0.59 sec
+      Start 41: test_gpu_layout
+41/46 Test #41: test_gpu_layout ..................   Passed    1.01 sec
+      Start 42: test_sb_gpu
+42/46 Test #42: test_sb_gpu ......................   Passed    9.44 sec
+      Start 43: test_gpu_telemetry
+43/46 Test #43: test_gpu_telemetry ...............   Passed    2.31 sec
+      Start 44: test_sbmc_bench
+44/46 Test #44: test_sbmc_bench ..................   Passed   38.11 sec
+      Start 45: check_bench_sass
+45/46 Test #45: check_bench_sass .................   Passed    1.74 sec
+      Start 46: test_cuda_rpath
+46/46 Test #46: test_cuda_rpath ..................   Passed    0.11 sec
+
+91% tests passed, 4 tests failed out of 46
+
+Label Time Summary:
+apps      =  41.45 sec*proc (6 tests)
+cpu       =  10.71 sec*proc (18 tests)
+gpu       =  71.19 sec*proc (7 tests)
+probe     =   1.74 sec*proc (1 test)
+python    =  65.39 sec*proc (11 tests)
+tools     =   4.54 sec*proc (4 tests)
+
+Total Test time (real) = 174.53 sec
+
+The following tests FAILED:
+	 22 - test_sbmc_tts (Failed)                            python
+	 27 - test_sbmc_micro (Failed)                          python
+	 34 - test_sbmc_campaign (Failed)                       apps
+	 35 - test_sbmc_campaign_series (Failed)                apps
+Errors while running CTest
+
+---- last 40 lines of 3_t4_ctest.log ----
+36/46 Test #36: test_sync_from_zip ...............   Passed    1.82 sec
+      Start 37: test_build_info
+37/46 Test #37: test_build_info ..................   Passed    0.25 sec
+      Start 38: smoke_simt
+38/46 Test #38: smoke_simt .......................   Passed    1.06 sec
+      Start 39: test_curand_philox
+39/46 Test #39: test_curand_philox ...............   Passed    0.46 sec
+      Start 40: test_gpu_base
+40/46 Test #40: test_gpu_base ....................   Passed    0.60 sec
+      Start 41: test_gpu_layout
+41/46 Test #41: test_gpu_layout ..................   Passed    1.04 sec
+      Start 42: test_sb_gpu
+42/46 Test #42: test_sb_gpu ......................   Passed    2.46 sec
+      Start 43: test_gpu_telemetry
+43/46 Test #43: test_gpu_telemetry ...............   Passed    2.32 sec
+      Start 44: test_sbmc_bench
+44/46 Test #44: test_sbmc_bench ..................   Passed   38.21 sec
+      Start 45: check_bench_sass
+45/46 Test #45: check_bench_sass .................   Passed    1.67 sec
+      Start 46: test_cuda_rpath
+46/46 Test #46: test_cuda_rpath ..................   Passed    0.09 sec
+
+91% tests passed, 4 tests failed out of 46
+
+Label Time Summary:
+apps      =  33.69 sec*proc (6 tests)
+cpu       =   6.14 sec*proc (18 tests)
+gpu       =  56.96 sec*proc (7 tests)
+probe     =   1.67 sec*proc (1 test)
+python    =  63.83 sec*proc (11 tests)
+tools     =   4.48 sec*proc (4 tests)
+
+Total Test time (real) = 153.67 sec
+
+The following tests FAILED:
+	 22 - test_sbmc_tts (Failed)                            python
+	 27 - test_sbmc_micro (Failed)                          python
+	 34 - test_sbmc_campaign (Failed)                       apps
+	 35 - test_sbmc_campaign_series (Failed)                apps
+Errors while running CTest
+
+# sbmc Kaggle run summary
+run: sbmc_fase-10_20261130-205125
+ref: fase-10
+date_utc: 2026-11-30T20:51:25Z
+commit: 68c39b3bd4ae723c80cb5eefd76c8609f3178510
+git_status: clean
+nproc: 4
+gpus_visible: 2 (nvidia-smi -L)
+context: ok (1_context.log)
+
+[toolkit]
+setup: ok (2_setup.log)
+venv_bootstrap: system pip 26.2.2
+nvcc: Cuda compilation tools, release 13.4, V13.4.92
+nvidia_nvjitlink: 13.4.92
+
+[preset t4-strict]
+configure: ok (3_t4-strict_configure.log)
+build: ok (3_t4-strict_build.log)
+ctest: FAILED (exit status 8) (3_t4-strict_ctest.log)
+tests_passed: 42 (test_sanity, test_philox, test_instance, test_rudy, test_initial_state, test_sb, test_gset, test_k2000, test_results, test_spectrum, test_sb_sequential, test_sa_sequential, test_sb_openmp, test_sa_openmp, test_bruteforce, test_t2, test_solve_times, test_cpu_topology, test_p0, test_t8, test_data, test_sbmc_e2, test_sbmc_e3, test_sbmc_dwave, test_sbmc_e9, test_sbmc_run, test_sbmc_g1, test_sbmc_g2, test_sbmc_run_gpu, test_sbmc_bruteforce, test_sbmc_spectrum, test_sync_from_zip, test_build_info, smoke_simt, test_curand_philox, test_gpu_base, test_gpu_layout, test_sb_gpu, test_gpu_telemetry, test_sbmc_bench, check_bench_sass, test_cuda_rpath)
+tests_failed: 4 (test_sbmc_tts, test_sbmc_micro, test_sbmc_campaign, test_sbmc_campaign_series)
+tests_skipped: 0
+
+[preset t4]
+configure: ok (3_t4_configure.log)
+build: ok (3_t4_build.log)
+ctest: FAILED (exit status 8) (3_t4_ctest.log)
+tests_passed: 42 (test_sanity, test_philox, test_instance, test_rudy, test_initial_state, test_sb, test_gset, test_k2000, test_results, test_spectrum, test_sb_sequential, test_sa_sequential, test_sb_openmp, test_sa_openmp, test_bruteforce, test_t2, test_solve_times, test_cpu_topology, test_p0, test_t8, test_data, test_sbmc_e2, test_sbmc_e3, test_sbmc_dwave, test_sbmc_e9, test_sbmc_run, test_sbmc_g1, test_sbmc_g2, test_sbmc_run_gpu, test_sbmc_bruteforce, test_sbmc_spectrum, test_sync_from_zip, test_build_info, smoke_simt, test_curand_philox, test_gpu_base, test_gpu_layout, test_sb_gpu, test_gpu_telemetry, test_sbmc_bench, check_bench_sass, test_cuda_rpath)
+tests_failed: 4 (test_sbmc_tts, test_sbmc_micro, test_sbmc_campaign, test_sbmc_campaign_series)
+tests_skipped: 0
+
+[smoke_simt]
+binary: build/t4/tests/smoke/smoke_simt
+rpath (readelf -d): /root/.local/share/sbmc/cuda-13.4.3/lib-shim
+runpath (readelf -d): none
+result: ok
+output: 4_smoke_simt.txt
+versions:
+  cuda_runtime_version: 13040 (13.4)
+  cuda_driver_version: 13000 (13.0)
+  cublas_version: 13.8.0
+  cublaslt_version: 130800
+  cuda_runtime_compiled: 13040 (13.4)
+  cuda_runtime_loaded: 13040 (13.4)
+  cublas_compiled: 13.8.0
+  cublas_loaded: 13.8.0
+  device_count: 2
+  device0_name: Tesla T4
+  device0_compute_capability: 7.5
+  device1_name: Tesla T4
+  device1_compute_capability: 7.5
+verdicts:
+  CUDA_RUNTIME_MATCH: PASS
+  CUBLAS_MATCH: PASS
+  device0_verdict: PASS
+  device1_verdict: PASS
+  SIMT_VECTOR_ADD: PASS
+  CUBLAS_SGEMM: PASS
+  CUBLASLT_HANDLE: PASS
+  SIMT_VERDICT: PASS
+libraries (ldd):
+  libcudart.so.13 => /root/.local/share/sbmc/cuda-13.4.3/lib-shim/libcudart.so.13
+  libcublas.so.13 => /root/.local/share/sbmc/cuda-13.4.3/lib-shim/libcublas.so.13
+  libcublasLt.so.13 => /root/.local/share/sbmc/cuda-13.4.3/lib-shim/libcublasLt.so.13
+
+[p2p]
+cuda_device_can_access_peer (smoke_simt):
+  p2p_access_0_to_1: yes
+  p2p_access_1_to_0: yes
+nvidia_smi_topo_p2p_r:
+   	[4mGPU0	GPU1	[0m
+   GPU0	X	OK	
+   GPU1	OK	X	
+  
+  Legend:
+  
+    X    = Self
+    OK   = Status Ok
+    CNS  = Chipset not supported
+    GNS  = GPU not supported
+    TNS  = Topology not supported
+    NS   = Not supported
+    U    = Unknown
+
+[env_report]
+file: env_a650ccdb0ae6_20261130-210350.txt (copy of results/env/env_a650ccdb0ae6_20261130-210350.txt in the clone)
+result: ok (5_env_report.log)
+
+[notes]
+none
+
+[result]
+secret_scan: clean (3 variables searched)
+failed: t4-strict ctest, t4 ctest
+elapsed_s: 747
+exit_code: 1
+verdict: FAIL
+archive: /kaggle/working/sbmc_f10k_fase-10_20261130-205113/sbmc_fase-10_20261130-205125.tar.gz
+
+Run folder: /kaggle/working/sbmc_f10k_fase-10_20261130-205113/sbmc_fase-10_20261130-205125
+Archive   : /kaggle/working/sbmc_f10k_fase-10_20261130-205113/sbmc_fase-10_20261130-205125.tar.gz

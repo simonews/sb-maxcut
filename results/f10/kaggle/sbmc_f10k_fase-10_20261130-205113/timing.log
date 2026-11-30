@@ -1,0 +1,166 @@
+2026-11-30T20:51:13Z PHASE_START 1_context
+2026-11-30T20:51:13Z START 1_gpu.log
+2026-11-30T20:51:13Z END 1_gpu.log exit=0 duration_s=0
+2026-11-30T20:51:13Z PHASE_END 1_context duration_s=0
+2026-11-30T20:51:13Z PHASE_START 2_setup
+2026-11-30T20:51:13Z START 2_python_setup.log
+2026-11-30T20:51:24Z END 2_python_setup.log exit=0 duration_s=11
+2026-11-30T20:51:24Z START 2_fetch_data.log
+2026-11-30T20:51:25Z END 2_fetch_data.log exit=0 duration_s=1
+2026-11-30T20:51:25Z PHASE_END 2_setup duration_s=12
+2026-11-30T20:51:25Z PHASE_START 3_build
+2026-11-30T20:51:25Z START 3_kaggle_run.log
+2026-11-30T21:03:52Z END 3_kaggle_run.log exit=1 duration_s=747
+2026-11-30T21:03:52Z PHASE_END 3_build duration_s=747
+2026-11-30T21:03:52Z PHASE_START 4_gpu_tests
+2026-11-30T21:03:52Z START 4_t4-strict_gpu.log
+2026-11-30T21:04:01Z END 4_t4-strict_gpu.log exit=0 duration_s=9
+2026-11-30T21:04:02Z START 4_t4_gpu.log
+2026-11-30T21:04:04Z END 4_t4_gpu.log exit=0 duration_s=2
+2026-11-30T21:04:04Z PHASE_END 4_gpu_tests duration_s=12
+2026-11-30T21:04:04Z PHASE_START 5_measure
+2026-11-30T21:04:04Z START 5_f10k_i_G1_g2_R1024.log
+2026-11-30T21:04:07Z END 5_f10k_i_G1_g2_R1024.log exit=0 duration_s=3
+2026-11-30T21:04:07Z START 5_f10k_i_G1_g1_R1024.log
+2026-11-30T21:04:13Z END 5_f10k_i_G1_g1_R1024.log exit=0 duration_s=6
+2026-11-30T21:04:13Z START 5_f10k_i_G1_c1_R1024.log
+2026-11-30T21:04:29Z END 5_f10k_i_G1_c1_R1024.log exit=0 duration_s=16
+2026-11-30T21:04:29Z START 5_f10k_i_K2000_g2_R1024.log
+2026-11-30T21:04:39Z END 5_f10k_i_K2000_g2_R1024.log exit=0 duration_s=10
+2026-11-30T21:04:39Z START 5_f10k_i_K2000_g1_R1024.log
+2026-11-30T21:04:50Z END 5_f10k_i_K2000_g1_R1024.log exit=0 duration_s=11
+2026-11-30T21:04:50Z START 5_f10k_i_K2000_c1_R1024.log
+2026-11-30T21:06:11Z END 5_f10k_i_K2000_c1_R1024.log exit=0 duration_s=81
+2026-11-30T21:06:11Z START 5_f10k_ii_dense_n20000_s1_g2_R1.log
+2026-11-30T21:06:20Z END 5_f10k_ii_dense_n20000_s1_g2_R1.log exit=0 duration_s=9
+2026-11-30T21:06:20Z START 5_f10k_ii_dense_n20000_s1_g1_R1.log
+2026-11-30T21:06:31Z END 5_f10k_ii_dense_n20000_s1_g1_R1.log exit=0 duration_s=11
+2026-11-30T21:06:31Z START 5_f10k_ii_G81_g2_R1.log
+2026-11-30T21:06:33Z END 5_f10k_ii_G81_g2_R1.log exit=0 duration_s=2
+2026-11-30T21:06:33Z START 5_f10k_ii_G81_g1_R1.log
+2026-11-30T21:06:37Z END 5_f10k_ii_G81_g1_R1.log exit=0 duration_s=4
+2026-11-30T21:06:37Z START 5_f10k_ii_dense_n20000_s1_g2_R2.log
+2026-11-30T21:06:46Z END 5_f10k_ii_dense_n20000_s1_g2_R2.log exit=0 duration_s=9
+2026-11-30T21:06:46Z START 5_f10k_ii_dense_n20000_s1_g1_R2.log
+2026-11-30T21:06:57Z END 5_f10k_ii_dense_n20000_s1_g1_R2.log exit=0 duration_s=11
+2026-11-30T21:06:57Z START 5_f10k_ii_G81_g2_R2.log
+2026-11-30T21:06:59Z END 5_f10k_ii_G81_g2_R2.log exit=0 duration_s=2
+2026-11-30T21:06:59Z START 5_f10k_ii_G81_g1_R2.log
+2026-11-30T21:07:04Z END 5_f10k_ii_G81_g1_R2.log exit=0 duration_s=5
+2026-11-30T21:07:04Z START 5_f10k_ii_dense_n20000_s1_g2_R4.log
+2026-11-30T21:07:13Z END 5_f10k_ii_dense_n20000_s1_g2_R4.log exit=0 duration_s=9
+2026-11-30T21:07:13Z START 5_f10k_ii_dense_n20000_s1_g1_R4.log
+2026-11-30T21:07:23Z END 5_f10k_ii_dense_n20000_s1_g1_R4.log exit=0 duration_s=10
+2026-11-30T21:07:23Z START 5_f10k_ii_G81_g2_R4.log
+2026-11-30T21:07:25Z END 5_f10k_ii_G81_g2_R4.log exit=0 duration_s=2
+2026-11-30T21:07:25Z START 5_f10k_ii_G81_g1_R4.log
+2026-11-30T21:07:30Z END 5_f10k_ii_G81_g1_R4.log exit=0 duration_s=5
+2026-11-30T21:07:30Z START 5_f10k_ii_dense_n20000_s1_g2_R8.log
+2026-11-30T21:07:39Z END 5_f10k_ii_dense_n20000_s1_g2_R8.log exit=0 duration_s=9
+2026-11-30T21:07:39Z START 5_f10k_ii_dense_n20000_s1_g1_R8.log
+2026-11-30T21:07:50Z END 5_f10k_ii_dense_n20000_s1_g1_R8.log exit=0 duration_s=11
+2026-11-30T21:07:50Z START 5_f10k_ii_G81_g2_R8.log
+2026-11-30T21:07:52Z END 5_f10k_ii_G81_g2_R8.log exit=0 duration_s=2
+2026-11-30T21:07:52Z START 5_f10k_ii_G81_g1_R8.log
+2026-11-30T21:07:56Z END 5_f10k_ii_G81_g1_R8.log exit=0 duration_s=4
+2026-11-30T21:07:56Z START 5_f10k_ii_dense_n20000_s1_g2_R16.log
+2026-11-30T21:08:06Z END 5_f10k_ii_dense_n20000_s1_g2_R16.log exit=0 duration_s=10
+2026-11-30T21:08:06Z START 5_f10k_ii_dense_n20000_s1_g1_R16.log
+2026-11-30T21:08:18Z END 5_f10k_ii_dense_n20000_s1_g1_R16.log exit=0 duration_s=12
+2026-11-30T21:08:18Z START 5_f10k_ii_G81_g2_R16.log
+2026-11-30T21:08:20Z END 5_f10k_ii_G81_g2_R16.log exit=0 duration_s=2
+2026-11-30T21:08:20Z START 5_f10k_ii_G81_g1_R16.log
+2026-11-30T21:08:25Z END 5_f10k_ii_G81_g1_R16.log exit=0 duration_s=5
+2026-11-30T21:08:25Z START 5_f10k_ii_dense_n20000_s1_g2_R32.log
+2026-11-30T21:08:36Z END 5_f10k_ii_dense_n20000_s1_g2_R32.log exit=0 duration_s=11
+2026-11-30T21:08:36Z START 5_f10k_ii_dense_n20000_s1_g1_R32.log
+2026-11-30T21:08:49Z END 5_f10k_ii_dense_n20000_s1_g1_R32.log exit=0 duration_s=13
+2026-11-30T21:08:49Z START 5_f10k_ii_G81_g2_R32.log
+2026-11-30T21:08:51Z END 5_f10k_ii_G81_g2_R32.log exit=0 duration_s=2
+2026-11-30T21:08:51Z START 5_f10k_ii_G81_g1_R32.log
+2026-11-30T21:08:55Z END 5_f10k_ii_G81_g1_R32.log exit=0 duration_s=4
+2026-11-30T21:08:55Z START 5_f10k_ii_dense_n20000_s1_g2_R64.log
+2026-11-30T21:09:09Z END 5_f10k_ii_dense_n20000_s1_g2_R64.log exit=0 duration_s=14
+2026-11-30T21:09:09Z START 5_f10k_ii_dense_n20000_s1_g1_R64.log
+2026-11-30T21:09:25Z END 5_f10k_ii_dense_n20000_s1_g1_R64.log exit=0 duration_s=16
+2026-11-30T21:09:25Z START 5_f10k_ii_G81_g2_R64.log
+2026-11-30T21:09:28Z END 5_f10k_ii_G81_g2_R64.log exit=0 duration_s=3
+2026-11-30T21:09:28Z START 5_f10k_ii_G81_g1_R64.log
+2026-11-30T21:09:32Z END 5_f10k_ii_G81_g1_R64.log exit=0 duration_s=4
+2026-11-30T21:09:32Z START 5_f10k_ii_dense_n20000_s1_g2_R128.log
+2026-11-30T21:09:52Z END 5_f10k_ii_dense_n20000_s1_g2_R128.log exit=0 duration_s=20
+2026-11-30T21:09:52Z START 5_f10k_ii_dense_n20000_s1_g1_R128.log
+2026-11-30T21:10:14Z END 5_f10k_ii_dense_n20000_s1_g1_R128.log exit=0 duration_s=22
+2026-11-30T21:10:14Z START 5_f10k_ii_G81_g2_R128.log
+2026-11-30T21:10:17Z END 5_f10k_ii_G81_g2_R128.log exit=0 duration_s=3
+2026-11-30T21:10:17Z START 5_f10k_ii_G81_g1_R128.log
+2026-11-30T21:10:22Z END 5_f10k_ii_G81_g1_R128.log exit=0 duration_s=5
+2026-11-30T21:10:22Z START 5_f10k_ii_dense_n20000_s1_g2_R256.log
+2026-11-30T21:10:53Z END 5_f10k_ii_dense_n20000_s1_g2_R256.log exit=0 duration_s=31
+2026-11-30T21:10:53Z START 5_f10k_ii_dense_n20000_s1_g1_R256.log
+2026-11-30T21:11:28Z END 5_f10k_ii_dense_n20000_s1_g1_R256.log exit=0 duration_s=35
+2026-11-30T21:11:28Z START 5_f10k_ii_G81_g2_R256.log
+2026-11-30T21:11:31Z END 5_f10k_ii_G81_g2_R256.log exit=0 duration_s=3
+2026-11-30T21:11:31Z START 5_f10k_ii_G81_g1_R256.log
+2026-11-30T21:11:39Z END 5_f10k_ii_G81_g1_R256.log exit=0 duration_s=8
+2026-11-30T21:11:39Z START 5_f10k_ii_dense_n20000_s1_g2_R512.log
+2026-11-30T21:12:31Z END 5_f10k_ii_dense_n20000_s1_g2_R512.log exit=0 duration_s=52
+2026-11-30T21:12:31Z START 5_f10k_ii_dense_n20000_s1_g1_R512.log
+2026-11-30T21:13:33Z END 5_f10k_ii_dense_n20000_s1_g1_R512.log exit=0 duration_s=62
+2026-11-30T21:13:33Z START 5_f10k_ii_G81_g2_R512.log
+2026-11-30T21:13:36Z END 5_f10k_ii_G81_g2_R512.log exit=0 duration_s=3
+2026-11-30T21:13:36Z START 5_f10k_ii_G81_g1_R512.log
+2026-11-30T21:13:48Z END 5_f10k_ii_G81_g1_R512.log exit=0 duration_s=12
+2026-11-30T21:13:48Z START 5_f10k_ii_dense_n20000_s1_g2_R1024.log
+2026-11-30T21:15:26Z END 5_f10k_ii_dense_n20000_s1_g2_R1024.log exit=0 duration_s=98
+2026-11-30T21:15:26Z START 5_f10k_ii_dense_n20000_s1_g1_R1024.log
+2026-11-30T21:17:19Z END 5_f10k_ii_dense_n20000_s1_g1_R1024.log exit=0 duration_s=113
+2026-11-30T21:17:19Z START 5_f10k_ii_G81_g2_R1024.log
+2026-11-30T21:17:24Z END 5_f10k_ii_G81_g2_R1024.log exit=0 duration_s=5
+2026-11-30T21:17:24Z START 5_f10k_ii_G81_g1_R1024.log
+2026-11-30T21:17:46Z END 5_f10k_ii_G81_g1_R1024.log exit=0 duration_s=22
+2026-11-30T21:17:46Z START 5_f10k_ii_dense_n20000_s1_g2_R2048.log
+2026-11-30T21:20:51Z END 5_f10k_ii_dense_n20000_s1_g2_R2048.log exit=0 duration_s=185
+2026-11-30T21:20:51Z START 5_f10k_ii_dense_n20000_s1_g1_R2048.log
+2026-11-30T21:24:25Z END 5_f10k_ii_dense_n20000_s1_g1_R2048.log exit=0 duration_s=214
+2026-11-30T21:24:25Z START 5_f10k_ii_G81_g2_R2048.log
+2026-11-30T21:24:34Z END 5_f10k_ii_G81_g2_R2048.log exit=0 duration_s=9
+2026-11-30T21:24:34Z START 5_f10k_ii_G81_g1_R2048.log
+2026-11-30T21:25:13Z END 5_f10k_ii_G81_g1_R2048.log exit=0 duration_s=39
+2026-11-30T21:25:13Z START 5_f10k_iii_dense_n20000_s1_g2_R1.log
+2026-11-30T21:25:22Z END 5_f10k_iii_dense_n20000_s1_g2_R1.log exit=0 duration_s=9
+2026-11-30T21:25:22Z START 5_f10k_iii_dense_n20000_s1_g2_R2.log
+2026-11-30T21:25:31Z END 5_f10k_iii_dense_n20000_s1_g2_R2.log exit=0 duration_s=9
+2026-11-30T21:25:31Z START 5_f10k_iii_dense_n20000_s1_g2_R4.log
+2026-11-30T21:25:40Z END 5_f10k_iii_dense_n20000_s1_g2_R4.log exit=0 duration_s=9
+2026-11-30T21:25:40Z START 5_f10k_iii_dense_n20000_s1_g2_R8.log
+2026-11-30T21:25:49Z END 5_f10k_iii_dense_n20000_s1_g2_R8.log exit=0 duration_s=9
+2026-11-30T21:25:49Z START 5_f10k_iii_dense_n20000_s1_g2_R16.log
+2026-11-30T21:26:00Z END 5_f10k_iii_dense_n20000_s1_g2_R16.log exit=0 duration_s=11
+2026-11-30T21:26:00Z START 5_f10k_iii_dense_n20000_s1_g2_R32.log
+2026-11-30T21:26:11Z END 5_f10k_iii_dense_n20000_s1_g2_R32.log exit=0 duration_s=11
+2026-11-30T21:26:11Z START 5_f10k_iii_dense_n20000_s1_g2_R64.log
+2026-11-30T21:26:25Z END 5_f10k_iii_dense_n20000_s1_g2_R64.log exit=0 duration_s=14
+2026-11-30T21:26:25Z START 5_f10k_iii_dense_n20000_s1_g2_R128.log
+2026-11-30T21:26:44Z END 5_f10k_iii_dense_n20000_s1_g2_R128.log exit=0 duration_s=19
+2026-11-30T21:26:44Z START 5_f10k_iii_dense_n20000_s1_g2_R256.log
+2026-11-30T21:27:15Z END 5_f10k_iii_dense_n20000_s1_g2_R256.log exit=0 duration_s=31
+2026-11-30T21:27:15Z START 5_f10k_iii_dense_n20000_s1_g2_R512.log
+2026-11-30T21:28:07Z END 5_f10k_iii_dense_n20000_s1_g2_R512.log exit=0 duration_s=52
+2026-11-30T21:28:07Z START 5_f10k_iii_dense_n20000_s1_g2_R1024.log
+2026-11-30T21:29:43Z END 5_f10k_iii_dense_n20000_s1_g2_R1024.log exit=0 duration_s=96
+2026-11-30T21:29:43Z START 5_f10k_iii_dense_n20000_s1_g2_R2048.log
+2026-11-30T21:32:48Z END 5_f10k_iii_dense_n20000_s1_g2_R2048.log exit=0 duration_s=185
+2026-11-30T21:32:48Z PHASE_END 5_measure duration_s=1724
+2026-11-30T21:32:48Z PHASE_START 6_micro
+2026-11-30T21:32:48Z START 6_micro.log
+2026-11-30T21:35:18Z END 6_micro.log exit=0 duration_s=150
+2026-11-30T21:35:18Z START 6_layout.log
+2026-11-30T21:38:02Z END 6_layout.log exit=1 duration_s=164
+2026-11-30T21:38:02Z START 6_micro_analysis.log
+2026-11-30T21:38:02Z END 6_micro_analysis.log exit=1 duration_s=0
+2026-11-30T21:38:02Z PHASE_END 6_micro duration_s=314
+2026-11-30T21:38:02Z PHASE_START 7_analysis
+2026-11-30T21:38:02Z PHASE_END 7_analysis duration_s=0
+2026-11-30T21:38:02Z PHASE_START 8_finalize
+2026-11-30T21:38:02Z PHASE_END 8_finalize duration_s=0
