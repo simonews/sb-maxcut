@@ -9,17 +9,17 @@
 //
 //   sbmc_run (--instance FILE | --dense N --instance-seed S) --algo dsb|bsb|sa --replicas R
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
-//            [--name NAME] [--variant c0|c1|c2|g1] [--threads T] [--a0 X] [--c0 auto|lambda|X]
-//            [--eval-every K] [--device D] [--no-telemetry]
+//            [--name NAME] [--variant c0|c1|c2|g1|g2] [--threads T] [--a0 X] [--c0 auto|lambda|X]
+//            [--eval-every K] [--device D] [--no-telemetry] [--lt-candidates K]
 //            [--seed S] [--reps K] [--warmup K] [--target best-known|none|INTEGER]
 //            [--best-known FILE] [--out FILE] [--replica-out FILE] [--notes TEXT] [--tag TEXT]
 //            [--affinity p1|p|e|all]
 //   sbmc_run --print-topology [--affinity p1|p|e|all]
 //   sbmc_run --version
 //
-// --steps and --dt are required with dsb and bsb, which take the variants c0 and c1; --sweeps,
+// --steps and --dt are required with dsb and bsb (c0 and c1; g1 and g2 for dsb only); --sweeps,
 // --beta0 and --beta1 with sa, which takes the variants c0 and c2 and where --steps, --dt, --c0,
-// --a0 and --eval-every are not used. --threads only with c1, c2 or g1. --replica-out needs
+// --a0 and --eval-every are not used. --threads only with c1, c2, g1 or g2. --replica-out needs
 // --out and another file (compared with std::filesystem::weakly_canonical). dt of SB: --dt auto,
 // dt =
 // F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)) with F = --dt-factor (default 1, allowed only
@@ -54,8 +54,10 @@
 // prints one line "rep <k>: ..." on stdout. The solver is run_sb_sequential (dsb or bsb, c0),
 // run_sb_openmp with T threads (dsb or bsb, c1; T = 0, the default, is the default number of
 // OpenMP threads), run_sa_sequential (sa, c0) or run_sa_openmp with T threads (sa, c2).
-// G1 (dSB only, CUDA build) uses cuBLAS FP32; --threads is its host check team.
-// --device and --no-telemetry are G1 only. GPU columns are populated only for G1; telemetry
+// G1 (dSB only, CUDA build) uses cuBLAS FP32; G2 uses cuBLASLt INT8. --threads is the host
+// check team. --device and --no-telemetry are for G1 and G2; --lt-candidates is G2 only.
+// GPU columns are only for G1 and G2. G2 reports the selected algorithm on stderr after every
+// call, including warm-ups. GPU telemetry
 // covers the solver run phase, with the sampler tail outside measured times.
 // t_solve_ms is the duration of the call of the solver measured by sbmc_run; t_prep_ms, t_run_ms
 // and t_check_ms are the three phases measured inside it (sbmc/solve_times.hpp: preparation, run,
@@ -146,8 +148,9 @@ struct Options {
   std::string beta0;  // sa
   std::string beta1;  // sa
   std::string variant = "c0";
-  int threads = 0;  // c1, c2 and g1
+  int threads = 0;  // c1, c2, g1 and g2
   int device = 0;
+  int lt_candidates = 8;
   bool no_telemetry = false;
   std::string a0 = "1";
   std::string c0 = "auto";
@@ -484,7 +487,7 @@ int run(const Options& options, bool dense) {
 
 #if SBMC_WITH_GPU
   std::optional<sbmc::DeviceInfo> gpu_info;
-  if (options.variant == "g1") {
+  if (options.variant == "g1" || options.variant == "g2") {
     const int count = sbmc::gpu_device_count();
     if (count == 0) {
       throw sbmc::InvalidArgument("no CUDA device (or no usable driver)");
@@ -604,6 +607,9 @@ int run(const Options& options, bool dense) {
   const int steps = sa ? options.sweeps : options.steps;  // the column steps: M or S
 
   // The solver of the algorithm and of the variant; t_solve_ms is the duration of its call.
+#if SBMC_WITH_GPU
+  std::int64_t g2_calls = 0;
+#endif
   const auto solve = [&](std::int64_t first_replica) {
     SolveOutcome outcome;
     if (sa) {
@@ -622,12 +628,21 @@ int run(const Options& options, bool dense) {
       }
     } else {
       sb_params.first_replica = first_replica;
+#if SBMC_WITH_GPU
+      sbmc::gpu::SbGpuReport report;
+#endif
       const auto start = std::chrono::steady_clock::now();
 #if SBMC_WITH_GPU
       outcome.start = start;
 #endif
       const sbmc::SbResult result = [&] {
 #if SBMC_WITH_GPU
+        if (options.variant == "g2") {
+          return sbmc::gpu::run_sb_gpu_int8(
+              instance, sb_params,
+              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, options.lt_candidates,
+                                      &report});
+        }
         if (options.variant == "g1") {
           return sbmc::gpu::run_sb_gpu_fp32(
               instance, sb_params, sbmc::gpu::SbGpuOptions{options.device, options.threads, false});
@@ -641,6 +656,14 @@ int run(const Options& options, bool dense) {
               .count();
       outcome.threads = result.threads;  // 1 for C0
       outcome.times = result.times;
+#if SBMC_WITH_GPU
+      if (options.variant == "g2") {
+        std::cerr << "sbmc_run: g2 call=" << ++g2_calls << " replicas=" << options.replicas
+                  << " candidates=" << report.candidates << " chosen=" << report.chosen
+                  << " tuning_ms=" << fixed3(report.tuning_ms) << " algorithm=" << report.algorithm
+                  << '\n';
+      }
+#endif
       outcome.c0 = shortest(result.c0);
       for (const sbmc::SbReplicaResult& r : result.per_replica) {
         outcome.replicas.push_back({r.best_cut, r.best_step, r.final_cut});
@@ -911,8 +934,9 @@ int main(int argc, char** argv) {
   Options options;
   CLI::App app{
       "Runs simulated bifurcation (dsb or bsb: the sequential reference C0, or C1 with OpenMP over "
-      "blocks of replicas, or G1 with cuBLAS FP32 for dSB only) or simulated annealing (sa: the "
-      "sequential reference C0, or C2 with OpenMP over blocks of replicas) on one instance, and "
+      "blocks of replicas, or G1 with cuBLAS FP32 or G2 with cuBLASLt INT8 for dSB only) "
+      "or simulated annealing (sa: the sequential reference C0, or C2 with OpenMP over blocks of "
+      "replicas) on one instance, and "
       "writes one CSV row per repetition "
       "(results schema 2) and, with --replica-out, one row per replica (replica file, schema 1).",
       "sbmc_run"};
@@ -921,14 +945,16 @@ int main(int argc, char** argv) {
     return message.starts_with("sbmc_run: ") ? message : "sbmc_run: " + message;
   });
   app.footer(
-      "dsb and bsb need --steps and --dt and take the variants c0 and c1; g1 is CUDA dSB only; "
+      "dsb and bsb need --steps and --dt and take the variants c0 and c1; "
+      "g1 and g2 are CUDA dSB only; "
       "sa needs --sweeps, --beta0 and --beta1, takes the variants c0 and c2, and takes neither "
       "--steps, --dt, --c0, "
       "--a0 nor --eval-every. Repetition k runs the solver with first_replica = k * R and the same "
       "--seed: different global replicas, hence different initial conditions. --threads only with "
-      "--variant c1, c2 or g1; the column threads is the solver team (host check for g1, "
+      "--variant c1, c2, g1 or g2; the column threads is the solver team (host check for g1/g2, "
       "1 for c0). "
-      "--device and --no-telemetry are g1 only. GPU columns are g1 only; telemetry covers "
+      "--device and --no-telemetry are for g1/g2; --lt-candidates is g2 only. GPU columns are for "
+      "g1/g2; g2 reports its algorithm on stderr after each call. Telemetry covers "
       "t_run_ms with its sampling tail outside measured times. --replica-out "
       "(with --out, on another file) appends one row per replica of every repetition. --target "
       "best-known needs a row of the table with the n and m of the instance. Times: t_solve_ms is "
@@ -1024,24 +1050,31 @@ int main(int argc, char** argv) {
           ->check(positive);
   app.add_option("--variant", options.variant,
                  "Variant: c0: the sequential reference; c1: OpenMP over blocks of replicas (dsb "
-                 "and bsb); c2: OpenMP over blocks of replicas (sa); g1: CUDA FP32 (dsb)")
+                 "and bsb); c2: OpenMP over blocks of replicas (sa); g1: CUDA FP32 (dsb); "
+                 "g2: CUDA INT8 (dsb)")
       ->capture_default_str()
-      ->check(CLI::IsMember({"c0", "c1", "c2", "g1"}));
+      ->check(CLI::IsMember({"c0", "c1", "c2", "g1", "g2"}));
   CLI::Option* threads =
       app.add_option("--threads", options.threads,
-                     "OpenMP threads of c1, c2 or the g1 final check (0: the default number of "
+                     "OpenMP threads of c1, c2 or the g1/g2 final check (0: the default number of "
                      "OpenMP threads; at most 1024)")
           ->capture_default_str()
           ->type_name("T")
           ->transform(decimal)
           ->check(CLI::Range(0, 1024));
-  CLI::Option* device = app.add_option("--device", options.device, "CUDA device (g1 only)")
+  CLI::Option* device = app.add_option("--device", options.device, "CUDA device (g1/g2 only)")
                             ->capture_default_str()
                             ->type_name("D")
                             ->transform(decimal)
                             ->check(CLI::NonNegativeNumber);
   CLI::Option* no_telemetry =
-      app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi (g1 only)");
+      app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi (g1/g2 only)");
+  CLI::Option* lt_candidates =
+      app.add_option("--lt-candidates", options.lt_candidates,
+                     "Maximum cuBLASLt candidates (g2 only)")
+          ->capture_default_str()
+          ->type_name("K")
+          ->transform(decimal);
   CLI::Option* a0 = app.add_option("--a0", options.a0, "dsb and bsb: a0")
                         ->capture_default_str()
                         ->type_name("X")
@@ -1194,23 +1227,35 @@ int main(int argc, char** argv) {
   if (options.variant == "g1" && options.algo != "dsb") {
     return usage_error("--variant g1 requires --algo dsb");
   }
+  if (options.variant == "g2" && options.algo != "dsb") {
+    return usage_error("--variant g2 requires --algo dsb");
+  }
 #if !SBMC_WITH_GPU
   if (options.variant == "g1") {
     return usage_error("--variant g1 requires a CUDA build (SBMC_ENABLE_CUDA)");
   }
-#endif
-  if (device->count() > 0 && options.variant != "g1") {
-    return usage_error("--device requires --variant g1");
+  if (options.variant == "g2") {
+    return usage_error("--variant g2 requires a CUDA build (SBMC_ENABLE_CUDA)");
   }
-  if (no_telemetry->count() > 0 && options.variant != "g1") {
-    return usage_error("--no-telemetry requires --variant g1");
+#endif
+  if (device->count() > 0 && options.variant != "g1" && options.variant != "g2") {
+    return usage_error("--device requires --variant g1 or g2");
+  }
+  if (no_telemetry->count() > 0 && options.variant != "g1" && options.variant != "g2") {
+    return usage_error("--no-telemetry requires --variant g1 or g2");
+  }
+  if (lt_candidates->count() > 0 && options.variant != "g2") {
+    return usage_error("--lt-candidates requires --variant g2");
+  }
+  if (options.lt_candidates < 1 || options.lt_candidates > 8) {
+    return usage_error("--lt-candidates must be in [1, 8]");
   }
   const bool use_dense = dense->count() > 0;
   if (instance->count() == 0 && !use_dense) {
     return usage_error("an instance is required: --instance FILE, or --dense N --instance-seed S");
   }
   if (threads->count() > 0 && options.variant == "c0") {
-    return usage_error("--threads requires --variant c1, c2 or g1");
+    return usage_error("--threads requires --variant c1, c2, g1 or g2");
   }
   if (replica_out->count() > 0 && options.out.empty()) {
     return usage_error("--replica-out requires --out");

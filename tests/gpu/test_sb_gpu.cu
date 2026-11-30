@@ -23,9 +23,15 @@
 // - INV, every preset: the split of the replicas (every field per replica, best signs, final state
 //   and trace bit for bit), L > 2^24, the memory precondition without allocating, an invalid
 //   device, check_threads 1 and 3, keep_final_state, the times.
-// One line per check, "<PART> G1|G2 <case>: PASS|FAIL (<detail>)"; then "SB_GPU_SUMMARY: H p/t T3
-// p/t T7 p/t INV p/t" and "SB_GPU_VERDICT: PASS|FAIL|SKIP". Exit status: 0 passed, 1 failed, 77 no
-// CUDA device with part H passed.
+// G2 adds H for INT8 memory, preconditions, weights and exact integer energy; T3 checks every
+// usable cuBLASLt candidate against the int64 reference, poisoning F first, including padded
+// rows, random graphs, full +/-127 weights and DenseSpinGlass. INFO G2 ... candidates= reports
+// the count per shape. T7 compares G2 with C0 and G1 with G2 in strict presets; otherwise
+// INFO G1_G2_<case>: EQUAL|DIFFERENT is informational. INV checks splitting replicas,
+// candidate counts 1 and 8, reports, weights, memory, device and check_threads.
+// One line per check: "<PART> G1|G2 <case>: PASS|FAIL (<detail>)". SB_GPU_SUMMARY contains
+// H, T3, T7, INV totals plus the same keys prefixed G1_ and G2_. SB_GPU_VERDICT: PASS|FAIL|SKIP.
+// Exit status: 0 passed, 1 failed, 77 no CUDA device with part H passed.
 #include <cuda_runtime.h>
 
 #include <algorithm>

@@ -1,13 +1,15 @@
 // G1 (phase 09): dSB on the GPU in FP32, with the SGEMM of cuBLAS for the field and a kernel for
 // the update (reference document, sections 6, 10.2, 10.3 and 11). G2 (phase 10) shares the engine
 // and uses the INT8/INT32 field product of cuBLASLt. Implemented in sbmc_gpu
-// (src/gpu/sb_fp32.cu, src/gpu/sb_fp32_host.cpp): defined only in the builds with
+// (src/gpu/sb_fp32.hpp, sb_fp32.cu, sb_fp32_host.cpp for the common engine; sb_int8.hpp and
+// sb_int8_host.cpp for G2): defined only in the builds with
 // SBMC_ENABLE_CUDA, in namespace sbmc::gpu. No CUDA type: the header is usable by C++ code that
 // does not include CUDA headers.
 //
 // The engine keeps the N_pad x R matrices in column-major order (every replica contiguous) with
 // N_pad = n rounded up to a multiple of 32 and zero padding rows. Step m: F = J s(m) with one
-// cublasSgemm in FP32 (J dense, N_pad x N_pad), then the update kernel (the energy term s_i F_i of
+// cublasSgemm in FP32 (G1) or INT8 cuBLASLt (G2; J dense, N_pad x N_pad), then the update kernel
+// (the energy term s_i F_i of
 // every replica, the copy of the best signs, sb_update, the new signs), then one thread per
 // replica for the energy balance. In dSB every partial sum of J s is an integer with
 // |.| <= L = max_i sum_j |J_ij|: with L <= 2^24 the FP32 product is exact in any order of the
@@ -21,6 +23,10 @@
 
 namespace sbmc::gpu {
 
+// Optional report, written only on successful return. G1: product "sgemm_fp32", algorithm "NN",
+// candidates 1, chosen 0, tuning_ms 0. G2: product "lt_int8", algorithm "id=... tile=...
+// splitk=... stages=...", candidates is the usable count, chosen its index in heuristic order,
+// tuning_ms the selection duration (in prep).
 struct SbGpuReport {
   std::string product;
   std::string algorithm;
@@ -73,8 +79,19 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params,
 // G2: same contract and timings as G1, with INT8 signs and J, INT32 field, and
 // cuBLASLt TN (J is symmetric). Every partial sum is exact for L <= INT32_MAX;
 // the field is converted to float only for sb_update. Graph weights must fit in
-// [-127, 127] (nonzero). Algorithm tuning (D2) is part of prep; output copies
-// remain in check. The optional report is written only on successful return.
+// [-127, 127] (nonzero). Algorithm tuning (D2) is part of prep; output copies remain in check.
+// Result, errors, device restoration, replica independence, keep_final_state and threads: as G1.
+// Preconditions, in order (InvalidArgument, with the prefix "run_sb_gpu_int8: "; errors of public
+// functions in (e) and (g) retain their text after the prefix):
+//   (a) those of run_sb_sequential on parameters and trace_steps, in the same order;
+//   (b) algorithm discrete; (c) device >= 0, check_threads >= 0, 1 <= lt_candidates <= 8;
+//   (d) n <= 32768 for DenseSpinGlass; (e) total_weight(inst), once;
+//   (f) for Graph, 1 <= |w| <= 127 on each edge ("weights must fit in INT8"), then L <= 2^31 - 1;
+//   (g) c0 = params.c0 when > 0, otherwise auto_c0; (h) at least one CUDA device ("no CUDA device")
+//       and device < their number; (i) device bytes (sb_int8_device_bytes of src/gpu/sb_int8.hpp)
+//       at most the free bytes of cudaMemGetInfo.
+// After the preconditions: GpuError for CUDA, cuBLAS or cuBLASLt failures; sbmc::Error with
+// "internal" for a discrepancy in the final check. The optional report is written only on success.
 SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
 
