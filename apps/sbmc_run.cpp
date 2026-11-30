@@ -20,10 +20,10 @@
 // --steps and --dt are required with dsb and bsb (c0 and c1; g1 and g2 for dsb only); --sweeps,
 // --beta0 and --beta1 with sa, which takes the variants c0 and c2 and where --steps, --dt, --c0,
 // --a0 and --eval-every are not used. --threads only with c1, c2, g1 or g2. --replica-out needs
-// --out and another file (compared with std::filesystem::weakly_canonical). dt of SB: --dt auto,
-// dt =
-// F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)) with F = --dt-factor (default 1, allowed only
-// with --dt auto), or a finite number > 0. c0 of SB: --c0 auto, 1 / (2 sigma sqrt(n)) (auto_c0);
+// --out and another file (compared with std::filesystem::weakly_canonical). For SB, --dt auto
+// sets dt = F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)), with F = --dt-factor (default 1,
+// allowed only with --dt auto); otherwise dt is a finite number > 0. For SB, --c0 auto sets
+// c0 = 1 / (2 sigma sqrt(n)) (auto_c0);
 // --c0 lambda, 1 / lambda_max; or a finite number > 0. lambda_min and lambda_max come from
 // estimate_spectrum with kSpectrumIterations steps, run once per invocation and only for --dt auto
 // or --c0 lambda.
@@ -45,8 +45,7 @@
 // of its processors) and the variables OMP_PLACES and OMP_PROC_BIND (columns omp_places and
 // omp_proc_bind; empty when missing); host and os (on Windows the computer name and "Windows
 // <major>.<minor>.<build>"). Then the instance is read and, with --dt auto or --c0 lambda, the
-// spectrum of J is
-// estimated (t_setup_ms: both); the target is resolved (with --target
+// spectrum of J is estimated (t_setup_ms: both). The target is resolved (with --target
 // best-known the row of the table must have the n and m of the instance); --warmup runs with first
 // replica 0 are not recorded; then repetition k = 0 .. reps - 1 runs the solver with first_replica
 // = k*R and the same seed, so different global replicas and different initial conditions
@@ -57,8 +56,8 @@
 // G1 (dSB only, CUDA build) uses cuBLAS FP32; G2 uses cuBLASLt INT8. --threads is the host
 // check team. --device and --no-telemetry are for G1 and G2; --lt-candidates is G2 only.
 // GPU columns are only for G1 and G2. G2 reports the selected algorithm on stderr after every
-// call, including warm-ups. GPU telemetry
-// covers the solver run phase, with the sampler tail outside measured times.
+// call, including warm-ups. GPU telemetry covers the solver run phase, with the sampler tail
+// outside measured times.
 // t_solve_ms is the duration of the call of the solver measured by sbmc_run; t_prep_ms, t_run_ms
 // and t_check_ms are the three phases measured inside it (sbmc/solve_times.hpp: preparation, run,
 // final check), whose sum is at most t_solve_ms; t_step_us is t_run_ms per step or sweep. The
@@ -1068,11 +1067,13 @@ int main(int argc, char** argv) {
                             ->check(CLI::NonNegativeNumber);
   CLI::Option* no_telemetry =
       app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi (g1/g2 only)");
-  CLI::Option* lt_candidates = app.add_option("--lt-candidates", options.lt_candidates,
-                                              "Maximum cuBLASLt candidates (g2 only)")
-                                   ->capture_default_str()
-                                   ->type_name("K")
-                                   ->transform(decimal);
+  CLI::Option* lt_candidates =
+      app.add_option("--lt-candidates", options.lt_candidates,
+                     "Candidates of the cuBLASLt heuristic timed in the preparation, "
+                     "1 to 8 (g2 only)")
+          ->capture_default_str()
+          ->type_name("K")
+          ->transform(decimal);
   CLI::Option* a0 = app.add_option("--a0", options.a0, "dsb and bsb: a0")
                         ->capture_default_str()
                         ->type_name("X")

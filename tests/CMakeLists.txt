@@ -9,18 +9,21 @@
 # with traces in <build>/tests/python/, the data of data/, the tool of the time to solution with its
 # files in <build>/tests/tts/, the analysis tools of the campaigns of phase 07 (E2, E3, the external
 # check with dwave-samplers, E9) with their files in <build>/tests/e2/, e3/, dwave/ and e9/, and
-# the analysis of the microbenchmarks of phase 08 with its files in <build>/tests/micro/; and,
+# the analysis of the microbenchmarks of phase 08 with its files in <build>/tests/micro/,
+# and python/sbmc_g1.py and python/sbmc_g2.py with files in <build>/tests/g1/ and g2/; and,
 # label apps, sbmc_run with its files in <build>/tests/apps/, sbmc_bruteforce with its files in
 # <build>/tests/bruteforce/, sbmc_spectrum with its files in <build>/tests/spectrum/ and the runner
 # of the campaigns with its files in <build>/tests/campaign/ and, with series, <build>/tests/
 # series/), tools/ (test tools, executables in <build>/tests/tools/: sbmc_trace and
 # sbmc_sa_thresholds), gpu/ (CUDA tests, executables in <build>/tests/gpu/; from phase 08 the
 # base of the GPU code and the telemetry, with fake nvidia-smi scripts in <build>/tests/telemetry/,
-# and the layout benchmark; from phase 09 G1, dSB on the GPU in FP32; sbmc_bench is tested from
+# and the layout benchmark; from phase 09 G1, dSB on the GPU in FP32, and phase 10 G2 in INT8;
+# sbmc_bench is tested from
 # python/, with its files in <build>/tests/bench/), smoke/
 # (CUDA smoke tests, executables in <build>/tests/smoke/), scripts/ (tool tests and checks:
 # sync_from_zip.sh, the build information, RPATH, the SASS of sbmc_bench). Tests that cannot run
-# on the current machine exit with 77, registered as SKIP_RETURN_CODE. On Windows (presets win-cpu and win-cpu-strict, phase 07,
+# on the current machine exit with 77, registered as SKIP_RETURN_CODE. On Windows (presets
+# win-cpu and win-cpu-strict, phase 07,
 # part 4) only the C++ tests of label cpu are registered, and the tool sbmc_sa_thresholds is built.
 
 add_library(doctest INTERFACE)
@@ -397,11 +400,13 @@ if(SBMC_ENABLE_CUDA)
   set_tests_properties(test_gpu_layout PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_gpu_layout>")
 
-  # test_sb_gpu (gpu, phase 09): G1, run_sb_gpu_fp32 of sbmc/sb_gpu.hpp. Part H on the host in
-  # every build, also without a GPU (dense_rows_fp32, coupling_row_norm_max, sb_fp32_device_bytes,
-  # the preconditions); with a GPU T3 (field_fp32 exact on every element), T7 against
-  # run_sb_sequential bit for bit in the strict presets, and in every preset the independence from
-  # the split of the replicas and from check_threads. Exit 77 without a CUDA device.
+  # test_sb_gpu (gpu, phases 09 and 10): G1 and G2 from sbmc/sb_gpu.hpp. H checks host rows,
+  # norms, memory and preconditions for both products. T3 checks FP32 and every usable INT8
+  # candidate against the exact field (including poisoned output and padding for G2).
+  # T7 compares both variants with C0 and G1 with G2 in strict presets; production reports
+  # INFO G1_G2_<case>. INV checks replica splitting, check threads, candidate tuning, reports
+  # and device restoration. INFO G2 reports candidates; SB_GPU_SUMMARY has per-variant counts.
+  # Exit 77 without a CUDA device, after H.
   add_executable(test_sb_gpu gpu/test_sb_gpu.cu)
   set_target_properties(test_sb_gpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY
                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")

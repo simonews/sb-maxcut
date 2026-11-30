@@ -3,12 +3,32 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F10-R3] - 2026-11-30
+
+Phase 10, part 3 of 3: a single Kaggle session on the two T4s, with builds and tests for sm_75,
+G1/G2 measurements on device 0, microbenchmarks, analysis and a downloadable archive. No fallback
+for unsupported INT8 products. Test counts remain 36 (CPU), 49 (CUDA) and 46 (T4).
+
+### Added
+
+- `scripts/kaggle/f10k.sh`: session orchestration, budget checks, reports and secret scan.
+
+### Changed
+
+- Clarified the G2 candidate help and the comments in `sbmc_run`, `sb_gpu.hpp` and test CMake.
+- Completed the opening paragraphs of the F10-R1 and F10-R2 changelog entries.
+
 ## [F10-R2] - 2026-11-30
+
+Phase 10, part 2 of 3: expose G2 in sbmc_run and measure G2 against G1 and C1 on the laptop,
+including scaling, candidate tuning and the roofline. The results and replica schemas are
+unchanged.
 
 ### Added
 
 - `sbmc_run --variant g2` and `--lt-candidates`, with GPU metadata, telemetry and algorithm reports.
-- `python/sbmc_g2.py` and synthetic analysis tests: G2/C1/G1, scaling, candidate tuning and roofline.
+- `python/sbmc_g2.py` and synthetic analysis tests: G2/C1/G1, scaling, candidate tuning and
+  roofline.
 - `scripts/laptop/f10r2.sh`: strict equality, memcheck and the three laptop measurements.
 
 ### Changed
@@ -17,6 +37,9 @@ All notable changes to this project, one section per delivery. The format is bas
 - Expanded the F10-R1 documentation. Results and replica schemas remain unchanged.
 
 ## [F10-R1] - 2026-11-29
+
+Phase 10, part 1 of 3: a common GPU engine for G1 and G2, the INT8 cuBLASLt product with INT32
+accumulation and preparation-time tuning, and correctness checks on the laptop.
 
 ### Added
 
