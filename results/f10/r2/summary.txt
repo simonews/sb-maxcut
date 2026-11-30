@@ -1,0 +1,19 @@
+F10R2 2026-11-30T19:14:23Z branch=fase-10 commit=37da7b2 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.14" NOTES=AC power; Windows Best performance; Armoury Crate Performance; GPU Ultimate
+MODES: PASS
+BUILD_cpu-strict: PASS (36/36, skipped 0, warnings 0, 62 s)
+BUILD_cpu: PASS (36/36, skipped 0, warnings 0, 59 s)
+BUILD_cuda-strict: PASS (49/49, skipped 0, warnings 0, 167 s)
+BUILD_cuda: PASS (49/49, skipped 0, warnings 0, 172 s)
+EQUAL_G1: PASS (1 result, 1024 replicas)
+EQUAL_K2000: PASS (1 result, 1024 replicas)
+SANITIZER: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0)
+MEASURE: PASS (runs 30/30, steps 144/144, lt1 36/36; nonzero exits 0)
+ALGORITHMS: PASS (156 lines; varied algorithms: f10r2_ii/dense_n20000_s1/R=32/K=8, f10r2_ii/G81/R=128/K=8, f10r2_ii/dense_n20000_s1/R=512/K=8)
+G1 R=1024 M=2000: speedup_run_c1=5.37233 speedup_solve_c1=4.3384 speedup_run_g1=4.45011 speedup_solve_g1=3.6696
+K2000 R=1024 M=200: speedup_run_c1=34.4307 speedup_solve_c1=10.5005 speedup_run_g1=3.82845 speedup_solve_g1=1.86314
+G81 N=20000: R=1: 2242.04 us ratio=3.96698 gops=356.818; R=64: 2490.3 us ratio=4.57899 gops=20559.7; R=2048: 25887 us ratio=8.39045 gops=63290.4
+dense_n20000_s1 N=20000: R=1: 2489.52 us ratio=3.55805 gops=321.347; R=64: 2578.34 us ratio=4.75466 gops=19857.8; R=2048: 25990.4 us ratio=8.73947 gops=63038.8
+LT1_MAX: R=16 ratio_lt1=2.59997
+IMMA_FRACTION R=2048: 0.589807
+GIT_STATUS: PASS (20 entries, all in results/f10/r2/)
+F10R2_VERDICT: PASS (total 947 s; full logs: /home/simone/sbmc_logs/f10r2/)
