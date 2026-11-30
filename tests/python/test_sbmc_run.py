@@ -866,13 +866,13 @@ def main() -> int:
         ("--variant c2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c2"],
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
-         "--threads requires --variant c1, c2 or g1"),
+         "--threads requires --variant c1, c2, g1 or g2"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
-         "--threads requires --variant c1, c2 or g1"),
+         "--threads requires --variant c1, c2, g1 or g2"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
-         "--threads requires --variant c1, c2 or g1"),
+         "--threads requires --variant c1, c2, g1 or g2"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2,g1}"),
+         "--variant: c3 not in {c0,c1,c2,g1,g2}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -884,13 +884,35 @@ def main() -> int:
         ("g1 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g1"],
          "--variant g1 requires --algo dsb"),
         ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
-        ("device with c0", four + base + ["--device", "0"], "--device requires --variant g1"),
+        ("device with c0", four + base + ["--device", "0"], "--device requires --variant g1 or g2"),
         ("no telemetry with c0", four + base + ["--no-telemetry"],
-         "--no-telemetry requires --variant g1"),
+         "--no-telemetry requires --variant g1 or g2"),
     ]
     if args.cuda == "0":
         sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
                                "--variant g1 requires a CUDA build (SBMC_ENABLE_CUDA)"))
+    sa_usage_cases += [
+        ("g2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g2"],
+         "--variant g2 requires --algo dsb"),
+        ("g2 with sa", four + sa + ["--variant", "g2"], "--variant g2 requires --algo dsb"),
+        ("lt with c0", four + base + ["--lt-candidates", "1"],
+         "--lt-candidates requires --variant g2"),
+    ]
+    if args.cuda == "1":
+        sa_usage_cases.append(("lt with g1", four + base + ["--variant", "g1",
+                               "--lt-candidates", "1"], "--lt-candidates requires --variant g2"))
+    else:
+        sa_usage_cases.extend([
+            ("g2 without CUDA", four + base + ["--variant", "g2"],
+             "--variant g2 requires a CUDA build (SBMC_ENABLE_CUDA)"),
+            ("lt with g1 without CUDA", four + base + ["--variant", "g1", "--lt-candidates", "1"],
+             "--variant g1 requires a CUDA build (SBMC_ENABLE_CUDA)"),
+        ])
+    for k in ("0", "9"):
+        sa_usage_cases.append((f"g2 lt={k}",
+                               four + base + ["--variant", "g2", "--lt-candidates", k],
+                               "--lt-candidates must be in [1, 8]" if args.cuda == "1" else
+                               "--variant g2 requires a CUDA build (SBMC_ENABLE_CUDA)"))
     for name, arguments, message in sa_usage_cases:
         result = run(arguments + (out if "--replica-out" not in arguments else []))
         first = result.stderr.strip().splitlines()[0:1]

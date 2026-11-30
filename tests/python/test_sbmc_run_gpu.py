@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""F09-R2: integration tests of sbmc_run G1; exit 77 without a usable device."""
+"""F10-R2: integration tests of sbmc_run G1 and G2; exit 77 without a usable device."""
 from __future__ import annotations
 
 import argparse
@@ -109,26 +109,38 @@ def main(args):
             compare(rows, cpu, EQUAL_FIELDS)
             compare(per, cpu_per, [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
 
-    for name, instance in (("four", FOUR), ("gset", GSET)):
-        common = base(instance)
-        rows, per, _ = run(name, common, "g1", ["--threads", "34", "--no-telemetry"])
-        for row in rows:
-            require(all(row[c] for c in METADATA), f"{name}: missing GPU metadata")
-            require(not any(row[c] for c in TELEMETRY), f"{name}: unexpected telemetry")
-            require(row["threads"] == "33", f"{name}: expected min(34, 33) threads")
-            require(re.fullmatch(r"\d+\.\d+", row["driver"]) is not None, "driver format")
-            require(re.fullmatch(r"\d+\.\d+", row["cuda"]) is not None, "cuda format")
-            require(re.fullmatch(r"\d+\.\d+\.\d+", row["cublas"]) is not None, "cuBLAS format")
-        compare(rows[:1], rows[1:], METADATA)
-        if args.strict_fp == "1":
-            strict_compare(name, common, rows, per)
-        print(f"{name}: PASS")
+    for variant in ("g1", "g2"):
+        for name, instance in (("four", FOUR), ("gset", GSET)):
+            common = base(instance)
+            rows, per, _ = run(f"{variant}_{name}", common, variant,
+                               ["--threads", "34", "--no-telemetry"])
+            for row in rows:
+                require(all(row[c] for c in METADATA), f"{name}: missing GPU metadata")
+                require(not any(row[c] for c in TELEMETRY), f"{name}: unexpected telemetry")
+                require(row["threads"] == "33", f"{name}: expected min(34, 33) threads")
+                require(re.fullmatch(r"\d+\.\d+", row["driver"]) is not None, "driver format")
+                require(re.fullmatch(r"\d+\.\d+", row["cuda"]) is not None, "cuda format")
+                require(re.fullmatch(r"\d+\.\d+\.\d+", row["cublas"]) is not None, "cuBLAS format")
+            compare(rows[:1], rows[1:], METADATA)
+            if args.strict_fp == "1":
+                strict_compare(f"{variant}_{name}", common, rows, per)
+            if variant == "g2" and args.strict_fp == "1":
+                g1, gp, _ = run(f"g1_pair_{name}", common, "g1", ["--no-telemetry"])
+                compare(rows, g1, EQUAL_FIELDS)
+                compare(per, gp,
+                        [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
+            print(f"{variant} {name}: PASS")
 
-    if args.strict_fp == "1":
-        common = base(GSET, dt="auto") + ["--c0", "lambda"]
-        rows, per, _ = run("auto", common, "g1", ["--no-telemetry"])
-        strict_compare("auto", common, rows, per)
-        print("auto/lambda: PASS")
+        if args.strict_fp == "1":
+            common = base(GSET, dt="auto") + ["--c0", "lambda"]
+            rows, per, _ = run(f"{variant}_auto", common, variant, ["--no-telemetry"])
+            strict_compare(f"{variant}_auto", common, rows, per)
+            if variant == "g2":
+                g1, gp, _ = run("g1_pair_auto", common, "g1", ["--no-telemetry"])
+                compare(rows, g1, EQUAL_FIELDS)
+                compare(per, gp,
+                        [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
+            print(f"{variant} auto/lambda: PASS")
 
     rows, _, proc = run("telemetry", base(GSET, 1024, 2000), "g1", [], repeats=1, replicas=False)
     for field in TELEMETRY:
@@ -144,26 +156,57 @@ def main(args):
             f"missing sampler warning: {proc.stderr}")
     print("telemetry: PASS")
 
-    a, ap, _ = run("threads0", base(GSET), "g1", ["--threads", "0", "--no-telemetry"])
-    b, bp, _ = run("threads2", base(GSET), "g1", ["--threads", "2", "--no-telemetry"])
-    require(all(x["threads"] == "4" for x in a) and all(x["threads"] == "2" for x in b),
-            "check_threads teams")
-    compare(a, b, [c for c in RESULTS_COLUMNS_2 if c not in (*TIMES, "threads", "timestamp")])
-    compare(ap, bp, [c for c in REPLICA_COLUMNS if c != "timestamp"])
-    print("threads: PASS")
+    for variant in ("g1", "g2"):
+        a, ap, _ = run("threads0", base(GSET), variant, ["--threads", "0", "--no-telemetry"])
+        b, bp, _ = run("threads2", base(GSET), variant, ["--threads", "2", "--no-telemetry"])
+        require(all(x["threads"] == "4" for x in a) and all(x["threads"] == "2" for x in b),
+                "check_threads teams")
+        compare(a, b, [c for c in RESULTS_COLUMNS_2 if c not in (*TIMES, "threads", "timestamp")])
+        compare(ap, bp, [c for c in REPLICA_COLUMNS if c != "timestamp"])
+        print("threads: PASS")
 
-    path = work / "invalid_device.csv"
-    path.unlink(missing_ok=True)
-    bad = invoke(minimal + ["--device", str(2**31 - 1), "--out", str(path)])
-    match = re.search(r"CUDA device count (\d+)", bad.stderr)
-    require(bad.returncode == 1 and match and not path.exists(), f"device count: {bad.stderr}")
-    count = match.group(1)
-    bad = invoke(minimal + ["--device", count, "--out", str(path)])
-    require(bad.returncode == 1 and f"--device {count}" in bad.stderr
-            and f"CUDA device count {count}" in bad.stderr and not path.exists(), bad.stderr)
-    bad = invoke(minimal + ["--device", "-1", "--out", str(path)])
-    require(bad.returncode == 2 and not path.exists(), bad.stderr)
-    print("device: PASS")
+        minimal = base(FOUR, 1, 1) + ["--variant", variant, "--no-telemetry"]
+        path = work / "invalid_device.csv"
+        path.unlink(missing_ok=True)
+        bad = invoke(minimal + ["--device", str(2**31 - 1), "--out", str(path)])
+        match = re.search(r"CUDA device count (\d+)", bad.stderr)
+        require(bad.returncode == 1 and match and not path.exists(), f"device count: {bad.stderr}")
+        count = match.group(1)
+        bad = invoke(minimal + ["--device", count, "--out", str(path)])
+        require(bad.returncode == 1 and f"--device {count}" in bad.stderr
+                and f"CUDA device count {count}" in bad.stderr and not path.exists(), bad.stderr)
+        bad = invoke(minimal + ["--device", "-1", "--out", str(path)])
+        require(bad.returncode == 2 and not path.exists(), bad.stderr)
+        print("device: PASS")
+    for name, common in (("gset", base(GSET)),
+                         ("dense", ["--dense", "300", "--instance-seed", "1", "--algo", "dsb",
+                                    "--replicas", "33", "--steps", "100", "--dt", "0.5",
+                                    "--warmup", "1", "--target", "0"])):
+        common = [*common]
+        common[common.index("--warmup") + 1] = "1"
+        results = []
+        for k in (1, 8):
+            rows, per, proc = run(f"{name}_lt{k}", common, "g2",
+                                  ["--lt-candidates", str(k), "--no-telemetry"])
+            reports = [line for line in proc.stderr.splitlines()
+                       if line.startswith("sbmc_run: g2 call=")]
+            require(len(reports) == 3, f"{name}: expected 3 reports, got {reports}")
+            for i, line in enumerate(reports, 1):
+                match = re.fullmatch(r"sbmc_run: g2 call=(\d+) replicas=(\d+) candidates=(\d+) "
+                                     r"chosen=(\d+) tuning_ms=(\d+\.\d{3}) algorithm=(.+)", line)
+                require(match is not None, line)
+                call, r, count, chosen = map(int, match.groups()[:4])
+                require(call == i and r == 33 and 1 <= count <= k and 0 <= chosen < count, line)
+            results.append((rows, per))
+        compare(results[0][0], results[1][0],
+                [c for c in RESULTS_COLUMNS_2 if c not in (*TIMES, "timestamp")])
+        compare(results[0][1], results[1][1], [c for c in REPLICA_COLUMNS if c != "timestamp"])
+        if args.strict_fp == "1":
+            g1, gp, _ = run(f"{name}_g1_lt", common, "g1", ["--no-telemetry"])
+            compare(results[1][0], g1, EQUAL_FIELDS)
+            compare(results[1][1], gp,
+                    [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
+        print(f"{name} lt-candidates: PASS")
     print("RUN_GPU_VERDICT: PASS")
     return 0
 

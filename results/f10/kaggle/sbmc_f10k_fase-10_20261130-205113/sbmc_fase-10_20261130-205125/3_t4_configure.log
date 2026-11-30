@@ -1,0 +1,46 @@
+Preset CMake variables:
+
+  CMAKE_BUILD_TYPE="Release"
+  CMAKE_CUDA_ARCHITECTURES="75"
+  CMAKE_CUDA_COMPILER="/root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages/nvidia/cu13/bin/nvcc"
+  CMAKE_EXPORT_COMPILE_COMMANDS="ON"
+  CMAKE_LIBRARY_PATH="/root/.local/share/sbmc/cuda-13.4.3/lib-shim"
+  CUDAToolkit_ROOT="/root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages/nvidia/cu13"
+  SBMC_ENABLE_CUDA="ON"
+  SBMC_ENABLE_TILE="OFF"
+  SBMC_STRICT_FP="OFF"
+
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The CUDA compiler identification is NVIDIA 13.4.92 with host compiler GNU 13.3.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages/nvidia/cu13/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages/nvidia/cu13/include;/root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages/nvidia/cu13/include/cccl (found version "13.4.92")
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5") found components: CXX
+-- 
+-- sbmc configuration summary
+--   project version    : 0.1.0
+--   C++ compiler       : GNU 13.3.0 (/usr/bin/c++)
+--   CUDA compiler      : NVIDIA 13.4.92 (/root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages/nvidia/cu13/bin/nvcc)
+--   CUDA architectures : 75
+--   SBMC_ENABLE_CUDA   : ON
+--   SBMC_ENABLE_TILE   : OFF
+--   SBMC_ENABLE_MPI    : OFF
+--   SBMC_ENABLE_NCCL   : OFF
+--   SBMC_STRICT_FP     : OFF
+--   Python (tests)     : /tmp/sbmc/sb-maxcut/.venv/bin/python (.venv)
+-- 
+-- Configuring done (4.9s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/sbmc/sb-maxcut/build/t4

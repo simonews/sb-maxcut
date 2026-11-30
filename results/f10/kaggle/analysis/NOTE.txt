@@ -1,0 +1,4 @@
+Analysis of the f10k session outside Kaggle: sbmc_bench layout stopped with
+cudaErrorIllegalAddress at lt_int8 row n=20000 R=64, so sbmc_micro analyze could not run.
+micro/roofs.csv: sbmc_micro.roofs_of on the session micro.csv; micro/layout_steps.csv: empty
+(no F08 comparison); g2/: python/sbmc_g2.py analyze on the session runs, steps and lt1 CSVs.

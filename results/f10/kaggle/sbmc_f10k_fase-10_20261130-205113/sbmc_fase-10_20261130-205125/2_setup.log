@@ -1,0 +1,130 @@
+==> Prefix: /root/.local/share/sbmc/cuda-13.4.3
+==> Creating the virtual environment /root/.local/share/sbmc/cuda-13.4.3/venv
+Error: Command '['/root/.local/share/sbmc/cuda-13.4.3/venv/bin/python3', '-m', 'ensurepip', '--upgrade', '--default-pip']' returned non-zero exit status 1.
+==> python3 -m venv could not install pip into /root/.local/share/sbmc/cuda-13.4.3/venv (ensurepip missing?)
+==> Fallback: virtual environment without pip, then pip from the system pip
+==> Installing pip into /root/.local/share/sbmc/cuda-13.4.3/venv with the system pip 26.2.2
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+Collecting pip
+  Using cached pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Using cached pip-26.3-py3-none-any.whl (2.0 MB)
+Installing collected packages: pip
+Successfully installed pip-26.3
+==> Installing cuda-toolkit[nvcc,tileiras,cudart,cublas,cusparse,curand,cccl,sanitizer,cuobjdump,nvdisasm]==13.4.3
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+Collecting cuda-toolkit==13.4.3 (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading cuda_toolkit-13.4.3-py2.py3-none-any.whl.metadata (24 kB)
+Collecting nvidia-cuda-cccl==13.3.4.3.1.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_cccl-13.3.4.3.1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cublas==13.8.0.4.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cublas-13.8.0.4-py3-none-manylinux_2_27_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cuda-nvrtc==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_nvrtc-13.4.92-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cuda-runtime==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_runtime-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cuda-cuobjdump==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_cuobjdump-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.9 kB)
+Collecting nvidia-curand==10.4.4.72.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_curand-10.4.4.72-py3-none-manylinux_2_27_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cusparse==12.8.6.72.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cusparse-12.8.6.72-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-nvjitlink<14,>=13.4.92 (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cuda-crt==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_crt-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cuda-nvcc==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_nvcc-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.9 kB)
+Collecting nvidia-nvvm==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_nvvm-13.4.92-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cuda-nvdisasm==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_nvdisasm-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.9 kB)
+Collecting nvidia-cuda-sanitizer-api==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_sanitizer_api-13.4.92-py3-none-manylinux_2_25_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cuda-tileiras==13.4.92.* (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3)
+  Downloading nvidia_cuda_tileiras-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.9 kB)
+Downloading cuda_toolkit-13.4.3-py2.py3-none-any.whl (2.7 kB)
+Downloading nvidia_cublas-13.8.0.4-py3-none-manylinux_2_27_x86_64.whl (439.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 439.3/439.3 MB 11.5 MB/s  0:00:25
+Downloading nvidia_cuda_cccl-13.3.4.3.1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 12.2 MB/s  0:00:00
+Downloading nvidia_cuda_crt-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (160 kB)
+Downloading nvidia_cuda_cuobjdump-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (357 kB)
+Downloading nvidia_cuda_nvcc-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (47.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 47.7/47.7 MB 8.5 MB/s  0:00:05
+Downloading nvidia_cuda_nvdisasm-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.2/5.2 MB 6.9 MB/s  0:00:00
+Downloading nvidia_cuda_nvrtc-13.4.92-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl (53.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 53.3/53.3 MB 8.0 MB/s  0:00:06
+Downloading nvidia_cuda_runtime-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.5/2.5 MB 5.2 MB/s  0:00:00
+Downloading nvidia_cuda_sanitizer_api-13.4.92-py3-none-manylinux_2_25_x86_64.whl (17.8 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.8/17.8 MB 10.8 MB/s  0:00:01
+Downloading nvidia_cuda_tileiras-13.4.92-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (40.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 40.9/40.9 MB 13.7 MB/s  0:00:02
+Downloading nvidia_curand-10.4.4.72-py3-none-manylinux_2_27_x86_64.whl (61.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 61.5/61.5 MB 10.3 MB/s  0:00:05
+Downloading nvidia_cusparse-12.8.6.72-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (170.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 170.5/170.5 MB 12.1 MB/s  0:00:14
+Downloading nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl (46.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 46.6/46.6 MB 9.0 MB/s  0:00:05
+Downloading nvidia_nvvm-13.4.92-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl (72.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 72.6/72.6 MB 7.8 MB/s  0:00:09
+Installing collected packages: cuda-toolkit, nvidia-nvvm, nvidia-nvjitlink, nvidia-curand, nvidia-cuda-sanitizer-api, nvidia-cuda-runtime, nvidia-cuda-nvrtc, nvidia-cuda-nvdisasm, nvidia-cuda-cuobjdump, nvidia-cuda-crt, nvidia-cuda-cccl, nvidia-cusparse, nvidia-cuda-nvcc, nvidia-cublas, nvidia-cuda-tileiras
+
+Successfully installed cuda-toolkit-13.4.3 nvidia-cublas-13.8.0.4 nvidia-cuda-cccl-13.3.4.3.1 nvidia-cuda-crt-13.4.92 nvidia-cuda-cuobjdump-13.4.92 nvidia-cuda-nvcc-13.4.92 nvidia-cuda-nvdisasm-13.4.92 nvidia-cuda-nvrtc-13.4.92 nvidia-cuda-runtime-13.4.92 nvidia-cuda-sanitizer-api-13.4.92 nvidia-cuda-tileiras-13.4.92 nvidia-curand-10.4.4.72 nvidia-cusparse-12.8.6.72 nvidia-nvjitlink-13.5.37 nvidia-nvvm-13.4.92
+==> Pinning nvidia-nvjitlink==13.4.92 (the version of nvidia-cuda-nvcc)
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+Requirement already satisfied: cuda-toolkit==13.4.3 in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.3)
+Collecting nvidia-nvjitlink==13.4.92
+  Downloading nvidia_nvjitlink-13.4.92-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl.metadata (1.8 kB)
+Requirement already satisfied: nvidia-cuda-cccl==13.3.4.3.1.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.3.4.3.1)
+Requirement already satisfied: nvidia-cublas==13.8.0.4.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.8.0.4)
+Requirement already satisfied: nvidia-cuda-nvrtc==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-cuda-runtime==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-cuda-cuobjdump==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-curand==10.4.4.72.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (10.4.4.72)
+Requirement already satisfied: nvidia-cusparse==12.8.6.72.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (12.8.6.72)
+Requirement already satisfied: nvidia-cuda-crt==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-cuda-nvcc==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-nvvm==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-cuda-nvdisasm==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-cuda-sanitizer-api==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Requirement already satisfied: nvidia-cuda-tileiras==13.4.92.* in /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages (from cuda-toolkit[cccl,cublas,cudart,cuobjdump,curand,cusparse,nvcc,nvdisasm,sanitizer,tileiras]==13.4.3) (13.4.92)
+Downloading nvidia_nvjitlink-13.4.92-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl (42.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 42.5/42.5 MB 118.0 MB/s  0:00:00
+Installing collected packages: nvidia-nvjitlink
+  Attempting uninstall: nvidia-nvjitlink
+    Found existing installation: nvidia-nvjitlink 13.5.37
+    Uninstalling nvidia-nvjitlink-13.5.37:
+      Successfully uninstalled nvidia-nvjitlink-13.5.37
+Successfully installed nvidia-nvjitlink-13.4.92
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+==> Checking the installation
+    nvcc: release 13.4, V13.4.92 (ok)
+    tileiras: Cuda compilation tools, release 13.4, V13.4.92 (ok)
+    compute-sanitizer: Version 2026.3.0.0 (build 38855100) (public-release) (ok)
+    cuobjdump: Cuda compilation tools, release 13.4, V13.4.92 (ok)
+    nvdisasm: Cuda compilation tools, release 13.4, V13.4.92 (ok)
+    nvidia-nvjitlink: 13.4.92, same as nvidia-cuda-nvcc (ok)
+    nvcc -enable-tile -std=c++20 -arch=sm_89: minimal __tile_global__ kernel compiled (ok)
+    cuobjdump -sass: Tile kernel of the minimal probe disassembled (ok)
+
+==> CUDA toolkit ready
+    requested version : 13.4.3 (cuda-toolkit[nvcc,tileiras,cudart,cublas,cusparse,curand,cccl,sanitizer,cuobjdump,nvdisasm]==13.4.3)
+    nvcc              : release 13.4, V13.4.92
+    nvdisasm          : Cuda compilation tools, release 13.4, V13.4.92
+    nvidia-nvjitlink  : 13.4.92 (pinned, same as nvidia-cuda-nvcc 13.4.92)
+    virtual env       : /root/.local/share/sbmc/cuda-13.4.3/venv
+    venv bootstrap    : system pip 26.2.2
+    toolkit root      : /root/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.13/site-packages/nvidia/cu13
+    library shim      : /root/.local/share/sbmc/cuda-13.4.3/lib-shim (10 versioned libraries)
+    presets           : /tmp/sbmc/sb-maxcut/CMakeUserPresets.json
+                        (--presets t4: configure/build/test presets t4, t4-strict)
+
+Next steps (from /tmp/sbmc/sb-maxcut):
+    cmake --preset t4-strict && cmake --build --preset t4-strict && ctest --preset t4-strict
+    cmake --preset t4        && cmake --build --preset t4        && ctest --preset t4

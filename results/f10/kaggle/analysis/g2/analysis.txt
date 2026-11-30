@@ -1,0 +1,6 @@
+G1 R=1024 M=2000: speedup_run_c1=11.2157 speedup_solve_c1=10.6157 speedup_run_g1=3.13427 speedup_solve_g1=3.01254
+K2000 R=1024 M=200: speedup_run_c1=130.889 speedup_solve_c1=10.4179 speedup_run_g1=4.10723 speedup_solve_g1=1.18387
+G81 N=20000: R=1: 2070.72 us ratio=3.06843 gops=386.34; R=64: 2282.98 us ratio=4.99305 gops=22426.8; R=2048: 46415 us ratio=9.2713 gops=35298.9
+dense_n20000_s1 N=20000: R=1: 2129.01 us ratio=3.05375 gops=375.761; R=64: 2652.7 us ratio=5.47305 gops=19301.1; R=2048: 53421.3 us ratio=8.10477 gops=30669.4
+LT1_MAX: R=16 ratio_lt1=3.83454
+IMMA_FRACTION R=2048: 0.381226

@@ -1,0 +1,14 @@
+MODES: PASS
+F10R1 2026-11-29T20:41:55Z branch=fase-10 commit=8c394e3 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.14"
+BUILD_cpu-strict: PASS (35/35, skipped 0, warnings 0, 61 s)
+BUILD_cpu: PASS (35/35, skipped 0, warnings 0, 59 s)
+BUILD_cuda-strict: PASS (48/48, skipped 0, warnings 0, 161 s)
+BUILD_cuda: PASS (48/48, skipped 0, warnings 0, 177 s)
+TEST_SB_GPU_cuda-strict: PASS (H 100/100, T3 59/59, T7 37/37, INV 19/19; exit 0; G1_H=58/58 G1_T3=11/11 G1_T7=13/13 G1_INV=9/9 G2_H=42/42 G2_T3=48/48 G2_T7=24/24 G2_INV=10/10)
+INFO G1_G2_cuda: 12/12 EQUAL
+TEST_SB_GPU_cuda: PASS (H 100/100, T3 59/59, T7 only in the strict presets, INV 19/19; exit 0; G1_H=58/58 G1_T3=11/11 G1_T7=0/0 G1_INV=9/9 G2_H=42/42 G2_T3=48/48 G2_T7=0/0 G2_INV=10/10)
+SANITIZER_memcheck_test_sb_gpu_cuda-strict: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_GPU_VERDICT: PASS)
+SANITIZER_memcheck_test_sb_gpu_cuda: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_GPU_VERDICT: PASS)
+SANITIZER_racecheck_test_sb_gpu_cuda-strict: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_GPU_VERDICT: PASS)
+GIT_STATUS: PASS (6 entries, all in results/f10/r1/)
+F10R1_VERDICT: PASS (total 599 s; full logs: /home/simone/sbmc_logs/f10r1/)

@@ -1,5 +1,6 @@
-// G1, dSB on the GPU in FP32 (phase 09): run_sb_gpu_fp32 of sbmc/sb_gpu.hpp and the parts of its
-// engine (src/gpu/sb_fp32.hpp). Seed 1 and the automatic c0 where a case does not say otherwise.
+// G1 (phase 09), and G2 (phase 10, see additional tests below): run_sb_gpu_fp32 of sbmc/sb_gpu.hpp
+// and the parts of its engine (src/gpu/sb_fp32.hpp). Seed 1 and the automatic c0 where a case does
+// not say otherwise.
 //
 // Part H, on the host, in every build and also without a GPU:
 // - dense_rows_fp32 = (float)dense_rows_int8, bit for bit, on four_nodes, sparse_24_unit, G1
@@ -22,9 +23,15 @@
 // - INV, every preset: the split of the replicas (every field per replica, best signs, final state
 //   and trace bit for bit), L > 2^24, the memory precondition without allocating, an invalid
 //   device, check_threads 1 and 3, keep_final_state, the times.
-// One line per check, "<PART> <case>: PASS|FAIL (<detail>)"; then "SB_GPU_SUMMARY: H p/t T3 p/t
-// T7 p/t INV p/t" and "SB_GPU_VERDICT: PASS|FAIL|SKIP". Exit status: 0 passed, 1 failed, 77 no CUDA
-// device with part H passed.
+// G2 adds H for INT8 memory, preconditions, weights and exact integer energy; T3 checks every
+// usable cuBLASLt candidate against the int64 reference, poisoning F first, including padded
+// rows, random graphs, full +/-127 weights and DenseSpinGlass. INFO G2 ... candidates= reports
+// the count per shape. T7 compares G2 with C0 and G1 with G2 in strict presets; otherwise
+// INFO G1_G2_<case>: EQUAL|DIFFERENT is informational. INV checks splitting replicas,
+// candidate counts 1 and 8, reports, weights, memory, device and check_threads.
+// One line per check: "<PART> G1|G2 <case>: PASS|FAIL (<detail>)". SB_GPU_SUMMARY contains
+// H, T3, T7, INV totals plus the same keys prefixed G1_ and G2_. SB_GPU_VERDICT: PASS|FAIL|SKIP.
+// Exit status: 0 passed, 1 failed, 77 no CUDA device with part H passed.
 #include <cuda_runtime.h>
 
 #include <algorithm>
@@ -57,6 +64,7 @@
 #include "gpu/check.hpp"
 #include "gpu/resources.hpp"
 #include "gpu/sb_fp32.hpp"
+#include "gpu/sb_int8.hpp"
 
 #ifndef SBMC_TEST_DATA_DIR
 #error "SBMC_TEST_DATA_DIR must be defined by CMake (absolute path of tests/data)"
@@ -93,21 +101,31 @@ struct Tally {
   int passed = 0;
   int total = 0;
 };
-Tally g_tally[4];
+Tally g_tally[2][4];
+int g_variant = 0;
+
+SbResult run_gpu(const Instance& inst, const SbParams& p, const SbGpuOptions& options = {},
+                 int trace_steps = 0) {
+  return g_variant == 0 ? sbmc::gpu::run_sb_gpu_fp32(inst, p, options, trace_steps)
+                        : sbmc::gpu::run_sb_gpu_int8(inst, p, options, trace_steps);
+}
 
 void report(Part part, const std::string& key, bool ok, const std::string& detail = {}) {
-  std::printf("%s %s: %s%s%s\n", kPartNames[part], key.c_str(), ok ? "PASS" : "FAIL",
-              detail.empty() ? "" : " (", detail.empty() ? "" : (detail + ")").c_str());
-  ++g_tally[part].total;
+  std::printf("%s G%d %s: %s%s%s\n", kPartNames[part], g_variant + 1, key.c_str(),
+              ok ? "PASS" : "FAIL", detail.empty() ? "" : " (",
+              detail.empty() ? "" : (detail + ")").c_str());
+  ++g_tally[g_variant][part].total;
   if (ok) {
-    ++g_tally[part].passed;
+    ++g_tally[g_variant][part].passed;
   }
 }
 
 int failures() {
   int count = 0;
-  for (const Tally& t : g_tally) {
-    count += t.total - t.passed;
+  for (const auto& variant : g_tally) {
+    for (const Tally& t : variant) {
+      count += t.total - t.passed;
+    }
   }
   return count;
 }
@@ -199,7 +217,11 @@ enum class Match { exact, prefix, contains };
 // `call` must throw InvalidArgument whose message matches `expected`.
 template <class Call>
 void expect_invalid(Part part, const std::string& key, const Call& call,
-                    const std::string& expected, Match match = Match::exact) {
+                    const std::string& expected_text, Match match = Match::exact) {
+  std::string expected = expected_text;
+  if (g_variant == 1 && expected.rfind("run_sb_gpu_fp32:", 0) == 0) {
+    expected.replace(0, std::string("run_sb_gpu_fp32").size(), "run_sb_gpu_int8");
+  }
   std::string message;
   std::string other;
   bool thrown = false;
@@ -437,12 +459,11 @@ void expect_like_c0(const std::string& key, const Instance& inst, const SbParams
     return;
   }
   expect_invalid(
-      kH, "PRE " + key, [&] { (void)sbmc::gpu::run_sb_gpu_fp32(inst, p, {}, trace_steps); },
+      kH, "PRE " + key, [&] { (void)run_gpu(inst, p, {}, trace_steps); },
       "run_sb_gpu_fp32: " + c0.substr(prefix.size()));
 }
 
 void part_h_preconditions(bool has_gpu) {
-  using sbmc::gpu::run_sb_gpu_fp32;
   const Graph four = rudy("four_nodes.rudy");
   const SbParams ok = params(3, 50, 0.5f, 0.3f);
   const float nan = std::numeric_limits<float>::quiet_NaN();
@@ -484,7 +505,7 @@ void part_h_preconditions(bool has_gpu) {
   }
 
   const auto run = [](const Instance& inst, const SbParams& p, SbGpuOptions options = {}) {
-    return [inst, p, options] { (void)sbmc::gpu::run_sb_gpu_fp32(inst, p, options); };
+    return [inst, p, options] { (void)run_gpu(inst, p, options); };
   };
   SbParams ballistic = ok;
   ballistic.algorithm = SbAlgorithm::ballistic;
@@ -503,6 +524,12 @@ void part_h_preconditions(bool has_gpu) {
                  "OpenMP threads)");
   expect_invalid(kH, "PRE order (b) before (c)", run(four, ballistic, SbGpuOptions{-1, 0, true}),
                  "run_sb_gpu_fp32: only dSB (bSB on the GPU: phase 18)");
+  for (int count : {0, 9}) {
+    expect_invalid(
+        kH, "PRE (c) lt_candidates " + std::to_string(count),
+        run(four, ok, SbGpuOptions{0, 0, true, count}),
+        "run_sb_gpu_fp32: lt_candidates = " + std::to_string(count) + " is outside [1, 8]");
+  }
   // (d)
   const std::string too_large =
       "run_sb_gpu_fp32: n = 32769: the final check uses the INT8 rows of a DenseSpinGlass on the "
@@ -524,12 +551,31 @@ void part_h_preconditions(bool has_gpu) {
   expect_invalid(kH, "PRE order (d) before (e)", run(DenseSpinGlass{40000, 1}, ok),
                  "run_sb_gpu_fp32: n = 40000:", Match::prefix);
   // (f)
-  const std::string l_text = " exceeds 2^24: the FP32 product would not be exact";
-  expect_invalid(kH, "PRE (f) w = 2^24 + 1", run(two_nodes(kWeight24 + 1), ok),
-                 "run_sb_gpu_fp32: L = max_i sum_j |J_ij| = 16777217" + l_text);
-  expect_invalid(kH, "PRE (f) weighted_isolated_13", run(rudy("weighted_isolated_13.rudy"), ok),
-                 "run_sb_gpu_fp32: L = max_i sum_j |J_ij| = " +
-                     std::to_string(norm_by_loop(rudy("weighted_isolated_13.rudy"))) + l_text);
+  if (g_variant == 0) {
+    const std::string l_text = " exceeds 2^24: the FP32 product would not be exact";
+    expect_invalid(kH, "PRE (f) w = 2^24 + 1", run(two_nodes(kWeight24 + 1), ok),
+                   "run_sb_gpu_fp32: L = max_i sum_j |J_ij| = 16777217" + l_text);
+    expect_invalid(kH, "PRE (f) weighted_isolated_13", run(rudy("weighted_isolated_13.rudy"), ok),
+                   "run_sb_gpu_fp32: L = max_i sum_j |J_ij| = " +
+                       std::to_string(norm_by_loop(rudy("weighted_isolated_13.rudy"))) + l_text);
+  } else {
+    for (int w : {-128, 128}) {
+      expect_invalid(kH, "PRE (f) w=" + std::to_string(w), run(two_nodes(w), ok),
+                     "weights must fit in INT8", Match::contains);
+    }
+    expect_invalid(kH, "PRE (f) weighted_isolated_13", run(rudy("weighted_isolated_13.rudy"), ok),
+                   "weights must fit in INT8", Match::contains);
+    // A star just beyond the exact INT32 row-norm limit.
+    constexpr int degree = std::numeric_limits<std::int32_t>::max() / 127 + 1;
+    Graph star{static_cast<std::int64_t>(degree) + 1, {}};
+    star.edges.reserve(degree);
+    for (int i = 1; i <= degree; ++i) {
+      star.edges.push_back({0, i, 127});
+    }
+    expect_invalid(
+        kH, "PRE (f) L > INT32_MAX", [&] { (void)run_gpu(star, ok); }, "exceeds 2^31 - 1",
+        Match::contains);
+  }
   expect_invalid(kH, "PRE order (e) before (f)",
                  run(Graph{3, {Edge{0, 1, 2000000000}, Edge{0, 0, 1}}}, ok),
                  "run_sb_gpu_fp32: total_weight: edge 1", Match::prefix);
@@ -543,7 +589,8 @@ void part_h_preconditions(bool has_gpu) {
                  Match::prefix);
   expect_invalid(kH, "PRE order (f) before (g)",
                  run(Graph{2, {Edge{0, 1, kWeight24 + 1}}}, automatic),
-                 "run_sb_gpu_fp32: L = ", Match::prefix);
+                 g_variant == 0 ? "run_sb_gpu_fp32: L = " : "weights must fit in INT8",
+                 g_variant == 0 ? Match::prefix : Match::contains);
   // (h) without a GPU; with an explicit c0, n = 1 passes (g).
   if (!has_gpu) {
     expect_invalid(kH, "PRE (h) no CUDA device", run(four, ok), "no CUDA device", Match::contains);
@@ -802,7 +849,7 @@ void split_case(const std::string& name, const Instance& inst, const SbParams& b
     for (const auto& part : parts) {
       all.replicas += part.second;
     }
-    const SbResult whole = sbmc::gpu::run_sb_gpu_fp32(inst, all, {}, trace_steps);
+    const SbResult whole = run_gpu(inst, all, {}, trace_steps);
     const auto n = static_cast<std::size_t>(whole.n);
     const auto ur = static_cast<std::size_t>(whole.replicas);
     std::string d;
@@ -811,7 +858,7 @@ void split_case(const std::string& name, const Instance& inst, const SbParams& b
       SbParams p = base;
       p.first_replica = first;
       p.replicas = count;
-      const SbResult piece = sbmc::gpu::run_sb_gpu_fp32(inst, p, {}, trace_steps);
+      const SbResult piece = run_gpu(inst, p, {}, trace_steps);
       if (bits(piece.c0) != bits(whole.c0) || piece.total_weight != whole.total_weight ||
           piece.first_replica != first) {
         d = "c0, total_weight or first_replica of the part at " + std::to_string(first);
@@ -921,6 +968,16 @@ void part_inv() {
                (d.empty() ? ", same results" : ", first difference: " + d));
   });
 
+  guarded(kInv, "REPORT G1", [&] {
+    sbmc::gpu::SbGpuReport r;
+    const auto p = params(33, 10, 0.5f);
+    const auto a = run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 1, true, 1, &r}, 3);
+    const auto b = run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 1, true, 8}, 3);
+    report(kInv, "REPORT G1",
+           r.product == "sgemm_fp32" && r.algorithm == "NN" && r.candidates == 1 && r.chosen == 0 &&
+               r.tuning_ms == 0 && first_difference(a, b).empty());
+  });
+
   guarded(kInv, "KEEP_FINAL_STATE G1 R=33 M=50", [&] {
     const SbParams p = params(33, 50, 0.5f, 0.0f, 7);
     const SbResult kept = run_sb_gpu_fp32(g1, p, {}, 5);
@@ -952,17 +1009,237 @@ void part_inv() {
   });
 }
 
+// --- G2 tests -------------------------------------------------------------------------------
+
+void part_h_int8() {
+  using sbmc::gpu::sb_int8_device_bytes;
+  // 1056^2 + 15*1056*33 + 29*33 + 4*100 + 96 MiB = 102302509.
+  report(kH, "DEVICE_BYTES",
+         sb_int8_device_bytes(1056, 33, 100) == 102302509 &&
+             sb_int8_device_bytes(std::numeric_limits<std::int64_t>::max(), 1, 1) ==
+                 std::numeric_limits<std::int64_t>::max());
+  expect_invalid(
+      kH, "DEVICE_BYTES_PRE n_pad", [] { (void)sb_int8_device_bytes(0, 1, 1); },
+      "sb_int8_device_bytes: n_pad = 0 must be at least 1");
+  expect_invalid(
+      kH, "DEVICE_BYTES_PRE replicas", [] { (void)sb_int8_device_bytes(32, 0, 1); },
+      "sb_int8_device_bytes: replicas = 0 must be at least 1");
+  expect_invalid(
+      kH, "DEVICE_BYTES_PRE steps", [] { (void)sb_int8_device_bytes(32, 1, 0); },
+      "sb_int8_device_bytes: steps = 0 must be at least 1");
+  // An odd INT32 field beyond 2^24 must not be rounded before the energy term.
+  guarded(kH, "INT32 energy before float conversion", [] {
+    sbmc::gpu::detail::SbInt8Device d;
+    std::int8_t sign = 1, other = -1, best = 0;
+    std::int32_t field = 16777217;
+    unsigned char flag = 0;
+    d.n = d.n_pad = d.replicas = 1;
+    d.s[0] = &sign;
+    d.s[1] = &other;
+    d.f = &field;
+    d.best = &best;
+    d.flag = &flag;
+    const auto energy_term =
+        sbmc::gpu::detail::sb_fp32_step_thread<false>(d, 0, 0, 0, 0, 0.0f, 0.5f, 0.3f, 0.5f);
+    report(kH, "INT32 energy before float conversion", energy_term == 16777217);
+  });
+  expect_invalid(
+      kH, "UPLOAD_PRE weights", [] { (void)sbmc::gpu::upload_dense_j_int8(two_nodes(128), 32); },
+      "upload_dense_j_int8: edge 0", Match::prefix);
+}
+
+Graph weighted_graph(std::int64_t n, bool complete) {
+  Graph g;
+  g.n = n;
+  for (std::int64_t i = 0; i < n; ++i) {
+    for (std::int64_t j = i + 1; j < n; ++j) {
+      const auto word =
+          sbmc::stream_word(kGraphSeed, sbmc::RngDomain::couplings, static_cast<std::uint32_t>(i),
+                            static_cast<std::uint64_t>(j));
+      if (complete || ((word >> 30) & 1u) != 0) {
+        const int magnitude = complete ? 127 : 1 + static_cast<int>(word % 127);
+        g.edges.push_back({static_cast<std::int32_t>(i), static_cast<std::int32_t>(j),
+                           (word >> 31) != 0 ? -magnitude : magnitude});
+      }
+    }
+  }
+  return g;
+}
+
+void t3_int8(const std::string& name, const Instance& inst, const std::vector<int>& replicas) {
+  const auto n = spins(inst);
+  const auto np = sbmc::gpu::sb_fp32_padded(n);
+  std::vector<std::int8_t> rows(static_cast<std::size_t>(np * np));
+  sbmc::dense_rows_int8(inst, 0, np, np, rows);
+  const auto dense = std::holds_alternative<DenseSpinGlass>(inst);
+  const auto j = sbmc::gpu::upload_dense_j_int8(
+      inst, np,
+      dense ? std::span<const std::int8_t>(rows.data(), static_cast<std::size_t>(n * np))
+            : std::span<const std::int8_t>{});
+  report(kT3, name + " upload", to_host(j) == rows);
+  for (int r : replicas) {
+    guarded(kT3, name + " R=" + std::to_string(r), [&] {
+      const auto fs = random_signs(n, np, r);
+      const std::vector<std::int8_t> signs(fs.begin(), fs.end());
+      DeviceBuffer<std::int8_t> s(signs.size());
+      DeviceBuffer<std::int32_t> f(signs.size());
+      DeviceBuffer<unsigned char> workspace(sbmc::gpu::kSbInt8WorkspaceBytes);
+      sbmc::gpu::copy_to_device(s, std::span<const std::int8_t>(signs));
+      const sbmc::gpu::CublasLtHandle handle;
+      const sbmc::gpu::Stream stream;
+      const sbmc::gpu::LtInt8Field field(handle.get(), np, r, 8);
+      std::printf("INFO G2 %s R=%d candidates=%d\n", name.c_str(), r, field.candidates());
+      std::vector<std::int64_t> expected(signs.size());
+      for (int replica = 0; replica < r; ++replica) {
+        for (std::int64_t i = 0; i < np; ++i) {
+          std::int64_t sum = 0;
+          for (std::int64_t k = 0; k < np; ++k) {
+            sum += std::int64_t{rows[static_cast<std::size_t>(i * np + k)]} *
+                   signs[static_cast<std::size_t>(replica * np + k)];
+          }
+          expected[static_cast<std::size_t>(replica * np + i)] = sum;
+        }
+      }
+      for (int k = 0; k < field.candidates(); ++k) {
+        // Poison every output, on the same stream ordering via device synchronization.
+        SBMC_CUDA_CHECK(cudaMemset(f.data(), 0x7f, f.bytes()));
+        SBMC_CUDA_CHECK(cudaDeviceSynchronize());
+        field.run(k, j.data(), s.data(), f.data(), workspace.data(), stream.get());
+        SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
+        const auto actual = to_host(f);
+        std::size_t at = 0;
+        while (at < actual.size() && actual[at] == expected[at]) {
+          ++at;
+        }
+        report(kT3, name + " R=" + std::to_string(r) + " k=" + std::to_string(k),
+               at == actual.size(),
+               at == actual.size() ? field.description(k)
+                                   : "first difference at " + std::to_string(at));
+      }
+    });
+  }
+}
+
+void part_t7_int8() {
+  const Graph four = rudy("four_nodes.rudy");
+  const Graph g1 = gset_g1();
+  const RunCase cases[] = {
+      {"four_nodes_R3", four, params(3, 50, 0.5f, 0.3f), 50},
+      {"four_nodes_R1", four, params(1, 1, 0.5f, 0.3f)},
+      {"torus_4x6_pm1", rudy("torus_4x6_pm1.rudy"), params(33, 200, 0.5f), 20},
+      {"sparse_24_unit", rudy("sparse_24_unit.rudy"), params(32, 300, 0.5f)},
+      {"G1_R33", g1, params(33, 300, 0.5f, 0.0f, 7), 5},
+      {"G1_no_final", g1, params(33, 300, 0.5f, 0.0f, 7), 5, false},
+      {"dense_1031_R1", DenseSpinGlass{1031, 3}, params(1, 100, 1.25f), 10},
+      {"dense_1031_R16", DenseSpinGlass{1031, 3}, params(16, 100, 1.25f), 10},
+      {"dense_1031_R32", DenseSpinGlass{1031, 3}, params(32, 100, 1.25f), 10},
+      {"dense_1031_R33", DenseSpinGlass{1031, 3}, params(33, 100, 1.25f), 10},
+      {"dense_2000_R3", DenseSpinGlass{2000, 1}, params(3, 50, 1.25f)},
+      {"weighted_300_R33", weighted_graph(300, false), params(33, 200, 0.5f)},
+  };
+  for (const auto& c : cases) {
+    guarded(kStrict ? kT7 : kInv, c.name, [&] {
+      SbGpuOptions options;
+      options.keep_final_state = c.keep_final_state;
+      const auto g2 = sbmc::gpu::run_sb_gpu_int8(c.inst, c.p, options, c.trace_steps);
+      const auto fp32 = sbmc::gpu::run_sb_gpu_fp32(c.inst, c.p, options, c.trace_steps);
+      const auto diff = first_difference(fp32, g2, c.keep_final_state);
+      if (kStrict) {
+        const auto reference = sbmc::run_sb_sequential(c.inst, c.p, c.trace_steps);
+        const auto d = first_difference(reference, g2, c.keep_final_state);
+        report(kT7, c.name + " C0", d.empty(), d);
+        report(kT7, c.name + " G1_G2", diff.empty(), diff);
+      } else {
+        std::printf("INFO G1_G2_%s: %s\n", c.name.c_str(), diff.empty() ? "EQUAL" : "DIFFERENT");
+      }
+    });
+  }
+}
+
+void part_inv_int8() {
+  const Graph g1 = gset_g1();
+  split_case("G1 R33", g1, params(33, 100, 0.5f), 5, {{7, 16}, {23, 17}});
+  split_case("dense_1031 R33", DenseSpinGlass{1031, 3}, params(33, 100, 1.25f), 10,
+             {{0, 1}, {1, 32}});
+  for (const auto& inst : {Instance{g1}, Instance{DenseSpinGlass{1031, 3}}}) {
+    guarded(kInv, "CANDIDATES n=" + std::to_string(spins(inst)), [&] {
+      const auto p =
+          std::holds_alternative<Graph>(inst) ? params(33, 100, 0.5f) : params(16, 100, 1.25f);
+      sbmc::gpu::SbGpuReport r1, r8;
+      const auto a = run_gpu(inst, p, SbGpuOptions{0, 1, true, 1, &r1}, 3);
+      const auto b = run_gpu(inst, p, SbGpuOptions{0, 1, true, 8, &r8}, 3);
+      const auto c = run_gpu(inst, p, SbGpuOptions{0, 3, true, 8}, 3);
+      const auto valid = [](const sbmc::gpu::SbGpuReport& r, int max) {
+        return r.product == "lt_int8" && !r.algorithm.empty() && r.candidates >= 1 &&
+               r.candidates <= max && r.chosen >= 0 && r.chosen < r.candidates &&
+               std::isfinite(r.tuning_ms) && r.tuning_ms >= 0;
+      };
+      const auto d = first_difference(a, b);
+      report(kInv, "CANDIDATES n=" + std::to_string(spins(inst)),
+             d.empty() && a.threads == 1 && b.threads == 1 && valid(r1, 1) && valid(r8, 8), d);
+      const auto thread_diff = first_difference(b, c);
+      report(kInv, "CHECK_THREADS n=" + std::to_string(spins(inst)),
+             thread_diff.empty() && b.threads == 1 && c.threads == 3, thread_diff);
+    });
+  }
+  expect_invalid(
+      kInv, "weights",
+      [] { (void)run_gpu(rudy("weighted_isolated_13.rudy"), params(1, 10, 0.5f)); },
+      "weights must fit in INT8", Match::contains);
+  guarded(kInv, "MEMORY", [] {
+    int before = -1, after = -1;
+    SBMC_CUDA_CHECK(cudaGetDevice(&before));
+    std::size_t free_before = 0, free_after = 0, total = 0;
+    SBMC_CUDA_CHECK(cudaMemGetInfo(&free_before, &total));
+    const auto msg =
+        invalid_message([] { (void)run_gpu(DenseSpinGlass{1024, 1}, params(1 << 30, 10, 1.25f)); });
+    SBMC_CUDA_CHECK(cudaMemGetInfo(&free_after, &total));
+    SBMC_CUDA_CHECK(cudaGetDevice(&after));
+    report(kInv, "MEMORY",
+           msg.rfind("run_sb_gpu_int8: the run needs ", 0) == 0 &&
+               msg.find(" MiB are free") != std::string::npos && before == after &&
+               free_after + (std::size_t{64} << 20) >= free_before,
+           msg);
+  });
+  const int count = sbmc::gpu_device_count();
+  expect_invalid(
+      kInv, "DEVICE",
+      [count] {
+        (void)run_gpu(rudy("four_nodes.rudy"), params(1, 10, 0.5f, 0.3f), SbGpuOptions{count});
+      },
+      "is outside [0, ", Match::contains);
+  guarded(kInv, "DEVICE_RESTORE", [count] {
+    int before = -1, after = -1;
+    SBMC_CUDA_CHECK(cudaGetDevice(&before));
+    const auto r = run_gpu(rudy("four_nodes.rudy"), params(3, 10, 0.5f, 0.3f),
+                           SbGpuOptions{count > 1 ? (before + 1) % count : before});
+    SBMC_CUDA_CHECK(cudaGetDevice(&after));
+    report(kInv, "DEVICE_RESTORE",
+           before == after && r.times.prep_ms >= 0 && r.times.run_ms >= 0 && r.times.check_ms >= 0);
+  });
+}
+
 void print_summary(const char* verdict) {
-  std::printf("SB_GPU_SUMMARY: H=%d/%d T3=%d/%d T7=%d/%d INV=%d/%d%s\n", g_tally[kH].passed,
-              g_tally[kH].total, g_tally[kT3].passed, g_tally[kT3].total, g_tally[kT7].passed,
-              g_tally[kT7].total, g_tally[kInv].passed, g_tally[kInv].total,
-              kStrict ? "" : " (T7 only in the strict presets)");
+  std::printf("SB_GPU_SUMMARY:");
+  for (int part = 0; part < 4; ++part) {
+    std::printf(" %s=%d/%d", kPartNames[part], g_tally[0][part].passed + g_tally[1][part].passed,
+                g_tally[0][part].total + g_tally[1][part].total);
+  }
+  for (int v = 0; v < 2; ++v) {
+    for (int part = 0; part < 4; ++part) {
+      std::printf(" G%d_%s=%d/%d", v + 1, kPartNames[part], g_tally[v][part].passed,
+                  g_tally[v][part].total);
+    }
+  }
+  std::printf("\n");
   std::printf("SB_GPU_VERDICT: %s\n", verdict);
 }
 
 }  // namespace
 
 int main() {
+  // Flush each test line when the laptop script pipes output to tee.
+  std::setvbuf(stdout, nullptr, _IOLBF, 0);
   const int devices = sbmc::gpu_device_count();
   std::printf("test_sb_gpu: %s build, %d CUDA device(s)\n", kStrict ? "strict" : "production",
               devices);
@@ -973,6 +1250,12 @@ int main() {
     part_h_device_bytes();
     part_h_preconditions(devices > 0);
   });
+  g_variant = 1;
+  guarded(kH, "PART_H", [devices] {
+    part_h_int8();
+    part_h_preconditions(devices > 0);
+  });
+  g_variant = 0;
   if (devices == 0) {
     std::printf("skip_reason: no CUDA device (or no usable driver): only part H ran\n");
     print_summary(failures() == 0 ? "SKIP" : "FAIL");
@@ -990,6 +1273,15 @@ int main() {
       std::printf("T7: SKIP (production build: T7 runs in the strict presets)\n");
     }
     part_inv();
+  });
+  g_variant = 1;
+  guarded(kInv, "GPU_PARTS", [] {
+    t3_int8("random_1000", random_pm1_graph(1000), {1, 3, 16, 32, 33});
+    t3_int8("random_1031", random_pm1_graph(1031), {1, 3, 16, 32, 33});
+    t3_int8("complete_127", weighted_graph(1031, true), {33});
+    t3_int8("dense_1031_3", DenseSpinGlass{1031, 3}, {33});
+    part_t7_int8();
+    part_inv_int8();
   });
   const bool ok = failures() == 0;
   print_summary(ok ? "PASS" : "FAIL");

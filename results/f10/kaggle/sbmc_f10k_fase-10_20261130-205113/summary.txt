@@ -1,0 +1,22 @@
+# F10K ref=fase-10 NOTES: Kaggle GPU T4 x2; device 0 for measurements; MPLBACKEND unset
+GPU: 0, Tesla T4, 580.178.04, 15360 MiB, 1590 MHz, 5001 MHz;1, Tesla T4, 580.178.04, 15360 MiB, 1590 MHz, 5001 MHz
+CONTEXT: PASS (commit=68c39b3bd4ae723c80cb5eefd76c8609f3178510 branch=fase-10 nproc=4)
+PYTHON_STDERR: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+BUILD_t4-strict: FAIL (total=46 passed=42 failed=4 skipped=0 warnings=0; failed_names=test_sbmc_tts,test_sbmc_micro,test_sbmc_campaign,test_sbmc_campaign_series; skipped_names=none)
+BUILD_t4: FAIL (total=46 passed=42 failed=4 skipped=0 warnings=0; failed_names=test_sbmc_tts,test_sbmc_micro,test_sbmc_campaign,test_sbmc_campaign_series; skipped_names=none)
+TEST_SB_GPU_t4-strict: PASS (exit=0 H=100/100 T3=35/35 T7=37/37 INV=19/19 G1_H=58/58 G1_T3=11/11 G1_T7=13/13 G1_INV=9/9 G2_H=42/42 G2_T3=24/24 G2_T7=24/24 G2_INV=10/10; candidate_shapes=12/12 candidates=2,2,2,2,1,2,2,2,2,1,1,1; G1_G2_EQUAL=0/0)
+TEST_SB_GPU_t4: PASS (exit=0 H=100/100 T3=35/35 T7=0/0 INV=19/19 G1_H=58/58 G1_T3=11/11 G1_T7=0/0 G1_INV=9/9 G2_H=42/42 G2_T3=24/24 G2_T7=0/0 G2_INV=10/10; candidate_shapes=12/12 candidates=2,2,2,2,1,2,2,2,2,1,1,1; G1_G2_EQUAL=12/12)
+G2_T4: SUPPORTED
+MEASURE: PASS (runs.csv=30/30 steps.csv=144/144 lt1.csv=36/36; nonzero exits=0)
+ALGORITHMS: PASS (156 lines; varied algorithms: none)
+ROOF dram_read: MISSING
+ROOF ffma: MISSING
+ROOF imma: MISSING
+ROOF dp4a: MISSING
+LAYOUT_LT_INT8 dense n=8000: R1=PASS R2=PASS R4=PASS R8=PASS R16=PASS R32=PASS R64=PASS R128=PASS R256=PASS R512=PASS R1024=PASS R2048=PASS
+LAYOUT_LT_INT8 dense n=20000: R1=PASS R2=PASS R4=PASS R8=PASS R16=PASS R32=PASS R64=PASS
+MICRO: FAIL (bench=0 layout=1 analysis=1)
+ANALYSIS: FAIL (required input unavailable)
+SECRETS: PASS (3 variables searched)
+F10K_ELAPSED: 2809 s
+F10K_VERDICT: FAIL

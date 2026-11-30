@@ -1,0 +1,7 @@
+sbmc_run: g2 call=1 replicas=128 candidates=2 chosen=0 tuning_ms=48.386 algorithm=id=21 tile=20 splitk=1 stages=0
+sbmc_run: g2 call=2 replicas=128 candidates=2 chosen=0 tuning_ms=42.619 algorithm=id=21 tile=20 splitk=1 stages=0
+rep 0: best_cut 12546 mean_cut 12432.203 t_solve_ms 302.202 t_run_ms 57.457 t_check_ms 3.438
+sbmc_run: g2 call=3 replicas=128 candidates=2 chosen=0 tuning_ms=42.103 algorithm=id=21 tile=20 splitk=1 stages=0
+rep 1: best_cut 12552 mean_cut 12430.516 t_solve_ms 320.930 t_run_ms 59.176 t_check_ms 9.577
+sbmc_run: g2 call=4 replicas=128 candidates=2 chosen=0 tuning_ms=42.101 algorithm=id=21 tile=20 splitk=1 stages=0
+rep 2: best_cut 12546 mean_cut 12428.562 t_solve_ms 325.669 t_run_ms 63.419 t_check_ms 7.287

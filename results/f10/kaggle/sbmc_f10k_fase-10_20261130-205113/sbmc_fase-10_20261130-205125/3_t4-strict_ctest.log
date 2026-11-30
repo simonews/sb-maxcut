@@ -1,0 +1,295 @@
+Test project /tmp/sbmc/sb-maxcut/build/t4-strict
+      Start  1: test_sanity
+ 1/46 Test  #1: test_sanity ......................   Passed    0.00 sec
+      Start  2: test_philox
+ 2/46 Test  #2: test_philox ......................   Passed    0.00 sec
+      Start  3: test_instance
+ 3/46 Test  #3: test_instance ....................   Passed    0.29 sec
+      Start  4: test_rudy
+ 4/46 Test  #4: test_rudy ........................   Passed    0.00 sec
+      Start  5: test_initial_state
+ 5/46 Test  #5: test_initial_state ...............   Passed    0.03 sec
+      Start  6: test_sb
+ 6/46 Test  #6: test_sb ..........................   Passed    0.00 sec
+      Start  7: test_gset
+ 7/46 Test  #7: test_gset ........................   Passed    0.05 sec
+      Start  8: test_k2000
+ 8/46 Test  #8: test_k2000 .......................   Passed    0.43 sec
+      Start  9: test_results
+ 9/46 Test  #9: test_results .....................   Passed    0.01 sec
+      Start 10: test_spectrum
+10/46 Test #10: test_spectrum ....................   Passed    1.19 sec
+      Start 11: test_sb_sequential
+11/46 Test #11: test_sb_sequential ...............   Passed    1.31 sec
+      Start 12: test_sa_sequential
+12/46 Test #12: test_sa_sequential ...............   Passed    0.03 sec
+      Start 13: test_sb_openmp
+13/46 Test #13: test_sb_openmp ...................   Passed    4.72 sec
+      Start 14: test_sa_openmp
+14/46 Test #14: test_sa_openmp ...................   Passed    1.83 sec
+      Start 15: test_bruteforce
+15/46 Test #15: test_bruteforce ..................   Passed    0.31 sec
+      Start 16: test_t2
+16/46 Test #16: test_t2 ..........................   Passed    0.29 sec
+      Start 17: test_solve_times
+17/46 Test #17: test_solve_times .................   Passed    0.21 sec
+      Start 18: test_cpu_topology
+18/46 Test #18: test_cpu_topology ................   Passed    0.00 sec
+      Start 19: test_p0
+19/46 Test #19: test_p0 ..........................   Passed    0.19 sec
+      Start 20: test_t8
+20/46 Test #20: test_t8 ..........................   Passed    0.36 sec
+      Start 21: test_data
+21/46 Test #21: test_data ........................   Passed    1.01 sec
+      Start 22: test_sbmc_tts
+22/46 Test #22: test_sbmc_tts ....................***Failed    6.65 sec
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+python: 3.13.16 (/tmp/sbmc/sb-maxcut/.venv/bin/python)
+numpy: 2.5.4
+TTS whole fixture: exit 0 and nine lines: PASS (exit 0, 9 lines: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+TTS one SKIP line and TTS_DONE: PASS (['SKIP instance=fw algo=dsb variant=c0 R=2: no target'] ['TTS_DONE groups=3 lines=9 skipped=1'])
+TTS fx at 1000: PASS (values as expected)
+TTS fx at 995: PASS (values as expected)
+TTS fx at 990: PASS (values as expected)
+TTS fy at 1000: PASS (values as expected)
+TTS fy at 995: PASS (values as expected)
+TTS fy at 990: PASS (values as expected)
+TTS fz at 1000: PASS (values as expected)
+TTS fz at 995: PASS (values as expected)
+TTS fz at 990: PASS (values as expected)
+TTS fx at 1000: bootstrap interval around TTS99: PASS ([101.52990357521067, 2300.2817396041846], tts 227.94817118369895)
+TTS fy: bootstrap inf and inf: PASS ([('inf', 'inf'), ('inf', 'inf'), ('inf', 'inf')])
+TTS fz: bootstrap inside [5.0, 7.0]: PASS (['5.0', '7.0', '5.0', '7.0', '5.0', '7.0'])
+TTS fx: bootstrap equal to the procedure of section 5.9: PASS (three intervals equal)
+TTS same call: same summary byte for byte: PASS
+TTS --bootstrap 0: bootstrap columns empty, the others equal: PASS (exit 0, empty True, others equal True)
+TTS without --replicas: fx from n_success and mean_cut: PASS (exit 0, 3 lines)
+TTS the default targets without --replicas: 1000 only: PASS (exit 0, lines [('fx', '1000'), ('fy', '1000'), ('fz', '1000')])
+TTS exit 1: a replica row removed: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a replica row without its row of results: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: (seed, rep) twice in a group: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a wrong n_success: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a wrong mean_cut: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a wrong header: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a missing file: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a replica row repeated: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a row of results repeated: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: a wrong best_cut: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: the replica file with another header: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: --out in a missing folder: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --targets 995 without --replicas: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --targets 1000,995 without --replicas: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --bootstrap 10: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --targets 0: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --targets 1001: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --targets 1000,1000: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: no --results: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --seed -1: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --bootstrap x: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 2: --targets 1000,x: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS skewed times: t_batch is the median: PASS (exit 0: t_batch 2.0)
+TTS schema 2: exit 0, nine lines, the header of the summary: PASS (exit 0, 9 lines, 54 columns: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+TTS schema 2: P_s and the cuts as schema 1, the times 0.9 times, t_batch_column: PASS (9 lines compared)
+TTS schema 2: fx copied with another run_tag: two groups: PASS (exit 0, 6 lines of fx, ['t1', 't2'], ['TTS_DONE groups=4 lines=12 skipped=1'])
+TTS schema 2: fx copied with another os: two groups: PASS (exit 0, 6 lines of fx, ['another os', 'fixture os'], ['TTS_DONE groups=4 lines=12 skipped=1'])
+TTS exit 1: the header of schema 2 without run_tag: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS exit 1: the header of schema 2 with one more column: FAIL (exit 1: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+TTS_VERDICT: FAIL
+
+      Start 23: test_sbmc_e2
+23/46 Test #23: test_sbmc_e2 .....................   Passed   11.71 sec
+      Start 24: test_sbmc_e3
+24/46 Test #24: test_sbmc_e3 .....................   Passed    3.37 sec
+      Start 25: test_sbmc_dwave
+25/46 Test #25: test_sbmc_dwave ..................   Passed    0.48 sec
+      Start 26: test_sbmc_e9
+26/46 Test #26: test_sbmc_e9 .....................   Passed   21.06 sec
+      Start 27: test_sbmc_micro
+27/46 Test #27: test_sbmc_micro ..................***Failed   15.48 sec
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+python: 3.13.16 (/tmp/sbmc/sb-maxcut/.venv/bin/python)
+MICRO col best: exit 0, last line MICRO_DONE: PASS (exit 0: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+MICRO col best: LAYOUT_VERDICT single=col dense=col sparse=col: PASS (LAYOUT_VERDICT single=col dense=col sparse=col)
+MICRO roofs: medians over three rounds, units, MHz, ops_per_clk_sm, ROOF lines: PASS ([('dram_read', '186', 'GB/s'), ('dram_copy', '169.5', 'GB/s'), ('l2_read', '585', 'GB/s'), ('pcie_h2d_pinned', '12.7', 'GB/s'), ('pcie_d2h_pinned', '13.1', 'GB/s'), ('ffma', '12951', 'GOPS'), ('dp4a', '27224', 'GOPS'), ('popc', '53474', 'GOPS'), ('imma', '106880', 'GOPS'), ('hmma', '27147', 'GOPS'), ('launch_latency', '19.523', 'us'), ('launch_batch', '5.478529', 'us')]; ['ROOF dram_read 186 GB/s', 'ROOF dram_copy 169.5 GB/s', 'ROOF l2_read 585 GB/s'])
+MICRO layout_summary.csv: columns, one row per point, median time, gops: PASS (87 rows, sgemm row R=4 {'component': 'product', 'kernel': 'sgemm', 'layout': 'row', 'n': '1031', 'n_pad': '1056', 'replicas': '4', 'instance': '', 'nnz': '', 'algorithm': 'NN', 'rounds': '2', 'check': 'PASS', 't_median_ms': '5.46273', 't_min_ms': '5.46', 't_max_ms': '5.46546', 'bytes': '4000', 'ops': '16000', 'gbps': '0.0007322346', 'gops': '0.002928938', 'ops_per_byte': '4'})
+MICRO layout_steps.csv: columns, 4 families x 2 layouts x 3 R x their dimension, step = product + update, ratio row/col: PASS ([{'family': 'dense_fp32', 'dimension': 'N1031', 'n': '1031', 'n_pad': '1056', 'replicas': '4', 'layout': 'col', 't_product_ms': '4.2021', 't_update_ms': '0.42021', 't_step_ms': '4.62231', 'path': 'sgemm', 'ratio_row_col': '1.3'}, {'family': 'dense_fp32', 'dimension': 'N1031', 'n': '1031', 'n_pad': '1056', 'replicas': '4', 'layout': 'row', 't_product_ms': '5.46273', 't_update_ms': '0.546273', 't_step_ms': '6.009003', 'path': 'sgemm', 'ratio_row_col': '1.3'}])
+MICRO plots: step_*, ratio_* and products_roofline, PDF and PNG, not empty: PASS
+MICRO row faster on the sparse dimension: single=none dense=col sparse=row: PASS (LAYOUT_VERDICT single=none dense=col sparse=row; exit 0: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+MICRO LAYOUT_FAMILY lines: one per family and dimension, losses and their R: PASS (['LAYOUT_FAMILY dense_fp32 N1031 max_loss_col=-23.1%@1 max_loss_row=30.0%@1', 'LAYOUT_FAMILY dense_int8 N1031 max_loss_col=-15.3%@1 max_loss_row=18.0%@1', 'LAYOUT_FAMILY sparse_fp32 G22 max_loss_col=25.0%@1 max_loss_row=-20.0%@1', 'LAYOUT_FAMILY sparse_int8 G22 max_loss_col=25.0%@1 max_loss_row=-20.0%@1'])
+MICRO row 5% faster everywhere: both admissible, single=col dense=col sparse=col: PASS (LAYOUT_VERDICT single=col dense=col sparse=col; exit 0: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+MICRO lt_int8 row and gemmex_int8 UNSUPPORTED: row path through the transposes: PASS ({'family': 'dense_int8', 'dimension': 'N1031', 'n': '1031', 'n_pad': '1056', 'replicas': '33', 'layout': 'row', 't_product_ms': '4.947473', 't_update_ms': '1.398199', 't_step_ms': '6.345671', 'path': 'transpose_s8+lt_int8_col+transpose_i32', 'ratio_row_col': '1.18'}; 6 UNSUPPORTED)
+MICRO a FAIL row: exit 1: FAIL (exit 1: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_micro: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/micro/fail_layout.csv: 1 FAIL row(s), the first: round=1 component=pack kernel=pack layout=col n=1031 replicas=1)
+MICRO a point missing in one round: exit 1: PASS (exit 1: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_micro: missing point in round(s) 2: round=1 component=update kernel=update_i32 layout=row n=1031 replicas=4)
+MICRO a product missing in every round: exit 1: PASS (exit 1: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_micro: missing point: product component=product kernel=spmm_int8 layout=row n=2000 instance=G22 replicas=33 algorithm=ALG2)
+MICRO the header of micro schema 1 as the layout CSV: exit 1: PASS (exit 1: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_micro: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/micro/micro.csv: the first line is not the header of layout schema 1)
+MICRO a partial last line: exit 1: PASS (exit 1: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_micro: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/micro/partial_layout.csv: the last line is partial (no final line break))
+MICRO command line without --layout and --out: exit 2: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_micro: the following arguments are required: --layout, --out)
+MICRO_VERDICT: FAIL
+
+      Start 28: test_sbmc_run
+28/46 Test #28: test_sbmc_run ....................   Passed   12.60 sec
+      Start 29: test_sbmc_g1
+29/46 Test #29: test_sbmc_g1 .....................   Passed    2.07 sec
+      Start 30: test_sbmc_g2
+30/46 Test #30: test_sbmc_g2 .....................   Passed    3.01 sec
+      Start 31: test_sbmc_run_gpu
+31/46 Test #31: test_sbmc_run_gpu ................   Passed   20.53 sec
+      Start 32: test_sbmc_bruteforce
+32/46 Test #32: test_sbmc_bruteforce .............   Passed    0.12 sec
+      Start 33: test_sbmc_spectrum
+33/46 Test #33: test_sbmc_spectrum ...............   Passed    0.13 sec
+      Start 34: test_sbmc_campaign
+34/46 Test #34: test_sbmc_campaign ...............***Failed    2.94 sec
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+python: 3.13.16 (/tmp/sbmc/sb-maxcut/.venv/bin/python)
+CAMPAIGN scales of tests/data/four_nodes.rudy: PASS (h 1.5811388300841898 (expected 1.5811388300841898), w 1 (expected 1))
+CAMPAIGN scales of tests/data/torus_4x6_pm1.rudy: PASS (h 2.0 (expected 2.0), w 1 (expected 1))
+CAMPAIGN scales of tests/data/sparse_24_unit.rudy: PASS (h 2.0 (expected 2.0), w 1 (expected 1))
+CAMPAIGN scales of tests/data/weighted_isolated_13.rudy: PASS (h 1883467753.9321375 (expected 1883467753.9321375), w 1 (expected 1))
+CAMPAIGN scales of data/gset/G2: PASS (h 6.923871749245504 (expected 6.923871749245504), w 1 (expected 1))
+CAMPAIGN scales of data/gset/G12: PASS (h 2.0 (expected 2.0), w 1 (expected 1))
+CAMPAIGN scales of data/gset/G15: PASS (h 3.413575837739657 (expected 3.413575837739657), w 1 (expected 1))
+CAMPAIGN scales of --dense 200: PASS (h 14.106735979665885, w 1)
+CAMPAIGN beta0 of G12 with a 0.5 and of G2 with a 1 in --dry-run: PASS (exit 0, {('G12', 'sa_a0.5_b2.0_S10'): 0.25, ('G12', 'sa_a1.0_b2.0_S10'): 0.5, ('G2', 'sa_a0.5_b2.0_S10'): 0.0722139314689769, ('G2', 'sa_a1.0_b2.0_S10'): 0.1444278629379538})
+CAMPAIGN validation, unknown key: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, missing key: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, wrong type: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, a <= 0: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, empty steps: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, repeated configuration id: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, unknown method: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, variant of another method: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, unknown target: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, stage called grid: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, best-found without a stage: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN validation, repeated instance id: exit 2, no file: FAIL (exit 2: ['Error in sitecustomize; set PYTHONVERBOSE for traceback:'])
+CAMPAIGN --dry-run: 16 lines in the order of section 5.2, with --beta0 1.0 for a 2: PASS (exit 0, 16 lines; )
+CAMPAIGN first run: exit 0, 4 configurations done: PASS (exit 0, 4 done; Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+CAMPAIGN instances.csv: the row of sparse_24_unit: PASS ({'instance': 'sparse_24_unit', 'n': '24', 'm': '48', 'h': '2.0', 'w': '1', 'lambda_min': '-4.359170003893493', 'lambda_max': '3.1212689015756228', 'dt_auto': '1.1418973', 'c0_sigma': '0.26926842', 'c0_lambda': '0.32038254', 'target': '40', 'target_source': 'given', 'family': 'fam', 'target_note': ''})
+CAMPAIGN second run: every configuration skip: PASS (exit 0)
+CAMPAIGN third run: only the two incomplete configurations repeated: PASS (['config=dsb_f1.0_csigma_M10', 'config=sa_a1.0_b2.0_S20'])
+CAMPAIGN MANIFEST.sha256: the SHA-256 of the 4 replica files, and its copy: PASS (88f7bab832aba8f52b1e8b2111b966ac92906d41a73c7a985c9cc91610b19ce1  sparse_24_unit/dsb/dsb_f1.0_csigma_M10_replicas.csv | abd1d13bc48dc615bd27713487f2bc52d4f10b1b6b1a0aab52ef0468f9386ea8  sparse_24_unit/dsb/dsb_f1.0_csigma_M20_replicas.csv | f67dc8badd968dd01e06f77f2960255481095ccca6ad5a6d644f768d37022cf9  sparse_24_unit/sa/sa_a1.0_b2.0_S10_replicas.csv | 3a5c35370dc8e0c07a43fd34598bc5be4f323c36f059ce43c1fb08de4dd91b95  sparse_24_unit/sa/sa_a1.0_b2.0_S20_replicas.csv | )
+CAMPAIGN status: 4 done: PASS (STATUS_TOTAL configurations=4 done=4 partial=0 todo=0 estimated_remaining_s=0.0 unknown=0)
+CAMPAIGN campaign.log: the events of the three runs: PASS (36 lines)
+CAMPAIGN failure: exit 1, the next configuration not started, one fail line: PASS (exit 1, Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_run: --target best-known: instance 'not_in_table' is not in data/best_known.csv (choose the r)
+CAMPAIGN_VERDICT: FAIL
+
+      Start 35: test_sbmc_campaign_series
+35/46 Test #35: test_sbmc_campaign_series ........***Failed    5.12 sec
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+python: 3.13.16 (/tmp/sbmc/sb-maxcut/.venv/bin/python)
+SERIES sbmc_run --affinity on Linux: exit 2, Windows only: PASS (exit 2: sbmc_run: --affinity is available only on Windows)
+SERIES sbmc_run --print-topology on Linux: exit 2, Windows only: PASS (exit 2: sbmc_run: --print-topology is available only on Windows)
+SERIES sbmc_run --version: PASS (sbmc_run git_hash=68c39b3bd4ae723c80cb5eefd76c8609f3178510 dirty=0 compiler=GNU 13.3.0 build_type=Release)
+SERIES validation, no platform: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_0.toml: [[series]] 1: missing key 'platform')
+SERIES validation, unknown platform: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_1.toml: [[series]] 1: key 'platform': unknown platform 'mac' (windows or linux))
+SERIES validation, windows without affinity: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_2.toml: [[series]] 1: missing key 'affinity')
+SERIES validation, linux with affinity: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_3.toml: [[series]] 2: unknown key 'affinity')
+SERIES validation, unknown affinity: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_4.toml: [[series]] 1: key 'affinity': unknown rule 'q' (p1, p, e or all))
+SERIES validation, threads not increasing: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_5.toml: [[series]] 2: key 'threads': [1, 3, 3] is not strictly increasing)
+SERIES validation, base not an earlier series: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_6.toml: [[series]] 2: key 'base': 'nope' is not an earlier series)
+SERIES validation, base without 1 thread: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_7.toml: [[series]] 2: key 'base': the series 'win-p' must have the platform linux and 1 thread)
+SERIES validation, threads with series: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_8.toml: [campaign]: unknown key 'threads')
+SERIES validation, stage with series: exit 2, no file: FAIL (exit 2: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_campaign: /tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/bad_9.toml: top level: key 'stage': stages are not available with [[series]])
+SERIES dry run: 10 lines in the order grid, series, threads: PASS (exit 0, 10 lines Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+SERIES dry run: --affinity, inputs from the copy and outputs in runs/ for win-p only, no argument starting with \\: PASS
+SERIES dry run, target best-known: --best-known from the copy: PASS (C:\sbmc-win\src\data\best_known.csv)
+SERIES real run: 10 configurations done: PASS (exit 0, 10 done Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+SERIES real run: the wrapper got the arguments of the dry run: PASS (4 calls)
+SERIES real run: wrapper in <dest>/src, outputs moved, stale work files deleted: PASS (folders ['/tmp/sbmc/sb-maxcut/build/t4-strict/tests/series/win/src'], 0 files left)
+SERIES second run: every configuration skip: PASS (10 skip)
+SERIES status: 10 done: PASS (STATUS_TOTAL configurations=10 done=10 partial=0 todo=0 estimated_remaining_s=0.0 unknown=0)
+SERIES exit 1 of a Windows configuration: runner exit 1, work files kept, no final files: PASS (exit 1, calls 2)
+SERIES resumed run: 1 skip, 9 done, the failed configuration complete: PASS (exit 0)
+SERIES missing: exit 1, nothing run, message: PASS (exit 1: ["ModuleNotFoundError: No module named 'wrapt'"])
+SERIES stale: exit 1, nothing run, message: PASS (exit 1: ["ModuleNotFoundError: No module named 'wrapt'"])
+SERIES unc_run: exit 1, nothing run, message: PASS (exit 1: ["ModuleNotFoundError: No module named 'wrapt'"])
+SERIES_VERDICT: FAIL
+
+      Start 36: test_sync_from_zip
+36/46 Test #36: test_sync_from_zip ...............   Passed    1.85 sec
+      Start 37: test_build_info
+37/46 Test #37: test_build_info ..................   Passed    0.26 sec
+      Start 38: smoke_simt
+38/46 Test #38: smoke_simt .......................   Passed    1.04 sec
+      Start 39: test_curand_philox
+39/46 Test #39: test_curand_philox ...............   Passed    0.46 sec
+      Start 40: test_gpu_base
+40/46 Test #40: test_gpu_base ....................   Passed    0.59 sec
+      Start 41: test_gpu_layout
+41/46 Test #41: test_gpu_layout ..................   Passed    1.01 sec
+      Start 42: test_sb_gpu
+42/46 Test #42: test_sb_gpu ......................   Passed    9.44 sec
+      Start 43: test_gpu_telemetry
+43/46 Test #43: test_gpu_telemetry ...............   Passed    2.31 sec
+      Start 44: test_sbmc_bench
+44/46 Test #44: test_sbmc_bench ..................   Passed   38.11 sec
+      Start 45: check_bench_sass
+45/46 Test #45: check_bench_sass .................   Passed    1.74 sec
+      Start 46: test_cuda_rpath
+46/46 Test #46: test_cuda_rpath ..................   Passed    0.11 sec
+
+91% tests passed, 4 tests failed out of 46
+
+Label Time Summary:
+apps      =  41.45 sec*proc (6 tests)
+cpu       =  10.71 sec*proc (18 tests)
+gpu       =  71.19 sec*proc (7 tests)
+probe     =   1.74 sec*proc (1 test)
+python    =  65.39 sec*proc (11 tests)
+tools     =   4.54 sec*proc (4 tests)
+
+Total Test time (real) = 174.53 sec
+
+The following tests FAILED:
+	 22 - test_sbmc_tts (Failed)                            python
+	 27 - test_sbmc_micro (Failed)                          python
+	 34 - test_sbmc_campaign (Failed)                       apps
+	 35 - test_sbmc_campaign_series (Failed)                apps
+Errors while running CTest

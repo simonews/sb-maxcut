@@ -1,17 +1,18 @@
-// G1, the host side (sbmc/sb_gpu.hpp, src/gpu/sb_fp32.hpp): the preconditions, J in FP32 built
-// in panels and uploaded, the cuBLAS product, the loop of the steps with the kernels of
-// sb_fp32.cu, the copies of the results and the final check with OpenMP (this file is compiled as
-// C++ with the OpenMP flags; the kernels are in sb_fp32.cu).
+// G1/G2 common host engine (sbmc/sb_gpu.hpp, src/gpu/sb_fp32.hpp): the preconditions, J built
+// in panels and uploaded, the field product (FP32 or INT8), the loop of the steps with the kernels
+// of sb_fp32.cu, the copies of the results and the final check with OpenMP (this file is compiled
+// as C++ with the OpenMP flags; the kernels are in sb_fp32.cu).
 //
-// run_sb_gpu_fp32. Preparation [t0, t1): the preconditions (a)-(i) of sbmc/sb_gpu.hpp; for a
+// Preparation [t0, t1): the preconditions (a)-(i) of sbmc/sb_gpu.hpp; for a
 // DenseSpinGlass its INT8 rows n x N_pad on the host (dense_rows_int8 with ld N_pad), used for the
 // panels of J and for the final check; J uploaded in panels; stream (non-blocking), cuBLAS handle
 // (CUBLAS_DEFAULT_MATH, pointer mode host), the device buffers, p, the outputs on the host, the
-// init kernel, then cudaStreamSynchronize. The instance is checked in full by total_weight (e) and,
-// with the automatic c0, also by auto_c0 (g), as in C0, and never again: J, L and the final check
-// use internal unchecked code. Run [t1, t2): for m = 0, ..., M - 1 with cur = m mod 2, field_fp32
+// init kernel, then cudaStreamSynchronize and G2 algorithm selection. The instance is checked
+// by total_weight (e) and, with automatic c0, by auto_c0 (g), as in C0. The FP32 panel fill
+// and the final check use unchecked code; INT8 graph panels use dense_rows_int8.
+// Run [t1, t2): for m = 0, ..., M - 1 with cur = m mod 2, the field product
 // on s[cur], the step kernel and the balance kernel, and with m < trace_steps the copies of x and
-// y into the trace; then the final evaluation of s(M), cur = M mod 2: field_fp32 on s[cur], the
+// y into the trace; then the final evaluation of s(M), cur = M mod 2: product on s[cur], the
 // step kernel without update (energy of s(M) and, where flag, the copy of s(M - 1) =
 // s[1 - cur]), the balance with m = M (also final_e), the copy of s(M) where flag; then
 // cudaStreamSynchronize. Check [t2, t3): the copies of best_e, best_step, final_e, the best signs
@@ -31,6 +32,7 @@
 #include <limits>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -44,11 +46,11 @@
 #include "gpu/check.hpp"
 #include "gpu/resources.hpp"
 #include "gpu/sb_fp32.hpp"
+#include "gpu/sb_int8.hpp"
 
 namespace sbmc::gpu {
 namespace {
 
-constexpr const char* kRun = "run_sb_gpu_fp32";
 constexpr std::int64_t kMaxSpins = std::numeric_limits<std::int32_t>::max();  // 2^31 - 1
 constexpr std::int64_t kMaxAbsWeight = std::int64_t{1} << 24;                 // -w exact in FP32
 constexpr std::int64_t kMaxRowNorm = std::int64_t{1} << 24;  // L: exact FP32 product
@@ -69,7 +71,7 @@ double milliseconds(Clock::time_point from, Clock::time_point to) {
   throw InvalidArgument(std::string(function) + ": " + reason);
 }
 
-[[noreturn]] void invalid_run(const std::string& reason) {
+[[noreturn]] void invalid_run(const char* kRun, const std::string& reason) {
   invalid(kRun, reason);
 }
 
@@ -160,53 +162,54 @@ void check_dense_rows_fp32(const Instance& inst, std::int64_t row_begin, std::in
 }
 
 // The checks of check_params of sb_sequential.cpp, same conditions, same order, same text.
-void check_params(const SbParams& p, int trace_steps) {
+void check_params(const SbParams& p, int trace_steps, const char* kRun) {
   if (p.algorithm != SbAlgorithm::ballistic && p.algorithm != SbAlgorithm::discrete) {
-    invalid_run("algorithm " + std::to_string(static_cast<int>(p.algorithm)) +
-                " is neither ballistic (0) nor discrete (1)");
+    invalid_run(kRun, "algorithm " + std::to_string(static_cast<int>(p.algorithm)) +
+                          " is neither ballistic (0) nor discrete (1)");
   }
   if (p.replicas < 1) {
-    invalid_run("replicas = " + std::to_string(p.replicas) + " must be at least 1");
+    invalid_run(kRun, "replicas = " + std::to_string(p.replicas) + " must be at least 1");
   }
   if (p.steps < 1) {
-    invalid_run("steps = " + std::to_string(p.steps) + " must be at least 1");
+    invalid_run(kRun, "steps = " + std::to_string(p.steps) + " must be at least 1");
   }
   if (!finite_positive(p.dt)) {
-    invalid_run("dt = " + std::to_string(p.dt) + " must be finite and > 0");
+    invalid_run(kRun, "dt = " + std::to_string(p.dt) + " must be finite and > 0");
   }
   if (!finite_positive(p.a0)) {
-    invalid_run("a0 = " + std::to_string(p.a0) + " must be finite and > 0");
+    invalid_run(kRun, "a0 = " + std::to_string(p.a0) + " must be finite and > 0");
   }
   if (!std::isfinite(p.c0) || p.c0 < 0.0f) {
-    invalid_run("c0 = " + std::to_string(p.c0) + " must be finite and >= 0 (0: automatic)");
+    invalid_run(kRun, "c0 = " + std::to_string(p.c0) + " must be finite and >= 0 (0: automatic)");
   }
   if (p.eval_every < 0) {
-    invalid_run("eval_every = " + std::to_string(p.eval_every) + " must be >= 0");
+    invalid_run(kRun, "eval_every = " + std::to_string(p.eval_every) + " must be >= 0");
   }
   if (p.first_replica < 0) {
-    invalid_run("first_replica = " + std::to_string(p.first_replica) + " is negative");
+    invalid_run(kRun, "first_replica = " + std::to_string(p.first_replica) + " is negative");
   }
   if (p.first_replica > kReplicaIndexLimit - p.replicas) {
-    invalid_run("first_replica + replicas = " + std::to_string(p.first_replica) + " + " +
-                std::to_string(p.replicas) + " exceeds 2^32");
+    invalid_run(kRun, "first_replica + replicas = " + std::to_string(p.first_replica) + " + " +
+                          std::to_string(p.replicas) + " exceeds 2^32");
   }
   if (trace_steps < 0 || trace_steps > p.steps) {
-    invalid_run("trace_steps = " + std::to_string(trace_steps) +
-                " is outside [0, steps = " + std::to_string(p.steps) + "]");
+    invalid_run(kRun, "trace_steps = " + std::to_string(trace_steps) +
+                          " is outside [0, steps = " + std::to_string(p.steps) + "]");
   }
 }
 
-// Runs `call`; an InvalidArgument it throws gets the prefix "run_sb_gpu_fp32: ".
+// Runs `call`; an InvalidArgument gets the prefix of the selected solver.
 template <class Call>
-auto with_run_prefix(const Call& call) {
+auto with_run_prefix(const char* kRun, const Call& call) {
   try {
     return call();
   } catch (const InvalidArgument& error) {
-    invalid_run(error.what());
+    invalid_run(kRun, error.what());
   }
 }
 
-// --- J in FP32 ---------------------------------------------------------------------------------
+// --- Dense J panels
+// ---------------------------------------------------------------------------------
 
 // Rows [row_begin, row_end) of J, stride ld, without any check (the caller has checked the
 // instance, |w| <= 2^24 and the shape).
@@ -245,40 +248,48 @@ void fill_rows_unchecked(const DenseSpinGlass& g, std::int64_t row_begin, std::i
   }
 }
 
+template <class T>
 void fill_rows_unchecked(const Instance& inst, std::int64_t row_begin, std::int64_t row_end,
-                         std::int64_t ld, float* out) {
-  std::visit([&](const auto& g) { fill_rows_unchecked(g, row_begin, row_end, ld, out); }, inst);
+                         std::int64_t ld, T* out) {
+  if constexpr (std::is_same_v<T, std::int8_t>) {
+    dense_rows_int8(
+        inst, row_begin, row_end, ld,
+        std::span<std::int8_t>(out, static_cast<std::size_t>((row_end - row_begin) * ld)));
+  } else {
+    std::visit([&](const auto& g) { fill_rows_unchecked(g, row_begin, row_end, ld, out); }, inst);
+  }
 }
 
-// J n_pad x n_pad on the current device, in panels of at most kPanelBytes; no check (the callers
-// have checked the instance, |w| <= 2^24 and the shape). dense_rows: INT8 rows n x n_pad, or empty.
-DeviceBuffer<float> upload_unchecked(const Instance& inst, std::int64_t n_pad,
-                                     std::span<const std::int8_t> dense_rows) {
+// J n_pad x n_pad on the current device, in panels of at most kPanelBytes. The callers check
+// the instance, weights and shape. dense_rows: INT8 rows n x n_pad, or empty.
+template <class T>
+DeviceBuffer<T> upload_unchecked(const Instance& inst, std::int64_t n_pad,
+                                 std::span<const std::int8_t> dense_rows) {
   const std::int64_t n = spins_of(inst);
   const auto un_pad = static_cast<std::size_t>(n_pad);
-  DeviceBuffer<float> j(un_pad * un_pad);
-  const std::int64_t panel_rows =
-      std::clamp<std::int64_t>(kPanelBytes / (4 * n_pad), std::int64_t{1}, n_pad);
-  std::vector<float> panel(static_cast<std::size_t>(panel_rows) * un_pad);
+  DeviceBuffer<T> j(un_pad * un_pad);
+  const std::int64_t panel_rows = std::clamp<std::int64_t>(
+      kPanelBytes / (static_cast<std::int64_t>(sizeof(T)) * n_pad), std::int64_t{1}, n_pad);
+  std::vector<T> panel(static_cast<std::size_t>(panel_rows) * un_pad);
   for (std::int64_t begin = 0; begin < n_pad; begin += panel_rows) {
     const std::int64_t end = std::min(begin + panel_rows, n_pad);
     if (dense_rows.empty()) {
       fill_rows_unchecked(inst, begin, end, n_pad, panel.data());
     } else {
       for (std::int64_t i = begin; i < end; ++i) {
-        float* const row = panel.data() + (i - begin) * n_pad;
+        T* const row = panel.data() + (i - begin) * n_pad;
         if (i < n) {
           const std::int8_t* const source = dense_rows.data() + i * n_pad;
           for (std::int64_t c = 0; c < n_pad; ++c) {
-            row[c] = static_cast<float>(source[c]);
+            row[c] = static_cast<T>(source[c]);
           }
         } else {
-          std::fill(row, row + n_pad, 0.0f);
+          std::fill(row, row + n_pad, T{0});
         }
       }
     }
     SBMC_CUDA_CHECK(cudaMemcpy(j.data() + begin * n_pad, panel.data(),
-                               static_cast<std::size_t>((end - begin) * n_pad) * sizeof(float),
+                               static_cast<std::size_t>((end - begin) * n_pad) * sizeof(T),
                                cudaMemcpyHostToDevice));
   }
   // A copy from pageable memory may return before its DMA ends, on the legacy stream, which the
@@ -402,8 +413,8 @@ void dense_rows_fp32(const Instance& inst, std::int64_t row_begin, std::int64_t 
   fill_rows_unchecked(inst, row_begin, row_end, n_pad, out.data());
 }
 
-std::int64_t sb_fp32_device_bytes(std::int64_t n_pad, int replicas, int steps) {
-  constexpr const char* kFunction = "sb_fp32_device_bytes";
+static std::int64_t device_bytes(std::int64_t n_pad, int replicas, int steps, bool int8,
+                                 const char* kFunction) {
   if (n_pad < 1) {
     invalid(kFunction, "n_pad = " + std::to_string(n_pad) + " must be at least 1");
   }
@@ -414,8 +425,9 @@ std::int64_t sb_fp32_device_bytes(std::int64_t n_pad, int replicas, int steps) {
     invalid(kFunction, "steps = " + std::to_string(steps) + " must be at least 1");
   }
   const std::int64_t r = replicas;
-  const std::int64_t terms[][3] = {{4, n_pad, n_pad}, {21, n_pad, r}, {29, r, 1}, {4, steps, 1}};
-  std::int64_t total = kCublasMargin;
+  const std::int64_t terms[][3] = {
+      {int8 ? 1 : 4, n_pad, n_pad}, {int8 ? 15 : 21, n_pad, r}, {29, r, 1}, {4, steps, 1}};
+  std::int64_t total = kCublasMargin + (int8 ? 32 * kMiB : 0);
   for (const auto& term : terms) {
     std::int64_t product = 0;
     if (__builtin_mul_overflow(term[0], term[1], &product) ||
@@ -425,6 +437,47 @@ std::int64_t sb_fp32_device_bytes(std::int64_t n_pad, int replicas, int steps) {
     }
   }
   return total;
+}
+
+std::int64_t sb_fp32_device_bytes(std::int64_t n_pad, int replicas, int steps) {
+  return device_bytes(n_pad, replicas, steps, false, "sb_fp32_device_bytes");
+}
+
+std::int64_t sb_int8_device_bytes(std::int64_t n_pad, int replicas, int steps) {
+  return device_bytes(n_pad, replicas, steps, true, "sb_int8_device_bytes");
+}
+
+static void check_int8_weights(const Instance& inst, const char* function, bool upload = false) {
+  if (const auto* g = std::get_if<Graph>(&inst)) {
+    for (std::size_t k = 0; k < g->edges.size(); ++k) {
+      const Edge& e = g->edges[k];
+      if (e.w < -127 || e.w > 127) {
+        invalid(function,
+                edge_text(k, e) + (upload ? ": |w| must be at most 127, so that J = -w fits INT8"
+                                          : ": weights must fit in INT8 (|w| <= 127)"));
+      }
+    }
+  }
+}
+
+DeviceBuffer<std::int8_t> upload_dense_j_int8(const Instance& inst, std::int64_t n_pad,
+                                              std::span<const std::int8_t> dense_rows) {
+  constexpr const char* fn = "upload_dense_j_int8";
+  if (const auto* g = std::get_if<Graph>(&inst)) {
+    check_graph(*g, fn);
+    check_int8_weights(inst, fn, true);
+  } else {
+    check_spin_count(spins_of(inst), fn);
+  }
+  // Validate the shape without allocating the full matrix on the host.
+  check_rows(spins_of(inst), 0, n_pad, n_pad, std::numeric_limits<std::size_t>::max(), fn);
+  if (!dense_rows.empty() &&
+      (!std::holds_alternative<DenseSpinGlass>(inst) ||
+       dense_rows.size() != static_cast<std::uint64_t>(spins_of(inst)) * n_pad)) {
+    invalid(fn, "dense_rows must contain exactly n * n_pad elements of a DenseSpinGlass");
+  }
+  return with_run_prefix(fn,
+                         [&] { return upload_unchecked<std::int8_t>(inst, n_pad, dense_rows); });
 }
 
 DeviceBuffer<float> upload_dense_j_fp32(const Instance& inst, std::int64_t n_pad,
@@ -447,7 +500,7 @@ DeviceBuffer<float> upload_dense_j_fp32(const Instance& inst, std::int64_t n_pad
                              " elements, n * n_pad = " + std::to_string(needed) + " expected");
     }
   }
-  return upload_unchecked(inst, n_pad, dense_rows);
+  return upload_unchecked<float>(inst, n_pad, dense_rows);
 }
 
 void field_fp32(cublasHandle_t handle, const float* j, const float* s, float* f, std::int64_t n_pad,
@@ -464,45 +517,124 @@ void field_fp32(cublasHandle_t handle, const float* j, const float* s, float* f,
 
 // --- run_sb_gpu_fp32 ---------------------------------------------------------------------------
 
-SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
-                         int trace_steps) {
+namespace {
+
+class Fp32Product {
+ public:
+  Fp32Product(std::int64_t n, int r, int, cudaStream_t stream) : n_(n), r_(r) {
+    SBMC_CUBLAS_CHECK(cublasSetStream(handle_.get(), stream));
+    SBMC_CUBLAS_CHECK(cublasSetMathMode(handle_.get(), CUBLAS_DEFAULT_MATH));
+    SBMC_CUBLAS_CHECK(cublasSetPointerMode(handle_.get(), CUBLAS_POINTER_MODE_HOST));
+  }
+  void prepare(const float*, const float*, float*) const {}
+  void run(const float* j, const float* s, float* f) const {
+    field_fp32(handle_.get(), j, s, f, n_, r_);
+  }
+  SbGpuReport report() const { return {"sgemm_fp32", "NN", 1, 0, 0.0}; }
+
+ private:
+  CublasHandle handle_;
+  std::int64_t n_;
+  int r_;
+};
+
+class Int8Product {
+ public:
+  Int8Product(std::int64_t n, int r, int candidates, cudaStream_t stream)
+      : field_(handle_.get(), n, r, candidates), stream_(stream) {}
+  void prepare(const std::int8_t* j, const std::int8_t* s, std::int32_t* f) {
+    const auto start = Clock::now();
+    if (field_.candidates() > 1) {
+      EventTimer timer;
+      double best = std::numeric_limits<double>::infinity();
+      for (int k = 0; k < field_.candidates(); ++k) {
+        field_.run(k, j, s, f, workspace_.data(), stream_);
+        double cost = std::numeric_limits<double>::infinity();
+        for (int rep = 0; rep < 3; ++rep) {
+          timer.start(stream_);
+          field_.run(k, j, s, f, workspace_.data(), stream_);
+          timer.stop(stream_);
+          cost = std::min(cost, timer.elapsed_ms());
+        }
+        if (cost < best) {
+          best = cost;
+          chosen_ = k;
+        }
+      }
+    }
+    tuning_ms_ = milliseconds(start, Clock::now());
+  }
+  void run(const std::int8_t* j, const std::int8_t* s, std::int32_t* f) const {
+    field_.run(chosen_, j, s, f, workspace_.data(), stream_);
+  }
+  SbGpuReport report() const {
+    return {"lt_int8", field_.description(chosen_), field_.candidates(), chosen_, tuning_ms_};
+  }
+
+ private:
+  CublasLtHandle handle_;
+  LtInt8Field field_;
+  DeviceBuffer<unsigned char> workspace_{kSbInt8WorkspaceBytes};
+  cudaStream_t stream_;
+  int chosen_ = 0;
+  double tuning_ms_ = 0.0;
+};
+
+}  // namespace
+
+template <class S, class F, class Product>
+SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                    int trace_steps) {
+  constexpr bool int8 = std::is_same_v<S, std::int8_t>;
+  constexpr const char* kRun = int8 ? "run_sb_gpu_int8" : "run_sb_gpu_fp32";
   const Clock::time_point t0 = Clock::now();
   const int max_threads = omp_get_max_threads();
 
   // (a) - (c): the parameters.
-  check_params(params, trace_steps);
+  check_params(params, trace_steps, kRun);
   if (params.algorithm != SbAlgorithm::discrete) {
-    invalid_run("only dSB (bSB on the GPU: phase 18)");
+    invalid_run(kRun, "only dSB (bSB on the GPU: phase 18)");
   }
   if (options.device < 0) {
-    invalid_run("device = " + std::to_string(options.device) + " must be >= 0");
+    invalid_run(kRun, "device = " + std::to_string(options.device) + " must be >= 0");
   }
   if (options.check_threads < 0) {
-    invalid_run("check_threads = " + std::to_string(options.check_threads) +
-                " must be >= 0 (0: the default number of OpenMP threads)");
+    invalid_run(kRun, "check_threads = " + std::to_string(options.check_threads) +
+                          " must be >= 0 (0: the default number of OpenMP threads)");
+  }
+  if (options.lt_candidates < 1 || options.lt_candidates > 8) {
+    invalid_run(kRun,
+                "lt_candidates = " + std::to_string(options.lt_candidates) + " is outside [1, 8]");
   }
   // (d) - (g): the instance.
   const auto* dense = std::get_if<DenseSpinGlass>(&inst);
   if (dense != nullptr && dense->n > kMaxDenseSpins) {
-    invalid_run("n = " + std::to_string(dense->n) +
-                ": the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts "
-                "n <= 32768");
+    invalid_run(
+        kRun,
+        "n = " + std::to_string(dense->n) +
+            ": the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts "
+            "n <= 32768");
   }
-  const std::int64_t total = with_run_prefix([&] { return total_weight(inst); });
+  const std::int64_t total = with_run_prefix(kRun, [&] { return total_weight(inst); });
+  if constexpr (int8) {
+    check_int8_weights(inst, kRun);
+  }
   const std::int64_t norm = coupling_row_norm_max(inst);
-  if (norm > kMaxRowNorm) {
-    invalid_run("L = max_i sum_j |J_ij| = " + std::to_string(norm) +
-                " exceeds 2^24: the FP32 product would not be exact");
+  if (norm > (int8 ? std::numeric_limits<std::int32_t>::max() : kMaxRowNorm)) {
+    invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
+                          (int8 ? " exceeds 2^31 - 1: the INT32 product would not be exact"
+                                : " exceeds 2^24: the FP32 product would not be exact"));
   }
-  const float c0 = params.c0 > 0.0f ? params.c0 : with_run_prefix([&] { return auto_c0(inst); });
+  const float c0 =
+      params.c0 > 0.0f ? params.c0 : with_run_prefix(kRun, [&] { return auto_c0(inst); });
   // (h) - (i): the device.
   const int devices = gpu_device_count();
   if (devices == 0) {
-    invalid_run("no CUDA device (or no usable driver)");
+    invalid_run(kRun, "no CUDA device (or no usable driver)");
   }
   if (options.device >= devices) {
-    invalid_run("device = " + std::to_string(options.device) + " is outside [0, " +
-                std::to_string(devices) + "), the CUDA devices of the machine");
+    invalid_run(kRun, "device = " + std::to_string(options.device) + " is outside [0, " +
+                          std::to_string(devices) + "), the CUDA devices of the machine");
   }
   const CurrentDeviceGuard guard;  // declared first: restores the device after every release
   SBMC_CUDA_CHECK(cudaSetDevice(options.device));
@@ -513,12 +645,14 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbG
   std::size_t free_bytes = 0;
   std::size_t device_bytes = 0;
   SBMC_CUDA_CHECK(cudaMemGetInfo(&free_bytes, &device_bytes));
-  const auto needed = static_cast<std::uint64_t>(sb_fp32_device_bytes(n_pad, replicas, steps));
+  const auto needed =
+      static_cast<std::uint64_t>(int8 ? sb_int8_device_bytes(n_pad, replicas, steps)
+                                      : sb_fp32_device_bytes(n_pad, replicas, steps));
   if (needed > free_bytes) {
-    invalid_run("the run needs " + mebibytes_up(needed) + " MiB on device " +
-                std::to_string(options.device) + ", " + mebibytes_down(free_bytes) +
-                " MiB are free (N_pad = " + std::to_string(n_pad) +
-                ", R = " + std::to_string(replicas) + ", M = " + std::to_string(steps) + ")");
+    invalid_run(kRun, "the run needs " + mebibytes_up(needed) + " MiB on device " +
+                          std::to_string(options.device) + ", " + mebibytes_down(free_bytes) +
+                          " MiB are free (N_pad = " + std::to_string(n_pad) + ", R = " +
+                          std::to_string(replicas) + ", M = " + std::to_string(steps) + ")");
   }
 
   // Preparation after the preconditions.
@@ -536,22 +670,19 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbG
     dense_rows.resize(un * un_pad);
     dense_rows_int8(*dense, 0, n, n_pad, dense_rows);
   }
-  const DeviceBuffer<float> j = upload_unchecked(inst, n_pad, dense_rows);
+  const DeviceBuffer<S> j = upload_unchecked<S>(inst, n_pad, dense_rows);
 
   const Stream stream;
-  const CublasHandle cublas;
-  SBMC_CUBLAS_CHECK(cublasSetStream(cublas.get(), stream.get()));
-  SBMC_CUBLAS_CHECK(cublasSetMathMode(cublas.get(), CUBLAS_DEFAULT_MATH));
-  SBMC_CUBLAS_CHECK(cublasSetPointerMode(cublas.get(), CUBLAS_POINTER_MODE_HOST));
+  Product product(n_pad, replicas, options.lt_candidates, stream.get());
   int sm_count = 0;
   SBMC_CUDA_CHECK(
       cudaDeviceGetAttribute(&sm_count, cudaDevAttrMultiProcessorCount, options.device));
 
   const DeviceBuffer<float> x(elements);
   const DeviceBuffer<float> y(elements);
-  const DeviceBuffer<float> s0(elements);
-  const DeviceBuffer<float> s1(elements);
-  const DeviceBuffer<float> f(elements);
+  const DeviceBuffer<S> s0(elements);
+  const DeviceBuffer<S> s1(elements);
+  const DeviceBuffer<F> f(elements);
   const DeviceBuffer<std::int8_t> best(elements);
   const DeviceBuffer<long long> e_acc(ur);
   const DeviceBuffer<long long> best_e(ur);
@@ -561,7 +692,7 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbG
   const DeviceBuffer<float> p(static_cast<std::size_t>(steps));
   copy_to_device_async(p, std::span<const float>(p_host), stream);
 
-  detail::SbFp32Device d;
+  detail::SbDevice<S, F> d;
   d.n = n;
   d.n_pad = n_pad;
   d.replicas = replicas;
@@ -602,11 +733,13 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbG
   detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
 
+  product.prepare(j.data(), d.s[0], d.f);
+
   // Run.
   const Clock::time_point t1 = Clock::now();
   for (int m = 0; m < steps; ++m) {
     const int cur = m % 2;
-    field_fp32(cublas.get(), j.data(), d.s[cur], d.f, n_pad, replicas);
+    product.run(j.data(), d.s[cur], d.f);
     detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
     detail::launch_sb_fp32_balance(d, m, false, stream.get());
     if (m < trace_steps) {
@@ -620,7 +753,7 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbG
     }
   }
   const int last = steps % 2;  // s(M)
-  field_fp32(cublas.get(), j.data(), d.s[last], d.f, n_pad, replicas);
+  product.run(j.data(), d.s[last], d.f);
   detail::launch_sb_fp32_step(d, last, steps, dt, c0, dt_a0, false, stream.get());
   detail::launch_sb_fp32_balance(d, steps, true, stream.get());
   detail::launch_sb_fp32_copy_best(d, last, stream.get());
@@ -670,7 +803,20 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbG
   result.times.prep_ms = milliseconds(t0, t1);
   result.times.run_ms = milliseconds(t1, t2);
   result.times.check_ms = milliseconds(t2, t3);
+  if (options.report != nullptr) {
+    *options.report = product.report();
+  }
   return result;
+}
+
+SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                         int trace_steps) {
+  return run_engine<float, float, Fp32Product>(inst, params, options, trace_steps);
+}
+
+SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                         int trace_steps) {
+  return run_engine<std::int8_t, std::int32_t, Int8Product>(inst, params, options, trace_steps);
 }
 
 }  // namespace sbmc::gpu
