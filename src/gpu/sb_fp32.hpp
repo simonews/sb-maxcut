@@ -28,9 +28,11 @@
 
 namespace sbmc::gpu {
 
-inline constexpr std::int64_t kSbFp32PadMultiple = 32;
+// A cuBLASLt IMMA kernel reads past J when N_pad is not a multiple of 64 (CHANGELOG [F11-R2]).
+inline constexpr std::int64_t kSbFp32PadMultiple = 128;
+static_assert(kSbFp32PadMultiple % 64 == 0, "cuBLASLt IMMA requires padding to a multiple of 64");
 
-// The smallest multiple of 32 >= n, for 0 <= n <= 2^62 (not checked).
+// The smallest multiple of 128 >= n, for 0 <= n <= 2^62 (not checked).
 constexpr std::int64_t sb_fp32_padded(std::int64_t n) noexcept {
   return (n + kSbFp32PadMultiple - 1) / kSbFp32PadMultiple * kSbFp32PadMultiple;
 }

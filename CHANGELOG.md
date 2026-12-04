@@ -3,6 +3,31 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F11-R2] - 2026-12-04
+
+Phase 11, part 2: fix the shared G1/G2 padding and rerun laptop validation.
+
+### Fixed
+
+- G1 and G2 round N_pad up to a multiple of 128 to avoid an out-of-bounds read past J by
+  the fourth cuBLASLt heuristic candidate (CUTLASS IMMA 64 x 64 x 32) when N_pad is not a
+  multiple of 64.
+- Diagnostic runs: n=1031 (N_pad=1056), R=1024, 0 errors with 1–3 candidates and 53 with 4–8;
+  n=2000 (N_pad=2016), R=1024, 189 errors; n=1024/1088 or R=33/128 at n=1031, 0 errors.
+
+### Changed
+
+- The laptop script also runs memcheck on strict G2 with eight candidates, R=1024, two steps,
+  and dense n=1031 and n=2000. All five sanitizer cases must pass before measurements.
+- The script writes results to `results/f11/r2/` and full logs to `~/sbmc_logs/f11r2/`.
+
+### Notes
+
+- Product work scales as N_pad² R. The expected increase is about 25% at n=800 (800 to 896)
+  and small at large n (20000 to 20096). These are estimates of work, independent of timings.
+- Phase 08 benchmarks still use their own multiple of 32. Test counts stay at 36 CPU,
+  49 CUDA and 46 T4.
+
 ## [F11-R1] - 2026-12-02
 
 Phase 11, part 1: reduce the final check cost for G1 and G2 and prepare GPU tuning pilots.

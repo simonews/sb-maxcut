@@ -1,22 +1,23 @@
 #!/usr/bin/env bash
-# Phase 11: validate device/host checks, measure check cost and power, probe clocks and NCU,
-# and run E2 pilots. Run in WSL from the committed fase-11 branch:
+# F11-R1, updated in F11-R2: validate device/host checks, measure check cost and power,
+# probe clocks and NCU, and run E2 pilots. Run in WSL from the committed fase-11 branch:
 #   bash scripts/laptop/f11r1.sh "AC power; Windows power mode: Best performance; ..."
 #   bash scripts/laptop/f11r1.sh --power-only "another profile"
-# Full logs in ~/sbmc_logs/f11r1; summary on stdout and in results/f11/r1/summary.txt.
+# Full logs in ~/sbmc_logs/f11r2; summary on stdout and in results/f11/r2/summary.txt.
 # Power-only preserves the previous full run. Exit 0 PASS, 1 FAIL/STOP, 2 usage, 130 interrupt.
 # F11R1_* overrides are for sandbox fake-tool tests only, never for laptop measurements.
 set -u
 export LC_ALL=C
 
-OUT=results/f11/r1
-LOGDIR="$HOME/sbmc_logs/f11r1"
+OUT=results/f11/r2
+LOGDIR="$HOME/sbmc_logs/f11r2"
 read -r -a PRESETS <<<"${F11R1_PRESETS-cpu-strict cpu cuda-strict cuda}"
 read -r -a EXPECTED_TESTS <<<"${F11R1_EXPECTED_TESTS-36 36 49 49}"
 NVCC_BUILD=V13.4.92
 SANITIZER_TIMEOUT_S=3600
 TEST_TIMEOUT_S=1800
 PY=.venv/bin/python
+RUN_STRICT="${F11R1_RUN_STRICT:-build/cuda-strict/apps/sbmc_run}"
 
 BRANCH=""
 TOOLKIT_ROOT=""
@@ -100,13 +101,13 @@ header() {
 # 1. Checks.
 checks() {
   { [ -f CMakePresets.json ] && [ -e .git ] && [ -f scripts/laptop/f11r1.sh ]; } ||
-    stop "not in the root of the repository (F11-R1 applied?)"
+    stop "not in the root of the repository (F11-R2 applied?)"
   BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
   [ "$BRANCH" = fase-11 ] || stop "branch ${BRANCH:-unknown}: the procedure runs on fase-11"
   local outside
-  outside=$(git status --porcelain --untracked-files=all | grep -v -E "^.. $OUT/" |
+  outside=$(git status --porcelain --no-renames --untracked-files=all | grep -v -E "^.. $OUT/" |
     cut -c4- | head -n 3 | paste -sd ' ' -)
-  [ -z "$outside" ] || stop "the tree is not clean, commit F11-R1 first: $outside"
+  [ -z "$outside" ] || stop "the tree is not clean, commit F11-R2 first: $outside"
   local bad_modes
   bad_modes=$(git ls-files -s | awk '$1 == "100755" && $0 !~ /\.sh$/')
   if [ -n "$bad_modes" ]; then
@@ -283,15 +284,14 @@ run_test() {
   fi
 }
 
-# 4. sanitize CASE COMMAND...: compute-sanitizer COMMAND (--tool, --error-exitcode 1 and the other
-# options first), as in f08r3.sh; one SANITIZER line with three separate fields: the exit status,
-# the summary line of the sanitizer (ERROR SUMMARY, or RACECHECK SUMMARY for racecheck) and the
-# verdict line of the test; sets SANITIZER_VERDICT. ATTACHED_CLEAN: exit status 0 and
-# "ERROR SUMMARY: 0 errors" (racecheck: "RACECHECK SUMMARY: 0 hazards"); NOT_ATTACHED: the
-# debugger interface is not available; ERRORS: any other case.
+# 4. sanitize CASE EXPECTED_APP COMMAND...: compute-sanitizer COMMAND (tool options first).
+# Sets SANITIZER_VERDICT and reports the exit status, sanitizer summary and app verdict.
+# ATTACHED_CLEAN: exit 0, zero errors (zero hazards for racecheck) and the expected app verdict.
+# Pass 'none' for sbmc_run, which reports success through its exit status.
+# NOT_ATTACHED: the debugger interface is unavailable; ERRORS: any other case.
 sanitize() {
-  local name="$1" file="$OUT/sanitizer_$1.txt" status reason app summary clean
-  shift
+  local name="$1" expected_app="$2" file="$OUT/sanitizer_$1.txt" status reason app summary clean
+  shift 2
   progress "compute-sanitizer $name"
   if [ ! -x "$SANITIZER" ]; then
     printf '%s missing\n' "$SANITIZER" >"$file"
@@ -305,6 +305,7 @@ sanitize() {
   status=${PIPESTATUS[0]}
   printf 'exit %d\n' "$status" | tee -a "$file" "$LOGDIR/sanitizer_$name.log" >/dev/null
   app=$(grep -m 1 -o -E 'SB_GPU_VERDICT: [A-Z]+' "$file" | cut -c1-70)
+  app=${app:-none}
   summary=$(grep -E 'ERROR SUMMARY: [0-9]+ error|RACECHECK SUMMARY: [0-9]+ hazard' "$file" |
     tail -n 1 | sed 's/^=* *//' | cut -c1-80)
   clean='ERROR SUMMARY: 0 errors'
@@ -315,9 +316,8 @@ sanitize() {
     "$file")
   if [ -n "$reason" ]; then
     SANITIZER_VERDICT=NOT_ATTACHED
-    say "SANITIZER_$name: NOT_ATTACHED (exit $status; $reason; app ${app:-none})"
-  elif [ "$status" -eq 0 ] && [[ "$summary" == "$clean"* ]] && [ "$app" = "SB_GPU_VERDICT: PASS" ]
-  then
+    say "SANITIZER_$name: NOT_ATTACHED (exit $status; $reason; app $app)"
+  elif [ "$status" -eq 0 ] && [[ "$summary" == "$clean"* ]] && [ "$app" = "$expected_app" ]; then
     SANITIZER_VERDICT=ATTACHED_CLEAN
     say "SANITIZER_$name: ATTACHED_CLEAN (exit 0; $summary; app $app)"
   else
@@ -325,7 +325,7 @@ sanitize() {
     if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
       summary="timeout after $SANITIZER_TIMEOUT_S s"
     fi
-    say "SANITIZER_$name: ERRORS (exit $status; ${summary:-no summary line}; app ${app:-none})"
+    say "SANITIZER_$name: ERRORS (exit $status; ${summary:-no summary line}; app $app)"
     say "  see: $file"
   fi
 }
@@ -333,7 +333,7 @@ sanitize() {
 # GIT_STATUS line; sets GIT_OK.
 git_status_line() {
   local entries count outside
-  entries=$(git status --porcelain --untracked-files=all)
+  entries=$(git status --porcelain --no-renames --untracked-files=all)
   count=$(printf '%s' "$entries" | grep -c .)
   outside=$(printf '%s\n' "$entries" | grep -v -E "^.. $OUT/" | grep . | cut -c4- |
     head -n 3 | paste -sd ' ' -)
@@ -390,14 +390,26 @@ run_all() {
 
   # 4. compute-sanitizer.
   local sanitizers_ok=1
-  sanitize memcheck_test_sb_gpu_cuda-strict --tool memcheck --error-exitcode 1 \
-    --report-api-errors no "$test_strict"
+  sanitize memcheck_test_sb_gpu_cuda-strict 'SB_GPU_VERDICT: PASS' \
+    --tool memcheck --error-exitcode 1 --report-api-errors no "$test_strict"
   [ "$SANITIZER_VERDICT" = ATTACHED_CLEAN ] || sanitizers_ok=0
-  sanitize memcheck_test_sb_gpu_cuda --tool memcheck --error-exitcode 1 --report-api-errors no \
-    "$test_prod"
+  sanitize memcheck_test_sb_gpu_cuda 'SB_GPU_VERDICT: PASS' \
+    --tool memcheck --error-exitcode 1 --report-api-errors no "$test_prod"
   [ "$SANITIZER_VERDICT" = ATTACHED_CLEAN ] || sanitizers_ok=0
-  sanitize racecheck_test_sb_gpu_cuda-strict --tool racecheck --error-exitcode 1 \
-    --kernel-name kns=4sbmc3gpu6detail "$test_strict"
+  sanitize racecheck_test_sb_gpu_cuda-strict 'SB_GPU_VERDICT: PASS' \
+    --tool racecheck --error-exitcode 1 --kernel-name kns=4sbmc3gpu6detail "$test_strict"
+  [ "$SANITIZER_VERDICT" = ATTACHED_CLEAN ] || sanitizers_ok=0
+  sanitize memcheck_sbmc_run_g2_n1031 none \
+    --tool memcheck --error-exitcode 1 --report-api-errors no "$RUN_STRICT" \
+    --dense 1031 --instance-seed 3 --algo dsb --variant g2 --replicas 1024 --steps 2 \
+    --dt 1.25 --c0 auto --lt-candidates 8 --reps 1 --warmup 0 --target none \
+    --no-telemetry --seed 1
+  [ "$SANITIZER_VERDICT" = ATTACHED_CLEAN ] || sanitizers_ok=0
+  sanitize memcheck_sbmc_run_g2_n2000 none \
+    --tool memcheck --error-exitcode 1 --report-api-errors no "$RUN_STRICT" \
+    --dense 2000 --instance-seed 1 --algo dsb --variant g2 --replicas 1024 --steps 2 \
+    --dt 1.25 --c0 auto --lt-candidates 8 --reps 1 --warmup 0 --target none \
+    --no-telemetry --seed 1
   [ "$SANITIZER_VERDICT" = ATTACHED_CLEAN ] || sanitizers_ok=0
 
   # Do not benchmark a build that has failed correctness validation.
@@ -427,7 +439,7 @@ run_all() {
 equal() {
   local name="$1" file="$2" steps="$3" log variant
   shift 3
-  local prefix="$OUT/equal_$name" binary="${F11R1_RUN_STRICT:-build/cuda-strict/apps/sbmc_run}"
+  local prefix="$OUT/equal_$name"
   local rc=0
   progress "strict equality on $name"
   for variant in g1 g2 c1; do
@@ -436,7 +448,7 @@ equal() {
     if [ "$variant" != c1 ]; then
       extra=(--no-telemetry)
     fi
-    "$binary" --instance "$file" --name "$name" --algo dsb --variant "$variant" \
+    "$RUN_STRICT" --instance "$file" --name "$name" --algo dsb --variant "$variant" \
       --replicas 1024 --steps "$steps" --reps 1 --warmup 0 --target 0 --notes "$NOTES" \
       --out "${prefix}_${variant}.csv" --replica-out "${prefix}_${variant}_replicas.csv" \
       "${extra[@]}" "$@" 2>&1 | tee "$log" >&2

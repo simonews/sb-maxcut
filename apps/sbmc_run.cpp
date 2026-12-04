@@ -25,9 +25,8 @@
 // sets dt = F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)), with F = --dt-factor (default 1,
 // allowed only with --dt auto); otherwise dt is a finite number > 0. For SB, --c0 auto sets
 // c0 = 1 / (2 sigma sqrt(n)) (auto_c0); --c0 lambda, 1 / lambda_max; or a finite number > 0.
-// lambda_min and lambda_max come from
-// estimate_spectrum with kSpectrumIterations steps, run once per invocation and only for --dt auto
-// or --c0 lambda.
+// lambda_min and lambda_max come from estimate_spectrum with kSpectrumIterations steps, run once
+// per invocation and only for --dt auto or --c0 lambda.
 //
 // Windows (phase 07, part 4): --affinity applies the process mask of the class rules of
 // apps/cpu_topology.hpp (p1: one logical processor per P core; p: the P cores; e: the E cores;

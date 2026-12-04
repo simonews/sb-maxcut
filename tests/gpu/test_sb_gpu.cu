@@ -317,12 +317,12 @@ void check_dense_rows(const std::string& name, const Instance& inst) {
 }
 
 void part_h_dense_rows() {
-  const bool pad_ok = sbmc::gpu::sb_fp32_padded(0) == 0 && sbmc::gpu::sb_fp32_padded(1) == 32 &&
-                      sbmc::gpu::sb_fp32_padded(32) == 32 && sbmc::gpu::sb_fp32_padded(33) == 64 &&
-                      sbmc::gpu::sb_fp32_padded(1000) == 1024 &&
-                      sbmc::gpu::sb_fp32_padded(1031) == 1056 &&
-                      sbmc::gpu::kSbFp32PadMultiple == 32;
-  report(kH, "PADDED", pad_ok, "0 1 32 33 1000 1031 -> 0 32 32 64 1024 1056");
+  const bool pad_ok =
+      sbmc::gpu::sb_fp32_padded(0) == 0 && sbmc::gpu::sb_fp32_padded(1) == 128 &&
+      sbmc::gpu::sb_fp32_padded(128) == 128 && sbmc::gpu::sb_fp32_padded(129) == 256 &&
+      sbmc::gpu::sb_fp32_padded(1000) == 1024 && sbmc::gpu::sb_fp32_padded(1031) == 1152 &&
+      sbmc::gpu::kSbFp32PadMultiple == 128;
+  report(kH, "PADDED", pad_ok, "0 1 128 129 1000 1031 -> 0 128 128 256 1024 1152");
 
   guarded(kH, "DENSE_ROWS four_nodes",
           [] { check_dense_rows("four_nodes", rudy("four_nodes.rudy")); });
@@ -429,14 +429,14 @@ void part_h_norm() {
 void part_h_device_bytes() {
   using sbmc::gpu::sb_fp32_device_bytes;
   guarded(kH, "DEVICE_BYTES", [] {
-    // 4 * 1056^2 + 21 * 1056 * 33 + 29 * 33 + 4 * 100 + 64 MiB
-    // = 4460544 + 731808 + 957 + 400 + 67108864 = 72302573.
-    const std::int64_t a = sb_fp32_device_bytes(1056, 33, 100);
+    // 4 * 1152^2 + 21 * 1152 * 33 + 29 * 33 + 4 * 100 + 64 MiB
+    // = 5308416 + 798336 + 957 + 400 + 67108864 = 73216973.
+    const std::int64_t a = sb_fp32_device_bytes(1152, 33, 100);
     // 4 + 21 + 29 + 4 + 67108864 = 67108922.
     const std::int64_t b = sb_fp32_device_bytes(1, 1, 1);
     const std::int64_t c = sb_fp32_device_bytes(std::int64_t{1} << 31, 2147483647, 1);
     report(kH, "DEVICE_BYTES",
-           a == 72302573 && b == 67108922 && c == std::numeric_limits<std::int64_t>::max(),
+           a == 73216973 && b == 67108922 && c == std::numeric_limits<std::int64_t>::max(),
            std::to_string(a) + ", " + std::to_string(b) + ", saturated " + std::to_string(c));
   });
   expect_invalid(
@@ -701,9 +701,9 @@ void t3_dense() {
     expected[k] = static_cast<float>(j_host[k]);
   }
   report(kT3, "upload dense_1031_3 from INT8 rows", same_bits(to_host(from_rows), expected),
-         "N_pad 1056, bit for bit");
+         "N_pad 1152, bit for bit");
   report(kT3, "upload dense_1031_3 in panels", same_bits(to_host(from_panels), expected),
-         "N_pad 1056, bit for bit");
+         "N_pad 1152, bit for bit");
   check_field("dense_1031_3", j_host, from_rows, n, n_pad, 33);
 }
 
@@ -1028,9 +1028,9 @@ void part_inv() {
 
 void part_h_int8() {
   using sbmc::gpu::sb_int8_device_bytes;
-  // 1056^2 + 15*1056*33 + 29*33 + 4*100 + 96 MiB = 102302509.
+  // 1152^2 + 15 * 1152 * 33 + 29 * 33 + 4 * 100 + 96 MiB = 102561997.
   report(kH, "DEVICE_BYTES",
-         sb_int8_device_bytes(1056, 33, 100) == 102302509 &&
+         sb_int8_device_bytes(1152, 33, 100) == 102561997 &&
              sb_int8_device_bytes(std::numeric_limits<std::int64_t>::max(), 1, 1) ==
                  std::numeric_limits<std::int64_t>::max());
   expect_invalid(

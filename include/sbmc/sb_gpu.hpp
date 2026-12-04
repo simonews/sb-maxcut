@@ -7,7 +7,7 @@
 // does not include CUDA headers.
 //
 // The engine keeps the N_pad x R matrices in column-major order (every replica contiguous) with
-// N_pad = n rounded up to a multiple of 32 and zero padding rows. Step m: F = J s(m) with one
+// N_pad = n rounded up to a multiple of 128 and zero padding rows. Step m: F = J s(m) with one
 // cublasSgemm in FP32 (G1) or INT8 cuBLASLt (G2; J dense, N_pad x N_pad), then the update kernel
 // (the energy term s_i F_i of every replica, the copy of the best signs, sb_update, the new
 // signs), then one thread per replica for the energy balance. In dSB every partial sum of J s
