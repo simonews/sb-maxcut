@@ -1,0 +1,37 @@
+F11R1 2026-12-04T20:54:59Z branch=fase-11 commit=a5ad092 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" NOTES=AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+MODES: PASS
+BUILD_cpu-strict: PASS (36/36, skipped 0, warnings 0, 93 s)
+BUILD_cpu: PASS (36/36, skipped 0, warnings 0, 86 s)
+BUILD_cuda-strict: PASS (49/49, skipped 0, warnings 0, 230 s)
+BUILD_cuda: PASS (49/49, skipped 0, warnings 0, 210 s)
+TEST_SB_GPU_cuda-strict: PASS (H 148/148, T3 59/59, T7 37/37, INV 40/40; exit 0; G1_H=82/82 G1_T3=11/11 G1_T7=13/13 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=24/24 G2_INV=21/21)
+INFO G1_G2_cuda: 12/12 EQUAL
+TEST_SB_GPU_cuda: PASS (H 148/148, T3 59/59, T7 only in the strict presets, INV 40/40; exit 0; G1_H=82/82 G1_T3=11/11 G1_T7=0/0 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=0/0 G2_INV=21/21)
+SANITIZER_memcheck_test_sb_gpu_cuda-strict: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_GPU_VERDICT: PASS)
+SANITIZER_memcheck_test_sb_gpu_cuda: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_GPU_VERDICT: PASS)
+SANITIZER_racecheck_test_sb_gpu_cuda-strict: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_GPU_VERDICT: PASS)
+SANITIZER_memcheck_sbmc_run_g2_n1031: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app none)
+SANITIZER_memcheck_sbmc_run_g2_n2000: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app none)
+EQUAL_G1: PASS (G1 and G2 against C1, 1024 replicas)
+EQUAL_K2000: PASS (G1 and G2 against C1, 1024 replicas)
+CHECK_EQUAL: PASS
+CHECK K2000 g1: host=220.331 ms (40.891%), device=9.164 ms (2.667%)
+CHECK K2000 g2: host=228.173 ms (64.970%), device=4.315 ms (3.336%)
+CHECK dense_n20000_s1 g2: host=4934.691 ms (73.283%), device=61.209 ms (3.761%)
+POWER G81 g1: t_step_us=225300.545 sm_clock_avg_mhz=2519.643 power_avg_w=90.057 temp_max_c=77.700
+POWER G81 g2: t_step_us=26053.231 sm_clock_avg_mhz=2685.000 power_avg_w=72.431 temp_max_c=71.000
+POWER dense_n20000_s1 g1: t_step_us=229156.752 sm_clock_avg_mhz=2479.286 power_avg_w=86.917 temp_max_c=75.400
+POWER dense_n20000_s1 g2: t_step_us=26184.730 sm_clock_avg_mhz=2673.000 power_avg_w=78.202 temp_max_c=69.800
+POWER g1 dense/G81 step ratio: 1.017
+POWER g2 dense/G81 step ratio: 1.005
+PROBE_CLOCKS: OK
+PROBE_NCU: NOT_INSTALLED
+PILOT dense_n5000_s1: 4/4; M=1000: 1240.345 us, best=138336, mean=137593.356; M=4000: 1231.578 us, best=138464, mean=138040.024
+PILOT dense_n10000_s1: 4/4; M=1000: 4005.892 us, best=385375, mean=383641.607; M=4000: 3979.109 us, best=386122, mean=385066.385
+PILOT dense_n20000_s1: 4/4; M=1000: 13510.896 us, best=1078963, mean=1075629.493; M=4000: 13449.754 us, best=1081849, mean=1079826.208
+PILOT G23: 12/12; M=1000: 341.846 us, best=13344, mean=13315.626; M=4000: 339.616 us, best=13344, mean=13326.820
+PILOT G58: 12/12; M=1000: 1234.404 us, best=19153, mean=19056.440; M=4000: 1229.415 us, best=19204, mean=19138.089
+PILOT G60: 12/12; M=1000: 2122.302 us, best=14143, mean=14085.127; M=4000: 2115.031 us, best=14170, mean=14126.459
+PILOT G77: 12/12; M=1000: 7077.111 us, best=9812, mean=9754.955; M=4000: 7057.826 us, best=9856, mean=9793.575
+GIT_STATUS: PASS (48 entries, all in results/f11/r2/)
+F11R1_VERDICT: PASS (total 1526 s; full logs: /home/simone/sbmc_logs/f11r2/)
