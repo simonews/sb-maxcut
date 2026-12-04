@@ -120,8 +120,12 @@ Policy:
   weight +1, and its best-known cut is 6000, so every edge is cut.
 
 Rows with a single source: G55 (one table found; an earlier value, 10294, was reported by Benlic
-and Hao in 2013), G63 (the new value comes with a public certificate not yet checked here) and G70
-(value attributed by Zick to Chen et al. 2023).
+and Hao in 2013), G58 (Ma and Hao reported 19293), G63 (the new value comes with a public
+certificate not yet checked here) and G70 (value attributed by Zick to Chen et al. 2023).
+
+The phase 11 tuning instances G23, G58, G60 and G77 are in `data/raw/gset/` after running
+`scripts/fetch_data.sh --gset`. With `--target best-known`, `sbmc_run` checks n and m
+against the table.
 
 The K2000 row is named `K2000`, while the file is `WK2000_1.rud`: `sbmc_run` takes the instance
 name from the file name (`WK2000_1`), so a run on K2000 needs `--name K2000` to find its target

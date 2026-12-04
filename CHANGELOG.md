@@ -3,6 +3,27 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F11-R3] - 2026-12-04
+
+Phase 11, part 3: tune dSB on G2 and SA on C2 for the large E2 instances.
+
+### Added
+
+- `bench/configs/f11_e2.toml`: 270 grid configurations and three dense target stages.
+- `scripts/laptop/f11r3.sh`: validate CUDA, run or resume E2, and summarize the analysis.
+- Best-known cut records for G23, G58, G60 and G77.
+
+### Changed
+
+- The campaign runner supports dSB on G1 and G2 and allows a grid method to omit instances.
+- E2 plots show the solver variants and omit pairs without grid configurations.
+
+### Notes
+
+- The G-set grids have equal configuration counts per method. The synthetic dense grids
+  run dSB only (D10). The laptop run uses driver 621.47 and the Performance profile.
+- The test counts remain 36 CPU, 49 CUDA and 46 T4.
+
 ## [F11-R2] - 2026-12-04
 
 Phase 11, part 2: fix the shared G1/G2 padding and rerun laptop validation.

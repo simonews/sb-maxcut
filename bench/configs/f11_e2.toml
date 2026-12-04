@@ -1,0 +1,107 @@
+# E2 of phase 11 (reference document, sections 7 and 14.1–14.3; decisions D8–D11).
+# dSB (G2) and SA (C2) have the same number of configurations on each G-set tuning instance.
+# The synthetic dense instances run dSB only (D10). Three prior runs set their best-found targets.
+# 168 dSB and 102 SA grid configurations, plus three stages. R 1024, 16 threads, five repetitions
+# after one warm-up. Estimated solver time: 3.6 h dSB, 2.5 h SA and 5 min for the stages.
+# Run in WSL with the Performance profile and driver 621.47:
+#   bash scripts/laptop/f11r3.sh "$NOTES"
+# Repeat the same command after an interruption to resume (D11).
+
+[campaign]
+name = "f11_e2"
+output = "results/f11/e2"
+sbmc_run = "build/cuda/apps/sbmc_run"
+sbmc_spectrum = "build/cuda/apps/sbmc_spectrum"
+replicas = 1024
+threads = 16
+reps = 5
+warmup = 1
+seed = 1
+
+[[instance]]
+id = "G23"
+args = ["--instance", "data/raw/gset/G23"]
+target = "best-known"
+family = "G22"
+
+[[instance]]
+id = "G58"
+args = ["--instance", "data/raw/gset/G58"]
+target = "best-known"
+family = "G63"
+
+[[instance]]
+id = "G60"
+args = ["--instance", "data/raw/gset/G60"]
+target = "best-known"
+family = "G55"
+note = "also the nearest family of G70 (no twin of G70 in the G-set)"
+
+[[instance]]
+id = "G77"
+args = ["--instance", "data/raw/gset/G77"]
+target = "best-known"
+family = "G81"
+
+[[instance]]
+id = "dense_n5000_s1"
+args = ["--dense", "5000", "--instance-seed", "1"]
+target = "best-found"
+note = "synthetic dense; dSB only (D10)"
+
+[[instance]]
+id = "dense_n10000_s1"
+args = ["--dense", "10000", "--instance-seed", "1"]
+target = "best-found"
+note = "synthetic dense; dSB only (D10)"
+
+[[instance]]
+id = "dense_n20000_s1"
+args = ["--dense", "20000", "--instance-seed", "1"]
+target = "best-found"
+note = "synthetic dense; dSB only (D10)"
+
+[[method]]
+id = "dsb"
+variant = "g2"
+f = [0.25, 0.5, 1.0]
+c0 = ["sigma", "lambda"]
+
+[method.steps]
+G23 = [250, 500, 1000, 2000, 4000]
+G58 = [1000, 2000, 4000, 8000]
+G60 = [1000, 2000, 4000, 8000]
+G77 = [1000, 2000, 4000, 8000]
+dense_n5000_s1 = [1000, 2000, 4000, 8000]
+dense_n10000_s1 = [1000, 2000, 4000, 8000]
+dense_n20000_s1 = [1000, 2000, 4000]
+
+[[method]]
+id = "sa"
+variant = "c2"
+a = [0.5, 1.0, 2.0]
+b = [2.0, 3.0]
+
+[method.steps]
+G23 = [250, 500, 1000, 2000, 4000]
+G58 = [1000, 2000, 4000, 8000]
+G60 = [1000, 2000, 4000, 8000]
+G77 = [1000, 2000, 4000, 8000]
+
+[[stage]]
+name = "target_n5000"
+instance = "dense_n5000_s1"
+target = "none"
+runs = [{ method = "dsb", f = 1.0, c0 = "lambda", steps = 16000, reps = 1, warmup = 0 }]
+
+[[stage]]
+name = "target_n10000"
+instance = "dense_n10000_s1"
+target = "none"
+runs = [{ method = "dsb", f = 1.0, c0 = "lambda", steps = 16000, reps = 1, warmup = 0 }]
+
+[[stage]]
+name = "target_n20000"
+instance = "dense_n20000_s1"
+target = "none"
+runs = [{ method = "dsb", f = 1.0, c0 = "lambda", steps = 16000, reps = 1, warmup = 0 }]

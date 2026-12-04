@@ -9,12 +9,11 @@ tolerance of 1e-12):
 1. scales: h and w of four_nodes.rudy, torus_4x6_pm1.rudy, sparse_24_unit.rudy,
    weighted_isolated_13.rudy, data/gset/G2, G12, G15 and of --dense 200; beta0 of G12 with a 0.5
    (0.25) and of G2 with a 1 (0.1444278629379538) in the commands of --dry-run;
-2. validation: 12 wrong configurations (unknown key, missing key, wrong type, a <= 0, empty
-   steps, repeated configuration id, unknown method, variant of another method, unknown target,
-   a stage called grid, best-found without a stage, repeated instance id): exit status 2, a
-   message that starts with "sbmc_campaign: " and names the file, no file written;
+2. validation: 14 wrong configurations, including an empty steps table and dSB variant c3:
+   exit status 2, a message that starts with "sbmc_campaign: " and names the file, no file written;
 3. --dry-run on torus_4x6_pm1.rudy with sa 2 x 2 x 2 and dsb 2 x 2 x 2: 16 lines "run: ..." in
-   the order of section 5.2 with the expected parameters, nothing written;
+   the order of section 5.2 with the expected parameters, nothing written; a grid with G2 and
+   an omitted SA instance retains the instance and method order;
 4. real runs with sbmc_run (R 8, 2 threads, 2 repetitions, no warm-up, S and M 10 and 20) on
    sparse_24_unit.rudy: 4 complete configurations, instances.csv with the expected row; a second
    run: every configuration "skip"; after truncating the last row of a results file and removing
@@ -155,12 +154,16 @@ def main() -> int:
     # 2. Validation: exit status 2, no file written.
     base_instance = instance_text("fx", root / "tests/data/torus_4x6_pm1.rudy")
     sa = '[[method]]\nid = "sa"\nvariant = "c2"\na = [1.0]\nb = [2.0]\nsteps = { fx = [10] }\n'
+    dsb = '[[method]]\nid = "dsb"\nvariant = "g2"\nf = [1.0]\nc0 = ["sigma"]\n'
     cases = {
         "unknown key": (base_instance, sa, "", "x = 1"),
         "missing key": (base_instance, sa, "", "DROP seed"),
         "wrong type": (base_instance, sa.replace("a = [1.0]", 'a = ["1"]'), "", ""),
         "a <= 0": (base_instance, sa.replace("a = [1.0]", "a = [0.0]"), "", ""),
         "empty steps": (base_instance, sa.replace("fx = [10]", "fx = []"), "", ""),
+        "empty steps table": (base_instance, dsb + "steps = {}\n", "", ""),
+        "invalid dSB variant": (base_instance, dsb.replace('"g2"', '"c3"')
+                                + "steps = { fx = [10] }\n", "", ""),
         "repeated configuration id": (base_instance, sa.replace("a = [1.0]", "a = [1.0, 1.0]"),
                                       "", ""),
         "unknown method": (base_instance, sa.replace('id = "sa"', 'id = "bsb"'), "", ""),
@@ -185,6 +188,8 @@ def main() -> int:
         first = stderr_of(result).strip().splitlines()[0:1]
         ok = (result.returncode == 2 and bool(first) and first[0].startswith("sbmc_campaign: ")
               and str(path) in first[0] and not output.exists() and result.stdout == "")
+        if name == "invalid dSB variant":
+            ok = ok and "allowed: c1, g1, g2" in first[0]
         report.check(f"validation, {name}: exit 2, no file", ok,
                      f"exit {result.returncode}: {first}")
 
@@ -231,6 +236,31 @@ def main() -> int:
                  result.returncode == 0 and len(lines) == 16 and not wrong
                  and "--beta0 1.0 " in lines[4] and not output.exists(),
                  f"exit {result.returncode}, {len(lines)} lines; " + "; ".join(wrong[:3]))
+
+    toml = work / "gpu_grid.toml"
+    instance_file = root / "tests/data/torus_4x6_pm1.rudy"
+    toml.write_text(campaign_text(
+        "gpu_grid", work / "gpu_out", tools,
+        base_instance + instance_text("middle", instance_file)
+        + instance_text("last", instance_file),
+        sa.replace("fx = [10]", "last = [20], fx = [10]")
+        + dsb + "steps = { last = [30], middle = [20], fx = [10] }\n"),
+        encoding="utf-8")
+    result = run("run", str(toml), "--notes", "gpu grid", "--dry-run")
+    order = []
+    for line in result.stdout.splitlines():
+        if line.startswith("run: "):
+            words = shlex.split(line.removeprefix("run: "))
+            order.append(tuple(words[words.index(key) + 1]
+                               for key in ("--name", "--algo", "--variant", "--tag")))
+    report.check("G2 dry run and omitted SA instance in section 5.2 order",
+                 result.returncode == 0 and order == [
+                     ("fx", "sa", "c2", "sa_a1.0_b2.0_S10"),
+                     ("fx", "dsb", "g2", "dsb_f1.0_csigma_M10"),
+                     ("middle", "dsb", "g2", "dsb_f1.0_csigma_M20"),
+                     ("last", "sa", "c2", "sa_a1.0_b2.0_S20"),
+                     ("last", "dsb", "g2", "dsb_f1.0_csigma_M30"),
+                 ], f"exit {result.returncode}, {order}")
 
     # 4. Real runs on sparse_24_unit.rudy.
     output = work / "real_out"

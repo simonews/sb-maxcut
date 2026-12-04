@@ -7,7 +7,7 @@ Checks:
   file f37f6fdd...; the 13 files of data/gset/ match their lines;
 - P0 (sbmc_ref.read_rudy) on the 13 files: n, m and W as in T6 (W from the edge list: the dense
   coupling matrix of G81 alone would take 3.2 GB);
-- data/best_known.csv read with the csv module: the header and the 14 rows of F04-C2, section 5.2;
+- data/best_known.csv read with the csv module: the header and 18 rows (F04-C2 and F11-C3);
   for each instance of data/gset/, best_known <= the sum of the positive weights.
 Nothing is written.
 
@@ -55,6 +55,7 @@ HEADER = ["instance", "n", "m", "best_known", "status", "source_1", "source_2", 
 MA = "F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5"
 SHEN = "Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1"
 DATE = "2026-11-16"
+DATE_F11 = "2026-12-04"
 ROWS = [
     ["G1", "800", "19176", "11624", "best_known", MA, SHEN, DATE, ""],
     ["G2", "800", "19176", "11620", "best_known", MA, SHEN, DATE, ""],
@@ -63,11 +64,17 @@ ROWS = [
     ["G14", "800", "4694", "3064", "best_known", MA, SHEN, DATE, ""],
     ["G15", "800", "4661", "3050", "best_known", MA, SHEN, DATE, ""],
     ["G22", "2000", "19990", "13359", "best_known", MA, SHEN, DATE, ""],
+    ["G23", "2000", "19990", "13344", "best_known", MA, SHEN, DATE_F11, ""],
     ["G43", "1000", "9990", "6660", "best_known", MA, SHEN, DATE, ""],
     ["G48", "3000", "6000", "6000", "optimal", MA, SHEN, DATE,
      "equals the number of edges, all of weight +1: every edge is cut"],
     ["G55", "5000", "12498", "10299", "best_known", MA, "", DATE,
      "single source found; U. Benlic, J.-K. Hao 2013 (BLS) reported 10294"],
+    ["G58", "5000", "29570", "19294", "best_known", "arXiv:2606.25203, Table I", "", DATE_F11,
+     "single source found; F. Ma, J.-K. Hao 2017 (arXiv:1510.09156) gave 19293"],
+    ["G60", "7000", "17148", "14190", "best_known",
+     "F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5 (MOH)", "arXiv:2605.30355 (Cosm), section 4",
+     DATE_F11, ""],
     ["G63", "7000", "41459", "27052", "best_known",
      "R. Ota et al. 2026, doi:10.5281/zenodo.19189885", "", DATE,
      "public certificate not yet checked here; previous best 27047 "
@@ -76,6 +83,9 @@ ROWS = [
      "K. M. Zick 2023, arXiv:2311.09275, Table II", "", DATE,
      "attributed by Zick to Chen et al. 2023 (arXiv:2307.00783) and reached by Cosm; "
      "F. Ma, J.-K. Hao 2017 gave 9591"],
+    ["G77", "14000", "28000", "9940", "reported_optimal",
+     "K. M. Zick 2025, arXiv:2505.18508, Appendix D", "arXiv:2606.28478, Table 1", DATE_F11,
+     "the upper bound in arXiv:2606.28478 equals the cut"],
     ["G81", "20000", "40000", "14060", "reported_optimal", "K. M. Zick 2025, arXiv:2505.18508",
      "arXiv:2606.25313, Table S2", DATE,
      "reported as proven optimal with an exact solver in arXiv:2606.25313"],
