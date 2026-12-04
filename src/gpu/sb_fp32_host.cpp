@@ -15,11 +15,10 @@
 // y into the trace; then the final evaluation of s(M), cur = M mod 2: product on s[cur], the
 // step kernel without update (energy of s(M) and, where flag, the copy of s(M - 1) =
 // s[1 - cur]), the balance with m = M (also final_e), the copy of s(M) where flag; then
-// cudaStreamSynchronize. Check [t2, t3): the copies of best_e, best_step, final_e, the best signs
-// and, with keep_final_state, final_x and final_y (cudaMemcpy2DAsync from the column-major
-// matrices to replica-major vectors, then cudaStreamSynchronize); the cuts; the direct cut of every
-// replica in a parallel region with num_threads(min(T_req, R)), schedule(static). A mismatch is
-// thrown after t3 for the smallest replica.
+// cudaStreamSynchronize. Check [t2, t3): in device mode, load best signs into the unused buffer,
+// recompute the field and reduce energies. Copy results (including those energies in device mode)
+// and synchronize; check direct cuts of up to three selected replicas, or all in host mode.
+// A mismatch is thrown after t3, with device energy mismatches taking precedence.
 #include <cublas_v2.h>
 #include <cuda_runtime_api.h>
 #include <omp.h>
@@ -326,12 +325,12 @@ struct CheckStatus {
   std::int64_t cut = 0;
 };
 
-// The direct cut of every replica against best_cut, in a parallel region of min(T_req, R)
-// threads; returns the size of the team.
+// Direct cuts of selected replicas (empty selection means all), in a parallel region.
+// Returns the size of the team.
 template <class DirectCut>
 int check_cuts(const SbResult& result, int threads_requested, const DirectCut& direct_cut,
-               std::vector<CheckStatus>& status) {
-  const int replicas = result.replicas;
+               std::vector<CheckStatus>& status, std::span<const int> selected) {
+  const int replicas = selected.empty() ? result.replicas : static_cast<int>(selected.size());
   const auto n = static_cast<std::size_t>(result.n);
   const int team_request = std::min(threads_requested, replicas);
   int team = 0;
@@ -340,8 +339,8 @@ int check_cuts(const SbResult& result, int threads_requested, const DirectCut& d
 #pragma omp single
     team = omp_get_num_threads();
 #pragma omp for schedule(static)
-    for (int r = 0; r < replicas; ++r) {
-      const auto ur = static_cast<std::size_t>(r);
+    for (int k = 0; k < replicas; ++k) {
+      const auto ur = static_cast<std::size_t>(selected.empty() ? k : selected[k]);
       const std::int64_t cut =
           direct_cut(std::span<const Spin>(result.best_spins.data() + ur * n, n));
       if (cut != result.per_replica[ur].best_cut) {
@@ -364,6 +363,35 @@ void copy_columns(std::vector<T>& host, const T* device, std::int64_t n, std::in
 }
 
 }  // namespace
+
+namespace detail {
+
+std::int64_t first_energy_mismatch(std::span<const long long> best_energy,
+                                   std::span<const long long> check_energy) {
+  if (best_energy.size() != check_energy.size()) {
+    throw InvalidArgument("first_energy_mismatch: different sizes");
+  }
+  for (std::size_t r = 0; r < best_energy.size(); ++r) {
+    if (best_energy[r] != check_energy[r]) {
+      return static_cast<std::int64_t>(r);
+    }
+  }
+  return -1;
+}
+
+std::vector<int> host_check_replicas(std::span<const std::int64_t> best_cut) {
+  if (best_cut.empty()) {
+    throw InvalidArgument("host_check_replicas: no replicas");
+  }
+  const auto best = std::max_element(best_cut.begin(), best_cut.end());
+  std::vector<int> selected{0, static_cast<int>(best - best_cut.begin()),
+                            static_cast<int>(best_cut.size() - 1)};
+  std::sort(selected.begin(), selected.end());
+  selected.erase(std::unique(selected.begin(), selected.end()), selected.end());
+  return selected;
+}
+
+}  // namespace detail
 
 // --- Public parts of sb_fp32.hpp ---------------------------------------------------------------
 
@@ -760,7 +788,17 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
   const Clock::time_point t2 = Clock::now();
 
-  // Check: the copies, the cuts, the direct cut of every replica.
+  // Check: recompute every best energy on the device, then independently check selected cuts.
+  const bool device_check = options.check == SbGpuCheck::device;
+  std::vector<long long> host_check_e;
+  if (device_check) {
+    const int k = 1 - last;
+    host_check_e.resize(ur);
+    detail::launch_sb_fp32_check_load(d, k, stream.get());
+    product.run(j.data(), detail::sb_fp32_signs(d, k), d.f);
+    detail::launch_sb_fp32_check_energy(d, k, stream.get());
+    copy_to_host_async(std::span<long long>(host_check_e), e_acc, stream);
+  }
   copy_to_host_async(std::span<long long>(host_best_e), best_e, stream);
   copy_to_host_async(std::span<int>(host_best_step), best_step, stream);
   copy_to_host_async(std::span<long long>(host_final_e), final_e, stream);
@@ -777,21 +815,41 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     out.best_step = host_best_step[r];
     out.final_cut = (total - host_final_e[r]) / 2;
   }
-  if (dense != nullptr) {
+  std::int64_t energy_mismatch = -1;
+  std::vector<int> selected;
+  if (device_check) {
+    for (auto& energy : host_check_e) {
+      energy = -energy / 2;
+    }
+    energy_mismatch = detail::first_energy_mismatch(host_best_e, host_check_e);
+    std::vector<std::int64_t> cuts(ur);
+    for (std::size_t r = 0; r < ur; ++r) {
+      cuts[r] = result.per_replica[r].best_cut;
+    }
+    selected = detail::host_check_replicas(cuts);
+  }
+  if (energy_mismatch < 0 && dense != nullptr) {
     const std::span<const std::int8_t> rows(dense_rows);
     result.threads = check_cuts(
         result, threads_requested,
         [&](std::span<const Spin> s) {
           return sbmc::detail::cut_dense_rows_unchecked(rows, n, n_pad, s);
         },
-        status);
-  } else {
+        status, selected);
+  } else if (energy_mismatch < 0) {
     const Graph& g = std::get<Graph>(inst);
     result.threads = check_cuts(
         result, threads_requested,
-        [&](std::span<const Spin> s) { return sbmc::detail::cut_edges_unchecked(g, s); }, status);
+        [&](std::span<const Spin> s) { return sbmc::detail::cut_edges_unchecked(g, s); },
+        status, selected);
   }
   const Clock::time_point t3 = Clock::now();
+  if (energy_mismatch >= 0) {
+    const auto r = static_cast<std::size_t>(energy_mismatch);
+    throw Error(std::string(kRun) + ": internal error: replica " + std::to_string(r) +
+                ": the device check gives energy " + std::to_string(host_check_e[r]) +
+                ", best_energy is " + std::to_string(host_best_e[r]));
+  }
   for (std::size_t r = 0; r < ur; ++r) {
     if (status[r].mismatch) {
       throw Error(std::string(kRun) + ": internal error: replica " + std::to_string(r) +

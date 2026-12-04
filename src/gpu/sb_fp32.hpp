@@ -17,6 +17,7 @@
 #include <climits>
 #include <cstdint>
 #include <span>
+#include <vector>
 
 #include <sbmc/initial_state.hpp>
 #include <sbmc/instance.hpp>
@@ -234,6 +235,40 @@ SBMC_HD inline void sb_fp32_copy_thread(const SbDevice<S, F>& d, std::int64_t r,
     d.best[column + i] = static_cast<std::int8_t>(s[column + i]);
   }
 }
+
+// Check the best signs using the unused sign buffer; never touch padding or the final state.
+template <class S, class F>
+SBMC_HD inline void sb_fp32_check_load_thread(const SbDevice<S, F>& d, std::int64_t r,
+                                             std::int64_t first, int thread, int k) {
+  const std::int64_t last = first + kSbFp32RowsPerBlock < d.n ? first + kSbFp32RowsPerBlock : d.n;
+  S* const s = sb_fp32_signs(d, k);
+  const std::int64_t column = r * d.n_pad;
+  for (std::int64_t i = first + thread; i < last; i += kSbFp32Threads) {
+    s[column + i] = static_cast<S>(d.best[column + i]);
+  }
+}
+
+template <class S, class F>
+SBMC_HD inline long long sb_fp32_check_thread(const SbDevice<S, F>& d, std::int64_t r,
+                                             std::int64_t first, int thread, int k) {
+  const std::int64_t last = first + kSbFp32RowsPerBlock < d.n ? first + kSbFp32RowsPerBlock : d.n;
+  const S* const s = sb_fp32_signs(d, k);
+  const std::int64_t column = r * d.n_pad;
+  long long sum = 0;
+  for (std::int64_t i = first + thread; i < last; i += kSbFp32Threads) {
+    sum += static_cast<long long>(s[column + i]) * static_cast<long long>(d.f[column + i]);
+  }
+  return sum;
+}
+
+std::int64_t first_energy_mismatch(std::span<const long long> best_energy,
+                                   std::span<const long long> check_energy);
+std::vector<int> host_check_replicas(std::span<const std::int64_t> best_cut);
+
+template <class S, class F>
+void launch_sb_fp32_check_load(const SbDevice<S, F>& d, int k, cudaStream_t stream);
+template <class S, class F>
+void launch_sb_fp32_check_energy(const SbDevice<S, F>& d, int k, cudaStream_t stream);
 
 // The kernels of the engine (sb_fp32.cu), launched on `stream` and checked with
 // SBMC_CUDA_CHECK_LAUNCH; no synchronization with the host.

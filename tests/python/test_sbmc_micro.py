@@ -52,6 +52,14 @@ class Report:
             self.failures += 1
 
 
+def stderr_of(process):
+    """Ignore only the two known Kaggle sitecustomize diagnostic lines."""
+    ignored = {"Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+               "ModuleNotFoundError: No module named 'wrapt'"}
+    return "".join(line for line in process.stderr.splitlines(keepends=True)
+                   if line.strip() not in ignored)
+
+
 def close(text: str, value: float) -> bool:
     try:
         return abs(float(text) - value) <= TOLERANCE * max(1.0, abs(value))
@@ -239,7 +247,7 @@ def main() -> int:
         return lines[0] if len(lines) == 1 else f"{len(lines)} verdict lines"
 
     def outcome(result: subprocess.CompletedProcess) -> str:
-        return f"exit {result.returncode}: {result.stderr.strip()[:300]}"
+        return f"exit {result.returncode}: {stderr_of(result).strip()[:300]}"
 
     # 1. col faster everywhere.
     def slower(point):
@@ -362,37 +370,37 @@ def main() -> int:
     rows = layout_rows(slower)
     rows[7]["check"] = "FAIL"
     result = analyze("fail", rows)
-    report.check("a FAIL row: exit 1", result.returncode == 1 and "FAIL row" in result.stderr
-                 and result.stderr.startswith("sbmc_micro: "), outcome(result))
+    report.check("a FAIL row: exit 1", result.returncode == 1 and "FAIL row" in stderr_of(result)
+                 and stderr_of(result).startswith("sbmc_micro: "), outcome(result))
     rows = [r for r in layout_rows(slower)
             if not (r["round"] == "2" and r["kernel"] == "update_i32" and r["layout"] == "row"
                     and r["replicas"] == "4" and r["n_pad"] == "1056")]
     result = analyze("missing_round", rows)
     report.check("a point missing in one round: exit 1",
-                 result.returncode == 1 and "missing point in round(s) 2" in result.stderr,
+                 result.returncode == 1 and "missing point in round(s) 2" in stderr_of(result),
                  outcome(result))
     rows = [r for r in layout_rows(slower)
             if not (r["kernel"] == "spmm_int8" and r["algorithm"] == "ALG2"
                     and r["layout"] == "row" and r["replicas"] == "33")]
     result = analyze("missing_point", rows)
     report.check("a product missing in every round: exit 1",
-                 result.returncode == 1 and "missing point: product" in result.stderr,
+                 result.returncode == 1 and "missing point: product" in stderr_of(result),
                  outcome(result))
     result = analyze("header", None, layout=micro)
     report.check("the header of micro schema 1 as the layout CSV: exit 1",
-                 result.returncode == 1 and "layout schema 1" in result.stderr, outcome(result))
+                 result.returncode == 1 and "layout schema 1" in stderr_of(result), outcome(result))
     partial = work / "partial_layout.csv"
     write(partial, sm.LAYOUT_COLUMNS, layout_rows(slower))
     partial.write_text(partial.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
     result = analyze("partial", None, layout=partial)
     report.check("a partial last line: exit 1",
-                 result.returncode == 1 and "partial" in result.stderr, outcome(result))
+                 result.returncode == 1 and "partial" in stderr_of(result), outcome(result))
     usage = subprocess.run([sys.executable, "-I", "-B", str(pyroot / "sbmc_micro.py"), "analyze",
                             "--micro", str(micro)], capture_output=True, text=True, check=False,
                            timeout=600)
     report.check("command line without --layout and --out: exit 2",
-                 usage.returncode == 2 and usage.stderr.startswith("sbmc_micro: "),
-                 f"exit {usage.returncode}: {usage.stderr.strip()[:200]}")
+                 usage.returncode == 2 and stderr_of(usage).startswith("sbmc_micro: "),
+                 f"exit {usage.returncode}: {stderr_of(usage).strip()[:200]}")
 
     verdict = "PASS" if report.failures == 0 else "FAIL"
     print(f"MICRO_VERDICT: {verdict}")

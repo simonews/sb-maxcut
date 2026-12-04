@@ -3,6 +3,25 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F11-R1] - 2026-12-02
+
+Phase 11, part 1: reduce the final check cost for G1 and G2 and prepare GPU tuning pilots.
+
+### Added
+
+- GPU energy verification for every replica and independent host checks for up to three cuts.
+- `--gpu-check device|host` and `scripts/laptop/f11r1.sh` for validation and pilot measurements.
+
+### Changed
+
+- Device verification is the default; host mode preserves the previous direct-cut check.
+- Kaggle scripts unset MPLBACKEND; affected Python tests filter two exact sitecustomize lines.
+
+### Notes
+
+- No change to the integration steps, device buffer sizes or CSV schemas.
+- Test counts remain 36 CPU, 49 CUDA and 46 T4.
+
 ## [F10-R3] - 2026-11-30
 
 Phase 10, part 3 of 3: a single Kaggle session on the two T4s, with builds and tests for sm_75,

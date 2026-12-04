@@ -67,6 +67,14 @@ class Report:
             self.failures += 1
 
 
+def stderr_of(process):
+    """Ignore only the two known Kaggle sitecustomize diagnostic lines."""
+    ignored = {"Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+               "ModuleNotFoundError: No module named 'wrapt'"}
+    return "".join(line for line in process.stderr.splitlines(keepends=True)
+                   if line.strip() not in ignored)
+
+
 def close(a: float, b: float) -> bool:
     return abs(a - b) <= TOLERANCE * max(abs(a), abs(b))
 
@@ -174,7 +182,7 @@ def main() -> int:
         path = work / f"bad_{k}.toml"
         path.write_text(text, encoding="utf-8")
         result = run("run", str(path), "--notes", "bad")
-        first = result.stderr.strip().splitlines()[0:1]
+        first = stderr_of(result).strip().splitlines()[0:1]
         ok = (result.returncode == 2 and bool(first) and first[0].startswith("sbmc_campaign: ")
               and str(path) in first[0] and not output.exists() and result.stdout == "")
         report.check(f"validation, {name}: exit 2, no file", ok,
@@ -243,7 +251,7 @@ def main() -> int:
     done = events(result.stdout, "done")
     report.check("first run: exit 0, 4 configurations done", result.returncode == 0
                  and len(done) == 4 and not events(result.stdout, "fail"),
-                 f"exit {result.returncode}, {len(done)} done; {result.stderr.strip()[:200]}")
+                 f"exit {result.returncode}, {len(done)} done; {stderr_of(result).strip()[:200]}")
     spectrum = subprocess.run([tools["spectrum"], "--instance", str(sparse)], capture_output=True,
                               text=True, check=False).stdout.split()
     fields = dict(w.split("=", 1) for w in spectrum[1:])
@@ -307,9 +315,9 @@ def main() -> int:
           and len(events(log_text, "run")) == 1
           and "config=sa_a1.0_b2.0_S10" in events(log_text, "fail")[0]
           and not (output / "not_in_table/sa/sa_a1.0_b2.0_S20.csv").exists()
-          and "best_known" in result.stderr)
+          and "best_known" in stderr_of(result))
     report.check("failure: exit 1, the next configuration not started, one fail line", ok,
-                 f"exit {result.returncode}, {result.stderr.strip()[:200]}")
+                 f"exit {result.returncode}, {stderr_of(result).strip()[:200]}")
 
     verdict = "PASS" if report.failures == 0 else "FAIL"
     print(f"CAMPAIGN_VERDICT: {verdict}")

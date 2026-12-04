@@ -13,6 +13,8 @@
 # Exit 0: PASS; 1: FAIL, STOP or PARTIAL (not all steps passed); 2: usage; 130: interrupted.
 # Budget is checked at the boundaries of steps 5, 6 and 7, not a hard timeout.
 # Raw command output goes to live logs, not the terminal, until the final secret scan.
+# Kaggle exports a notebook-only backend unavailable in the project venv.
+unset MPLBACKEND
 set -uo pipefail
 
 usage() {

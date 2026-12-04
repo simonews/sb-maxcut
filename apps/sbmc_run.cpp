@@ -11,6 +11,7 @@
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
 //            [--name NAME] [--variant c0|c1|c2|g1|g2] [--threads T] [--a0 X] [--c0 auto|lambda|X]
 //            [--eval-every K] [--device D] [--no-telemetry] [--lt-candidates K]
+//            [--gpu-check device|host]
 //            [--seed S] [--reps K] [--warmup K] [--target best-known|none|INTEGER]
 //            [--best-known FILE] [--out FILE] [--replica-out FILE] [--notes TEXT] [--tag TEXT]
 //            [--affinity p1|p|e|all]
@@ -23,8 +24,8 @@
 // --out and another file (compared with std::filesystem::weakly_canonical). For SB, --dt auto
 // sets dt = F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)), with F = --dt-factor (default 1,
 // allowed only with --dt auto); otherwise dt is a finite number > 0. For SB, --c0 auto sets
-// c0 = 1 / (2 sigma sqrt(n)) (auto_c0);
-// --c0 lambda, 1 / lambda_max; or a finite number > 0. lambda_min and lambda_max come from
+// c0 = 1 / (2 sigma sqrt(n)) (auto_c0); --c0 lambda, 1 / lambda_max; or a finite number > 0.
+// lambda_min and lambda_max come from
 // estimate_spectrum with kSpectrumIterations steps, run once per invocation and only for --dt auto
 // or --c0 lambda.
 //
@@ -54,7 +55,9 @@
 // run_sb_openmp with T threads (dsb or bsb, c1; T = 0, the default, is the default number of
 // OpenMP threads), run_sa_sequential (sa, c0) or run_sa_openmp with T threads (sa, c2).
 // G1 (dSB only, CUDA build) uses cuBLAS FP32; G2 uses cuBLASLt INT8. --threads is the host
-// check team. --device and --no-telemetry are for G1 and G2; --lt-candidates is G2 only.
+// check team. --gpu-check device (default) checks all energies on the GPU and up to three cuts
+// on the host; host checks all cuts on the host. --device and --no-telemetry are for G1 and G2;
+// --lt-candidates is G2 only.
 // GPU columns are only for G1 and G2. G2 reports the selected algorithm on stderr after every
 // call, including warm-ups. GPU telemetry covers the solver run phase, with the sampler tail
 // outside measured times.
@@ -150,6 +153,7 @@ struct Options {
   int threads = 0;  // c1, c2, g1 and g2
   int device = 0;
   int lt_candidates = 8;
+  std::string gpu_check = "device";
   bool no_telemetry = false;
   std::string a0 = "1";
   std::string c0 = "auto";
@@ -629,6 +633,8 @@ int run(const Options& options, bool dense) {
       sb_params.first_replica = first_replica;
 #if SBMC_WITH_GPU
       sbmc::gpu::SbGpuReport report;
+      const auto check = options.gpu_check == "host" ? sbmc::gpu::SbGpuCheck::host
+                                                     : sbmc::gpu::SbGpuCheck::device;
 #endif
       const auto start = std::chrono::steady_clock::now();
 #if SBMC_WITH_GPU
@@ -640,11 +646,12 @@ int run(const Options& options, bool dense) {
           return sbmc::gpu::run_sb_gpu_int8(
               instance, sb_params,
               sbmc::gpu::SbGpuOptions{options.device, options.threads, false, options.lt_candidates,
-                                      &report});
+                                      &report, check});
         }
         if (options.variant == "g1") {
           return sbmc::gpu::run_sb_gpu_fp32(
-              instance, sb_params, sbmc::gpu::SbGpuOptions{options.device, options.threads, false});
+              instance, sb_params,
+              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, 8, nullptr, check});
         }
 #endif
         return options.variant == "c1" ? sbmc::run_sb_openmp(instance, sb_params, options.threads)
@@ -951,7 +958,9 @@ int main(int argc, char** argv) {
       "--seed: different global replicas, hence different initial conditions. --threads only with "
       "--variant c1, c2, g1 or g2; the column threads is the solver team (host check for g1/g2, "
       "1 for c0). "
-      "--device and --no-telemetry are for g1/g2; --lt-candidates is g2 only. GPU columns are for "
+      "--device and --no-telemetry are for g1/g2; --lt-candidates is g2 only. "
+      "--gpu-check device (default) checks all energies on GPU and up to three cuts on host; "
+      "host checks all cuts on host. GPU columns are for "
       "g1/g2; g2 reports its algorithm on stderr after each call. Telemetry covers "
       "t_run_ms with its sampling tail outside measured times. --replica-out "
       "(with --out, on another file) appends one row per replica of every repetition. --target "
@@ -1074,6 +1083,10 @@ int main(int argc, char** argv) {
           ->capture_default_str()
           ->type_name("K")
           ->transform(decimal);
+  CLI::Option* gpu_check =
+      app.add_option("--gpu-check", options.gpu_check, "Final check mode (g1/g2 only)")
+          ->capture_default_str()
+          ->check(CLI::IsMember({"device", "host"}));
   CLI::Option* a0 = app.add_option("--a0", options.a0, "dsb and bsb: a0")
                         ->capture_default_str()
                         ->type_name("X")
@@ -1248,6 +1261,9 @@ int main(int argc, char** argv) {
   }
   if (options.lt_candidates < 1 || options.lt_candidates > 8) {
     return usage_error("--lt-candidates must be in [1, 8]");
+  }
+  if (gpu_check->count() > 0 && options.variant != "g1" && options.variant != "g2") {
+    return usage_error("--gpu-check requires --variant g1 or g2");
   }
   const bool use_dense = dense->count() > 0;
   if (instance->count() == 0 && !use_dense) {

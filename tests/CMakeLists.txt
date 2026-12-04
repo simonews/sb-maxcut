@@ -1,30 +1,26 @@
-# Tests: doctest unit tests (cpu), Python tests (python), tests of the applications (apps), tool
-# tests (tools), CUDA tests and smoke tests (gpu, tile, probe). Folders: core/ (unit tests of
+# Tests: doctest unit tests (cpu), Python tests (python), tests of applications (apps), tool tests
+# (tools), CUDA tests and smoke tests (gpu, tile, probe). Folders: core/ (unit tests of
 # sbmc::core, executables in <build>/tests/core/, among them T6 on data/gset/, K2000 on
-# data/raw/k2000/ and the estimate of the spectrum of J), cpu/ (unit tests of sbmc::cpu, executables
+# data/raw/k2000/ and the estimate of the spectrum of J); cpu/ (unit tests of sbmc::cpu, executables
 # in <build>/tests/cpu/: C0, C1 with T7, the reference of simulated annealing, C2, the exact
-# enumeration C3, T2, the times of the solvers and the masks of sbmc_run --affinity), data/ (input
-# files of the tests), python/
-# (Python tests, run with the interpreter chosen by the root CMakeLists.txt: the reference P0, T8
-# with traces in <build>/tests/python/, the data of data/, the tool of the time to solution with its
-# files in <build>/tests/tts/, the analysis tools of the campaigns of phase 07 (E2, E3, the external
-# check with dwave-samplers, E9) with their files in <build>/tests/e2/, e3/, dwave/ and e9/, and
-# the analysis of the microbenchmarks of phase 08 with its files in <build>/tests/micro/,
-# and python/sbmc_g1.py and python/sbmc_g2.py with files in <build>/tests/g1/ and g2/; and,
-# label apps, sbmc_run with its files in <build>/tests/apps/, sbmc_bruteforce with its files in
-# <build>/tests/bruteforce/, sbmc_spectrum with its files in <build>/tests/spectrum/ and the runner
-# of the campaigns with its files in <build>/tests/campaign/ and, with series, <build>/tests/
-# series/), tools/ (test tools, executables in <build>/tests/tools/: sbmc_trace and
-# sbmc_sa_thresholds), gpu/ (CUDA tests, executables in <build>/tests/gpu/; from phase 08 the
-# base of the GPU code and the telemetry, with fake nvidia-smi scripts in <build>/tests/telemetry/,
-# and the layout benchmark; from phase 09 G1, dSB on the GPU in FP32, and phase 10 G2 in INT8;
-# sbmc_bench is tested from
-# python/, with its files in <build>/tests/bench/), smoke/
-# (CUDA smoke tests, executables in <build>/tests/smoke/), scripts/ (tool tests and checks:
-# sync_from_zip.sh, the build information, RPATH, the SASS of sbmc_bench). Tests that cannot run
-# on the current machine exit with 77, registered as SKIP_RETURN_CODE. On Windows (presets
-# win-cpu and win-cpu-strict, phase 07,
-# part 4) only the C++ tests of label cpu are registered, and the tool sbmc_sa_thresholds is built.
+# enumeration C3, T2, solver times and sbmc_run --affinity masks); data/ (input files of tests).
+# python/ contains tests run with the interpreter chosen by the root CMakeLists.txt: the reference
+# P0, T8 with traces in <build>/tests/python/, the data of data/, the time-to-solution tool with
+# files in <build>/tests/tts/, the campaign analyses of phase 07 (E2, E3, the external check with
+# dwave-samplers, E9) with files in <build>/tests/e2/, e3/, dwave/ and e9/, microbenchmark analysis
+# of phase 08 with files in <build>/tests/micro/, and python/sbmc_g1.py and python/sbmc_g2.py with
+# files in <build>/tests/g1/ and g2/. Label apps: sbmc_run with files in <build>/tests/apps/,
+# sbmc_bruteforce in <build>/tests/bruteforce/, sbmc_spectrum in <build>/tests/spectrum/ and the
+# campaign runner in <build>/tests/campaign/ and, with series, <build>/tests/series/. Folder tools/
+# contains tests of sbmc_trace and sbmc_sa_thresholds (executables in <build>/tests/tools/).
+# Folder gpu/ contains CUDA tests (executables in <build>/tests/gpu/): from phase 08 the GPU base,
+# telemetry (fake nvidia-smi scripts in <build>/tests/telemetry/) and layout benchmark; from phase
+# 09 G1 (dSB FP32), phase 10 G2 (INT8) and phase 11 the device and host final checks. sbmc_bench is
+# tested from python/ with files in <build>/tests/bench/. Folder smoke/ contains CUDA smoke tests
+# (executables in <build>/tests/smoke/); scripts/ contains tool tests and checks (sync_from_zip.sh,
+# build information, RPATH and SASS of sbmc_bench). Tests unavailable on the current machine exit
+# with 77 (SKIP_RETURN_CODE). On Windows (win-cpu and win-cpu-strict, phase 07 part 4) only C++
+# tests of label cpu are registered, and the tool sbmc_sa_thresholds is built.
 
 add_library(doctest INTERFACE)
 target_include_directories(doctest SYSTEM INTERFACE "${PROJECT_SOURCE_DIR}/third_party")
@@ -405,7 +401,8 @@ if(SBMC_ENABLE_CUDA)
   # candidate against the exact field (including poisoned output and padding for G2).
   # T7 compares both variants with C0 and G1 with G2 in strict presets; production reports
   # INFO G1_G2_<case>. INV checks replica splitting, check threads, candidate tuning, reports
-  # and device restoration. INFO G2 reports candidates; SB_GPU_SUMMARY has per-variant counts.
+  # and device restoration. Phase 11: H emulates the check kernels and INV compares the two
+  # final check modes. INFO G2 reports candidates; SB_GPU_SUMMARY has per-variant counts.
   # Exit 77 without a CUDA device, after H.
   add_executable(test_sb_gpu gpu/test_sb_gpu.cu)
   set_target_properties(test_sb_gpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY

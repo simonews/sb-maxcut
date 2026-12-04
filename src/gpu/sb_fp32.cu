@@ -1,8 +1,9 @@
 // The shared kernels of G1 and G2 (src/gpu/sb_fp32.hpp, namespace detail): the initial state, the
 // step (energy term, copy of the best signs, update, new signs), the energy balance per replica and
-// the copy of the best signs. The work of one thread is in the SBMC_HD functions of sb_fp32.hpp,
-// shared with the host emulation that checks the engine without a GPU; here are the grids, the
-// block sum and the launches. The host side of the engine is in sb_fp32_host.cpp.
+// the copy of the best signs and the final check. The SBMC_HD functions of sb_fp32.hpp contain
+// the work of one thread, shared with the host emulation that checks the engine without a GPU.
+// This file contains the grids, the block sum and the launches; the host side of the engine is
+// in sb_fp32_host.cpp.
 //
 // Grids (sb_fp32_rows_grid, sb_fp32_init_blocks, sb_fp32_balance_blocks). Step and copy:
 // blockIdx.x is a chunk of 1024 rows (256 threads, 4 rows each), blockIdx.y a replica; with
@@ -102,6 +103,28 @@ __global__ void copy_best_kernel(SbDevice<S, F> d, int from) {
 }
 
 template <class S, class F>
+__global__ void check_load_kernel(SbDevice<S, F> d, int k) {
+  const std::int64_t first = static_cast<std::int64_t>(blockIdx.x) * kSbFp32RowsPerBlock;
+  for (std::int64_t r = blockIdx.y; r < d.replicas; r += gridDim.y) {
+    sb_fp32_check_load_thread(d, r, first, static_cast<int>(threadIdx.x), k);
+  }
+}
+
+template <class S, class F>
+__global__ void check_energy_kernel(SbDevice<S, F> d, int k) {
+  __shared__ long long partial[kSbFp32Threads / 32];
+  const std::int64_t first = static_cast<std::int64_t>(blockIdx.x) * kSbFp32RowsPerBlock;
+  for (std::int64_t r = blockIdx.y; r < d.replicas; r += gridDim.y) {
+    const long long sum = sb_fp32_check_thread(d, r, first, static_cast<int>(threadIdx.x), k);
+    const long long total = block_sum(sum, partial);
+    if (threadIdx.x == 0) {
+      atomicAdd(reinterpret_cast<unsigned long long*>(d.e_acc + r),
+                static_cast<unsigned long long>(total));
+    }
+  }
+}
+
+template <class S, class F>
 dim3 rows_grid(const SbDevice<S, F>& d) {
   const SbFp32Grid grid = sb_fp32_rows_grid(d.n, d.replicas);
   return dim3(grid.x, grid.y);
@@ -143,6 +166,22 @@ void launch_sb_fp32_copy_best(const SbDevice<S, F>& d, int from, cudaStream_t st
   SBMC_CUDA_CHECK_LAUNCH();
 }
 
+template <class S, class F>
+void launch_sb_fp32_check_load(const SbDevice<S, F>& d, int k, cudaStream_t stream) {
+  check_load_kernel<S, F><<<rows_grid(d), kSbFp32Threads, 0, stream>>>(d, k);
+  SBMC_CUDA_CHECK_LAUNCH();
+}
+
+template <class S, class F>
+void launch_sb_fp32_check_energy(const SbDevice<S, F>& d, int k, cudaStream_t stream) {
+  check_energy_kernel<S, F><<<rows_grid(d), kSbFp32Threads, 0, stream>>>(d, k);
+  SBMC_CUDA_CHECK_LAUNCH();
+}
+
+template void launch_sb_fp32_check_load(const SbFp32Device&, int, cudaStream_t);
+template void launch_sb_fp32_check_load(const SbInt8Device&, int, cudaStream_t);
+template void launch_sb_fp32_check_energy(const SbFp32Device&, int, cudaStream_t);
+template void launch_sb_fp32_check_energy(const SbInt8Device&, int, cudaStream_t);
 template void launch_sb_fp32_init(const SbFp32Device&, std::uint64_t, std::int64_t, int,
                                   cudaStream_t);
 template void launch_sb_fp32_step(const SbFp32Device&, int, int, float, float, float, bool,

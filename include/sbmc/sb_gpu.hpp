@@ -34,12 +34,15 @@ struct SbGpuReport {
   double tuning_ms = 0.0;
 };
 
+enum class SbGpuCheck { device, host };
+
 struct SbGpuOptions {
   int device = 0;                // CUDA device of the run, >= 0
   int check_threads = 0;         // OpenMP threads of the final check; 0: omp_get_max_threads()
   bool keep_final_state = true;  // false: final_x and final_y stay empty (no copy)
   int lt_candidates = 8;         // 1..8; ignored by G1 after validation
   SbGpuReport* report = nullptr;
+  SbGpuCheck check = SbGpuCheck::device;
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -49,8 +52,11 @@ struct SbGpuOptions {
 // run_sb_sequential(inst, params, trace_steps) (test T7). In every build the results of local
 // replica r depend only on the instance, on the parameters other than replicas and first_replica,
 // and on the global index first_replica + r. keep_final_state = false: final_x and final_y are
-// empty, the rest is unchanged. threads: the OpenMP team of the final check, min(T_req, R), with
-// T_req = check_threads when > 0, otherwise omp_get_max_threads() read at the entry.
+// empty, the rest is unchanged. Device check (default): recompute the energy of all best signs
+// on the GPU with the same product, then check direct cuts on the host for the best replica
+// (smallest index on ties), replica 0 and replica R - 1, without duplicates. Host check: direct
+// cuts for all replicas, as before. threads is the host check team, requested as the minimum
+// of the selected replica count and T_req (check_threads or omp_get_max_threads() at entry).
 //
 // Preconditions, checked in this order and before any large allocation on the host or on the GPU
 // (InvalidArgument, with a message that starts with "run_sb_gpu_fp32: "; the errors of the public
@@ -63,15 +69,16 @@ struct SbGpuOptions {
 //       one CUDA device ("no CUDA device") and device < their number; (i) the device bytes of the
 //       run (sb_fp32_device_bytes of src/gpu/sb_fp32.hpp) at most the free bytes of cudaMemGetInfo.
 // After the preconditions: GpuError for a failed call of CUDA or cuBLAS; sbmc::Error with
-// "internal" for the smallest replica whose direct cut differs from its best_cut, as in C0. The
-// current device of the calling thread is restored before the return, also with an exception.
+// "internal" for the smallest energy mismatch on the device, or then the smallest selected
+// replica whose direct cut differs from best_cut, as in C0. The current device of the calling
+// thread is restored before the return, also with an exception.
 //
 // Times (result.times, std::chrono::steady_clock): prep from the entry to the start of step 0 with
 // the device ready (preconditions, J, allocations, cuBLAS handle, x0, p); run, the steps and the
 // final evaluation up to the cudaStreamSynchronize that closes them (with trace_steps > 0 it
-// includes the copies of the trace); check, the copies of the results to the host and the final
-// check. Unlike the CPU solvers, the copies of the outputs are in check: T_batch includes only the
-// solution (reference document, section 8.5).
+// includes trace copies); check, the optional device energy recomputation, copies of results
+// to the host and the direct cut check. Unlike the CPU solvers, output copies are in check:
+// T_batch includes only the solution (reference document, section 8.5).
 SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
 
