@@ -840,8 +840,8 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     const Graph& g = std::get<Graph>(inst);
     result.threads = check_cuts(
         result, threads_requested,
-        [&](std::span<const Spin> s) { return sbmc::detail::cut_edges_unchecked(g, s); },
-        status, selected);
+        [&](std::span<const Spin> s) { return sbmc::detail::cut_edges_unchecked(g, s); }, status,
+        selected);
   }
   const Clock::time_point t3 = Clock::now();
   if (energy_mismatch >= 0) {

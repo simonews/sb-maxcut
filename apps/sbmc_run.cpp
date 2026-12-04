@@ -633,8 +633,8 @@ int run(const Options& options, bool dense) {
       sb_params.first_replica = first_replica;
 #if SBMC_WITH_GPU
       sbmc::gpu::SbGpuReport report;
-      const auto check = options.gpu_check == "host" ? sbmc::gpu::SbGpuCheck::host
-                                                     : sbmc::gpu::SbGpuCheck::device;
+      const auto check =
+          options.gpu_check == "host" ? sbmc::gpu::SbGpuCheck::host : sbmc::gpu::SbGpuCheck::device;
 #endif
       const auto start = std::chrono::steady_clock::now();
 #if SBMC_WITH_GPU

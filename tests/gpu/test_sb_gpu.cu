@@ -87,8 +87,8 @@ using sbmc::SbAlgorithm;
 using sbmc::SbParams;
 using sbmc::SbResult;
 using sbmc::gpu::DeviceBuffer;
-using sbmc::gpu::SbGpuOptions;
 using sbmc::gpu::SbGpuCheck;
+using sbmc::gpu::SbGpuOptions;
 
 constexpr bool kStrict = SBMC_STRICT_FP_BUILD != 0;
 constexpr std::uint64_t kGraphSeed = 9001;  // random graphs of T3 (couplings stream)
@@ -1337,14 +1337,13 @@ void check_helpers_host() {
   b[3] = 1;
   b[7] = 2;
   report(kH, "CHECK_ENERGY first", first_energy_mismatch(a, b) == 3);
-  report(kH, "CHECK_ENERGY R=1", first_energy_mismatch(std::span(a).first(1),
-                                                       std::span(b).first(1)) == -1);
+  report(kH, "CHECK_ENERGY R=1",
+         first_energy_mismatch(std::span(a).first(1), std::span(b).first(1)) == -1);
   b[0] = 4;
-  report(kH, "CHECK_ENERGY R=1 mismatch", first_energy_mismatch(std::span(a).first(1),
-                                                                std::span(b).first(1)) == 0);
-  report(kH, "CHECK_ENERGY sizes", !invalid_message([&] {
-    first_energy_mismatch(a, std::span(b).first(1));
-  }).empty());
+  report(kH, "CHECK_ENERGY R=1 mismatch",
+         first_energy_mismatch(std::span(a).first(1), std::span(b).first(1)) == 0);
+  report(kH, "CHECK_ENERGY sizes",
+         !invalid_message([&] { first_energy_mismatch(a, std::span(b).first(1)); }).empty());
   // Two coupled spins, four replicas. Flip one best sign in replica 2 and recompute J b.
   constexpr int pad = 32;
   std::vector<std::int8_t> best(pad * 4), signs(pad * 4);
@@ -1393,8 +1392,10 @@ void check_modes(bool int8) {
         }
         const auto selected = sbmc::gpu::detail::host_check_replicas(cuts);
         const auto diff = first_difference(a, b);
-        report(kInv, key, diff.empty() && a.threads == std::min(4, r) &&
-               b.threads == std::min(4, static_cast<int>(selected.size())), diff);
+        report(kInv, key,
+               diff.empty() && a.threads == std::min(4, r) &&
+                   b.threads == std::min(4, static_cast<int>(selected.size())),
+               diff);
       });
     }
   }

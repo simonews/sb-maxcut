@@ -239,7 +239,7 @@ SBMC_HD inline void sb_fp32_copy_thread(const SbDevice<S, F>& d, std::int64_t r,
 // Check the best signs using the unused sign buffer; never touch padding or the final state.
 template <class S, class F>
 SBMC_HD inline void sb_fp32_check_load_thread(const SbDevice<S, F>& d, std::int64_t r,
-                                             std::int64_t first, int thread, int k) {
+                                              std::int64_t first, int thread, int k) {
   const std::int64_t last = first + kSbFp32RowsPerBlock < d.n ? first + kSbFp32RowsPerBlock : d.n;
   S* const s = sb_fp32_signs(d, k);
   const std::int64_t column = r * d.n_pad;
@@ -250,7 +250,7 @@ SBMC_HD inline void sb_fp32_check_load_thread(const SbDevice<S, F>& d, std::int6
 
 template <class S, class F>
 SBMC_HD inline long long sb_fp32_check_thread(const SbDevice<S, F>& d, std::int64_t r,
-                                             std::int64_t first, int thread, int k) {
+                                              std::int64_t first, int thread, int k) {
   const std::int64_t last = first + kSbFp32RowsPerBlock < d.n ? first + kSbFp32RowsPerBlock : d.n;
   const S* const s = sb_fp32_signs(d, k);
   const std::int64_t column = r * d.n_pad;
