@@ -1,15 +1,18 @@
-// G1/G2 common host engine (sbmc/sb_gpu.hpp, src/gpu/sb_fp32.hpp): the preconditions, J built
-// in panels and uploaded, the field product (FP32 or INT8), the loop of the steps with the kernels
-// of sb_fp32.cu, the copies of the results and the final check with OpenMP (this file is compiled
-// as C++ with the OpenMP flags; the kernels are in sb_fp32.cu).
+// Common host engine of G1, G2 and G4 (sbmc/sb_gpu.hpp, src/gpu/sb_fp32.hpp): the
+// preconditions, the field product (FP32, INT8 or bits; the product owns J, built in panels and
+// uploaded), the loop of the steps with the kernels of sb_fp32.cu, the copies of the results and
+// the final check with OpenMP (this file is compiled as C++ with the OpenMP flags; the kernels are
+// in sb_fp32.cu). run_engine<Product> is generic in the product (phase 12, MD4): G1 and G2 are
+// defined here, G4 in sb_bits.hpp and sb_bits_host.cpp.
 //
-// Preparation [t0, t1): the preconditions (a)-(i) of sbmc/sb_gpu.hpp; for a
+// Preparation [t0, t1): the preconditions (a)-(i) of sbmc/sb_gpu.hpp, with (c) completed by
+// Product::check_options, (f) by Product::check_instance and (i) by Product::device_bytes; for a
 // DenseSpinGlass its INT8 rows n x N_pad on the host (dense_rows_int8 with ld N_pad), used for the
-// panels of J and for the final check; J uploaded in panels; stream (non-blocking), cuBLAS handle
-// (CUBLAS_DEFAULT_MATH, pointer mode host), the device buffers, p, the outputs on the host, the
-// init kernel, then cudaStreamSynchronize and G2 algorithm selection. The instance is checked
-// by total_weight (e) and, with automatic c0, by auto_c0 (g), as in C0. The FP32 panel fill
-// and the final check use unchecked code; INT8 graph panels use dense_rows_int8.
+// panels of J and for the final check; stream (non-blocking); the product (J uploaded, its
+// handles); the device buffers, p, the outputs on the host, the init kernel, then
+// cudaStreamSynchronize and Product::prepare (the algorithm or configuration chosen by G2 and G4).
+// The instance is checked by total_weight (e) and, with automatic c0, by auto_c0 (g), as in C0.
+// The panel fill and the final check use unchecked code; INT8 graph panels use dense_rows_int8.
 // Run [t1, t2): for m = 0, ..., M - 1 with cur = m mod 2, the field product
 // on s[cur], the step kernel and the balance kernel, and with m < trace_steps the copies of x and
 // y into the trace; then the final evaluation of s(M), cur = M mod 2: product on s[cur], the
@@ -44,6 +47,7 @@
 
 #include "gpu/check.hpp"
 #include "gpu/resources.hpp"
+#include "gpu/sb_bits.hpp"
 #include "gpu/sb_fp32.hpp"
 #include "gpu/sb_int8.hpp"
 
@@ -543,24 +547,49 @@ void field_fp32(cublasHandle_t handle, const float* j, const float* s, float* f,
                                 m, &beta, f, m));
 }
 
-// --- run_sb_gpu_fp32 ---------------------------------------------------------------------------
+// --- The products of the engine ----------------------------------------------------------------
+//
+// A product (MD4) gives the engine: S and F, the types of the signs and of the field; kRun, the
+// name of the solver in the messages; Plan, what (f) decides for the run (G4: the effective
+// encoding); check_options, the checks of (c) after those common to every product; check_instance,
+// the checks of (f); device_bytes, the bytes of (i). An object owns J (uploaded by its constructor,
+// in prep) and the state of the product; prepare(s, f) and run(s, f) are the only calls in the loop
+// and in the device check. G1 and G2 here; G4 in sb_bits.hpp.
 
 namespace {
 
 class Fp32Product {
  public:
-  Fp32Product(std::int64_t n, int r, int, cudaStream_t stream) : n_(n), r_(r) {
+  using S = float;
+  using F = float;
+  static constexpr const char* kRun = "run_sb_gpu_fp32";
+  struct Plan {};
+  static void check_options(const SbGpuOptions&, const SbParams&) {}
+  static Plan check_instance(const Instance& inst, const SbGpuOptions&) {
+    const std::int64_t norm = coupling_row_norm_max(inst);
+    if (norm > kMaxRowNorm) {
+      invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
+                            " exceeds 2^24: the FP32 product would not be exact");
+    }
+    return {};
+  }
+  static std::int64_t device_bytes(const Plan&, std::int64_t n_pad, int replicas, int steps) {
+    return sb_fp32_device_bytes(n_pad, replicas, steps);
+  }
+
+  Fp32Product(const Instance& inst, const Plan&, std::int64_t n_pad, int replicas,
+              const SbGpuOptions&, std::span<const std::int8_t> dense_rows, cudaStream_t stream)
+      : j_(upload_unchecked<float>(inst, n_pad, dense_rows)), n_(n_pad), r_(replicas) {
     SBMC_CUBLAS_CHECK(cublasSetStream(handle_.get(), stream));
     SBMC_CUBLAS_CHECK(cublasSetMathMode(handle_.get(), CUBLAS_DEFAULT_MATH));
     SBMC_CUBLAS_CHECK(cublasSetPointerMode(handle_.get(), CUBLAS_POINTER_MODE_HOST));
   }
-  void prepare(const float*, const float*, float*) const {}
-  void run(const float* j, const float* s, float* f) const {
-    field_fp32(handle_.get(), j, s, f, n_, r_);
-  }
+  void prepare(const float*, float*) const {}
+  void run(const float* s, float* f) const { field_fp32(handle_.get(), j_.data(), s, f, n_, r_); }
   SbGpuReport report() const { return {"sgemm_fp32", "NN", 1, 0, 0.0}; }
 
  private:
+  DeviceBuffer<float> j_;
   CublasHandle handle_;
   std::int64_t n_;
   int r_;
@@ -568,19 +597,41 @@ class Fp32Product {
 
 class Int8Product {
  public:
-  Int8Product(std::int64_t n, int r, int candidates, cudaStream_t stream)
-      : field_(handle_.get(), n, r, candidates), stream_(stream) {}
-  void prepare(const std::int8_t* j, const std::int8_t* s, std::int32_t* f) {
+  using S = std::int8_t;
+  using F = std::int32_t;
+  static constexpr const char* kRun = "run_sb_gpu_int8";
+  struct Plan {};
+  static void check_options(const SbGpuOptions&, const SbParams&) {}
+  static Plan check_instance(const Instance& inst, const SbGpuOptions&) {
+    check_int8_weights(inst, kRun);
+    const std::int64_t norm = coupling_row_norm_max(inst);
+    if (norm > std::numeric_limits<std::int32_t>::max()) {
+      invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
+                            " exceeds 2^31 - 1: the INT32 product would not be exact");
+    }
+    return {};
+  }
+  static std::int64_t device_bytes(const Plan&, std::int64_t n_pad, int replicas, int steps) {
+    return sb_int8_device_bytes(n_pad, replicas, steps);
+  }
+
+  Int8Product(const Instance& inst, const Plan&, std::int64_t n_pad, int replicas,
+              const SbGpuOptions& options, std::span<const std::int8_t> dense_rows,
+              cudaStream_t stream)
+      : j_(upload_unchecked<std::int8_t>(inst, n_pad, dense_rows)),
+        field_(handle_.get(), n_pad, replicas, options.lt_candidates),
+        stream_(stream) {}
+  void prepare(const std::int8_t* s, std::int32_t* f) {
     const auto start = Clock::now();
     if (field_.candidates() > 1) {
       EventTimer timer;
       double best = std::numeric_limits<double>::infinity();
       for (int k = 0; k < field_.candidates(); ++k) {
-        field_.run(k, j, s, f, workspace_.data(), stream_);
+        field_.run(k, j_.data(), s, f, workspace_.data(), stream_);
         double cost = std::numeric_limits<double>::infinity();
         for (int rep = 0; rep < 3; ++rep) {
           timer.start(stream_);
-          field_.run(k, j, s, f, workspace_.data(), stream_);
+          field_.run(k, j_.data(), s, f, workspace_.data(), stream_);
           timer.stop(stream_);
           cost = std::min(cost, timer.elapsed_ms());
         }
@@ -592,14 +643,15 @@ class Int8Product {
     }
     tuning_ms_ = milliseconds(start, Clock::now());
   }
-  void run(const std::int8_t* j, const std::int8_t* s, std::int32_t* f) const {
-    field_.run(chosen_, j, s, f, workspace_.data(), stream_);
+  void run(const std::int8_t* s, std::int32_t* f) const {
+    field_.run(chosen_, j_.data(), s, f, workspace_.data(), stream_);
   }
   SbGpuReport report() const {
     return {"lt_int8", field_.description(chosen_), field_.candidates(), chosen_, tuning_ms_};
   }
 
  private:
+  DeviceBuffer<std::int8_t> j_;
   CublasLtHandle handle_;
   LtInt8Field field_;
   DeviceBuffer<unsigned char> workspace_{kSbInt8WorkspaceBytes};
@@ -610,11 +662,12 @@ class Int8Product {
 
 }  // namespace
 
-template <class S, class F, class Product>
+template <class Product>
 SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
                     int trace_steps) {
-  constexpr bool int8 = std::is_same_v<S, std::int8_t>;
-  constexpr const char* kRun = int8 ? "run_sb_gpu_int8" : "run_sb_gpu_fp32";
+  using S = typename Product::S;
+  using F = typename Product::F;
+  constexpr const char* kRun = Product::kRun;
   const Clock::time_point t0 = Clock::now();
   const int max_threads = omp_get_max_threads();
 
@@ -634,6 +687,7 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     invalid_run(kRun,
                 "lt_candidates = " + std::to_string(options.lt_candidates) + " is outside [1, 8]");
   }
+  Product::check_options(options, params);
   // (d) - (g): the instance.
   const auto* dense = std::get_if<DenseSpinGlass>(&inst);
   if (dense != nullptr && dense->n > kMaxDenseSpins) {
@@ -644,15 +698,7 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
             "n <= 32768");
   }
   const std::int64_t total = with_run_prefix(kRun, [&] { return total_weight(inst); });
-  if constexpr (int8) {
-    check_int8_weights(inst, kRun);
-  }
-  const std::int64_t norm = coupling_row_norm_max(inst);
-  if (norm > (int8 ? std::numeric_limits<std::int32_t>::max() : kMaxRowNorm)) {
-    invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
-                          (int8 ? " exceeds 2^31 - 1: the INT32 product would not be exact"
-                                : " exceeds 2^24: the FP32 product would not be exact"));
-  }
+  const typename Product::Plan plan = Product::check_instance(inst, options);
   const float c0 =
       params.c0 > 0.0f ? params.c0 : with_run_prefix(kRun, [&] { return auto_c0(inst); });
   // (h) - (i): the device.
@@ -674,8 +720,7 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   std::size_t device_bytes = 0;
   SBMC_CUDA_CHECK(cudaMemGetInfo(&free_bytes, &device_bytes));
   const auto needed =
-      static_cast<std::uint64_t>(int8 ? sb_int8_device_bytes(n_pad, replicas, steps)
-                                      : sb_fp32_device_bytes(n_pad, replicas, steps));
+      static_cast<std::uint64_t>(Product::device_bytes(plan, n_pad, replicas, steps));
   if (needed > free_bytes) {
     invalid_run(kRun, "the run needs " + mebibytes_up(needed) + " MiB on device " +
                           std::to_string(options.device) + ", " + mebibytes_down(free_bytes) +
@@ -698,10 +743,8 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     dense_rows.resize(un * un_pad);
     dense_rows_int8(*dense, 0, n, n_pad, dense_rows);
   }
-  const DeviceBuffer<S> j = upload_unchecked<S>(inst, n_pad, dense_rows);
-
   const Stream stream;
-  Product product(n_pad, replicas, options.lt_candidates, stream.get());
+  Product product(inst, plan, n_pad, replicas, options, dense_rows, stream.get());
   int sm_count = 0;
   SBMC_CUDA_CHECK(
       cudaDeviceGetAttribute(&sm_count, cudaDevAttrMultiProcessorCount, options.device));
@@ -761,13 +804,13 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
 
-  product.prepare(j.data(), d.s[0], d.f);
+  product.prepare(d.s[0], d.f);
 
   // Run.
   const Clock::time_point t1 = Clock::now();
   for (int m = 0; m < steps; ++m) {
     const int cur = m % 2;
-    product.run(j.data(), d.s[cur], d.f);
+    product.run(d.s[cur], d.f);
     detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
     detail::launch_sb_fp32_balance(d, m, false, stream.get());
     if (m < trace_steps) {
@@ -781,7 +824,7 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     }
   }
   const int last = steps % 2;  // s(M)
-  product.run(j.data(), d.s[last], d.f);
+  product.run(d.s[last], d.f);
   detail::launch_sb_fp32_step(d, last, steps, dt, c0, dt_a0, false, stream.get());
   detail::launch_sb_fp32_balance(d, steps, true, stream.get());
   detail::launch_sb_fp32_copy_best(d, last, stream.get());
@@ -795,7 +838,7 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     const int k = 1 - last;
     host_check_e.resize(ur);
     detail::launch_sb_fp32_check_load(d, k, stream.get());
-    product.run(j.data(), detail::sb_fp32_signs(d, k), d.f);
+    product.run(detail::sb_fp32_signs(d, k), d.f);
     detail::launch_sb_fp32_check_energy(d, k, stream.get());
     copy_to_host_async(std::span<long long>(host_check_e), e_acc, stream);
   }
@@ -869,12 +912,17 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
 
 SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
                          int trace_steps) {
-  return run_engine<float, float, Fp32Product>(inst, params, options, trace_steps);
+  return run_engine<Fp32Product>(inst, params, options, trace_steps);
 }
 
 SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
                          int trace_steps) {
-  return run_engine<std::int8_t, std::int32_t, Int8Product>(inst, params, options, trace_steps);
+  return run_engine<Int8Product>(inst, params, options, trace_steps);
+}
+
+SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                         int trace_steps) {
+  return run_engine<BitsProduct>(inst, params, options, trace_steps);
 }
 
 }  // namespace sbmc::gpu

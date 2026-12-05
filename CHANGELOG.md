@@ -3,6 +3,29 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F12-R1] - 2026-12-05
+
+Phase 12, part 1: add G4, dSB on the GPU with a bit-packed product for +/-1 couplings.
+
+### Added
+
+- `run_sb_gpu_bits`: the shared G1/G2 engine with a XOR/AND/popcount product and the
+  `one_bit` and `two_bit` encodings of J, chosen automatically or forced.
+- Three field configurations (`warp_rows` for R <= 32, `tile_small`, `tile_large`), timed
+  once in preparation; the report names the chosen one.
+- `tests/gpu/test_sb_bits.cu` and `scripts/laptop/f12r1.sh` for validation on the laptop.
+
+### Changed
+
+- The engine products own J and validate their options and instance; G1 and G2 results
+  are unchanged.
+
+### Notes
+
+- G4 accepts only couplings of +1 or -1; `one_bit` also requires every off-diagonal
+  coupling to be nonzero. No performance figures yet. The test counts become 36 CPU,
+  50 CUDA and 47 T4.
+
 ## [F11-R3] - 2026-12-04
 
 Phase 11, part 3: tune dSB on G2 and SA on C2 for the large E2 instances.
