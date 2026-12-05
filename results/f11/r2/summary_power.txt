@@ -1,0 +1,8 @@
+F11R1 2026-12-04T21:25:39Z branch=fase-11 commit=42faa63 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" NOTES=AC power; Windows power mode: Best performance; Armoury Crate: Turbo; GPU mode: Ultimate
+POWER G81 g1: t_step_us=209886.773 sm_clock_avg_mhz=2716.125 power_avg_w=102.206 temp_max_c=77.900
+POWER G81 g2: t_step_us=25658.253 sm_clock_avg_mhz=2730.000 power_avg_w=71.818 temp_max_c=68.200
+POWER dense_n20000_s1 g1: t_step_us=210773.805 sm_clock_avg_mhz=2730.366 power_avg_w=103.581 temp_max_c=75.900
+POWER dense_n20000_s1 g2: t_step_us=25756.493 sm_clock_avg_mhz=2745.000 power_avg_w=78.808 temp_max_c=64.000
+POWER g1 dense/G81 step ratio: 1.004
+POWER g2 dense/G81 step ratio: 1.004
+F11R1_POWER_VERDICT: PASS

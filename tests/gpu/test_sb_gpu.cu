@@ -29,6 +29,7 @@
 // the count per shape. T7 compares G2 with C0 and G1 with G2 in strict presets; otherwise
 // INFO G1_G2_<case>: EQUAL|DIFFERENT is informational. INV checks splitting replicas,
 // candidate counts 1 and 8, reports, weights, memory, device and check_threads.
+// Phase 11: H emulates the final check kernels; INV compares host and device check modes.
 // One line per check: "<PART> G1|G2 <case>: PASS|FAIL (<detail>)". SB_GPU_SUMMARY contains
 // H, T3, T7, INV totals plus the same keys prefixed G1_ and G2_. SB_GPU_VERDICT: PASS|FAIL|SKIP.
 // Exit status: 0 passed, 1 failed, 77 no CUDA device with part H passed.
@@ -86,6 +87,7 @@ using sbmc::SbAlgorithm;
 using sbmc::SbParams;
 using sbmc::SbResult;
 using sbmc::gpu::DeviceBuffer;
+using sbmc::gpu::SbGpuCheck;
 using sbmc::gpu::SbGpuOptions;
 
 constexpr bool kStrict = SBMC_STRICT_FP_BUILD != 0;
@@ -315,12 +317,12 @@ void check_dense_rows(const std::string& name, const Instance& inst) {
 }
 
 void part_h_dense_rows() {
-  const bool pad_ok = sbmc::gpu::sb_fp32_padded(0) == 0 && sbmc::gpu::sb_fp32_padded(1) == 32 &&
-                      sbmc::gpu::sb_fp32_padded(32) == 32 && sbmc::gpu::sb_fp32_padded(33) == 64 &&
-                      sbmc::gpu::sb_fp32_padded(1000) == 1024 &&
-                      sbmc::gpu::sb_fp32_padded(1031) == 1056 &&
-                      sbmc::gpu::kSbFp32PadMultiple == 32;
-  report(kH, "PADDED", pad_ok, "0 1 32 33 1000 1031 -> 0 32 32 64 1024 1056");
+  const bool pad_ok =
+      sbmc::gpu::sb_fp32_padded(0) == 0 && sbmc::gpu::sb_fp32_padded(1) == 128 &&
+      sbmc::gpu::sb_fp32_padded(128) == 128 && sbmc::gpu::sb_fp32_padded(129) == 256 &&
+      sbmc::gpu::sb_fp32_padded(1000) == 1024 && sbmc::gpu::sb_fp32_padded(1031) == 1152 &&
+      sbmc::gpu::kSbFp32PadMultiple == 128;
+  report(kH, "PADDED", pad_ok, "0 1 128 129 1000 1031 -> 0 128 128 256 1024 1152");
 
   guarded(kH, "DENSE_ROWS four_nodes",
           [] { check_dense_rows("four_nodes", rudy("four_nodes.rudy")); });
@@ -427,14 +429,14 @@ void part_h_norm() {
 void part_h_device_bytes() {
   using sbmc::gpu::sb_fp32_device_bytes;
   guarded(kH, "DEVICE_BYTES", [] {
-    // 4 * 1056^2 + 21 * 1056 * 33 + 29 * 33 + 4 * 100 + 64 MiB
-    // = 4460544 + 731808 + 957 + 400 + 67108864 = 72302573.
-    const std::int64_t a = sb_fp32_device_bytes(1056, 33, 100);
+    // 4 * 1152^2 + 21 * 1152 * 33 + 29 * 33 + 4 * 100 + 64 MiB
+    // = 5308416 + 798336 + 957 + 400 + 67108864 = 73216973.
+    const std::int64_t a = sb_fp32_device_bytes(1152, 33, 100);
     // 4 + 21 + 29 + 4 + 67108864 = 67108922.
     const std::int64_t b = sb_fp32_device_bytes(1, 1, 1);
     const std::int64_t c = sb_fp32_device_bytes(std::int64_t{1} << 31, 2147483647, 1);
     report(kH, "DEVICE_BYTES",
-           a == 72302573 && b == 67108922 && c == std::numeric_limits<std::int64_t>::max(),
+           a == 73216973 && b == 67108922 && c == std::numeric_limits<std::int64_t>::max(),
            std::to_string(a) + ", " + std::to_string(b) + ", saturated " + std::to_string(c));
   });
   expect_invalid(
@@ -699,9 +701,9 @@ void t3_dense() {
     expected[k] = static_cast<float>(j_host[k]);
   }
   report(kT3, "upload dense_1031_3 from INT8 rows", same_bits(to_host(from_rows), expected),
-         "N_pad 1056, bit for bit");
+         "N_pad 1152, bit for bit");
   report(kT3, "upload dense_1031_3 in panels", same_bits(to_host(from_panels), expected),
-         "N_pad 1056, bit for bit");
+         "N_pad 1152, bit for bit");
   check_field("dense_1031_3", j_host, from_rows, n, n_pad, 33);
 }
 
@@ -960,9 +962,22 @@ void part_inv() {
 
   guarded(kInv, "CHECK_THREADS G1 R=33 M=100", [&] {
     const SbParams p = params(33, 100, 0.5f);
-    const SbResult one = run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 1, true}, 3);
-    const SbResult three = run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 3, true}, 3);
+    const SbResult one =
+        run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 1, true, 8, nullptr, SbGpuCheck::host}, 3);
+    const SbResult three =
+        run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 3, true, 8, nullptr, SbGpuCheck::host}, 3);
     const std::string d = first_difference(one, three);
+    const auto device_one = run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 1, true}, 3);
+    const auto device_three = run_sb_gpu_fp32(g1, p, SbGpuOptions{0, 3, true}, 3);
+    std::vector<std::int64_t> cuts;
+    for (const auto& rep : one.per_replica) {
+      cuts.push_back(rep.best_cut);
+    }
+    const auto count = sbmc::gpu::detail::host_check_replicas(cuts).size();
+    report(kInv, "CHECK_THREADS device G1 R=33 M=100",
+           first_difference(one, device_one).empty() &&
+               first_difference(three, device_three).empty() && device_one.threads == 1 &&
+               device_three.threads == static_cast<int>(count));
     report(kInv, "CHECK_THREADS G1 R=33 M=100", d.empty() && one.threads == 1 && three.threads == 3,
            "threads " + std::to_string(one.threads) + " and " + std::to_string(three.threads) +
                (d.empty() ? ", same results" : ", first difference: " + d));
@@ -1013,9 +1028,9 @@ void part_inv() {
 
 void part_h_int8() {
   using sbmc::gpu::sb_int8_device_bytes;
-  // 1056^2 + 15*1056*33 + 29*33 + 4*100 + 96 MiB = 102302509.
+  // 1152^2 + 15 * 1152 * 33 + 29 * 33 + 4 * 100 + 96 MiB = 102561997.
   report(kH, "DEVICE_BYTES",
-         sb_int8_device_bytes(1056, 33, 100) == 102302509 &&
+         sb_int8_device_bytes(1152, 33, 100) == 102561997 &&
              sb_int8_device_bytes(std::numeric_limits<std::int64_t>::max(), 1, 1) ==
                  std::numeric_limits<std::int64_t>::max());
   expect_invalid(
@@ -1167,8 +1182,8 @@ void part_inv_int8() {
           std::holds_alternative<Graph>(inst) ? params(33, 100, 0.5f) : params(16, 100, 1.25f);
       sbmc::gpu::SbGpuReport r1, r8;
       const auto a = run_gpu(inst, p, SbGpuOptions{0, 1, true, 1, &r1}, 3);
-      const auto b = run_gpu(inst, p, SbGpuOptions{0, 1, true, 8, &r8}, 3);
-      const auto c = run_gpu(inst, p, SbGpuOptions{0, 3, true, 8}, 3);
+      const auto b = run_gpu(inst, p, SbGpuOptions{0, 1, true, 8, &r8, SbGpuCheck::host}, 3);
+      const auto c = run_gpu(inst, p, SbGpuOptions{0, 3, true, 8, nullptr, SbGpuCheck::host}, 3);
       const auto valid = [](const sbmc::gpu::SbGpuReport& r, int max) {
         return r.product == "lt_int8" && !r.algorithm.empty() && r.candidates >= 1 &&
                r.candidates <= max && r.chosen >= 0 && r.chosen < r.candidates &&
@@ -1180,6 +1195,17 @@ void part_inv_int8() {
       const auto thread_diff = first_difference(b, c);
       report(kInv, "CHECK_THREADS n=" + std::to_string(spins(inst)),
              thread_diff.empty() && b.threads == 1 && c.threads == 3, thread_diff);
+      const auto device_one = run_gpu(inst, p, SbGpuOptions{0, 1, true, 8}, 3);
+      const auto device_three = run_gpu(inst, p, SbGpuOptions{0, 3, true, 8}, 3);
+      std::vector<std::int64_t> cuts;
+      for (const auto& rep : c.per_replica) {
+        cuts.push_back(rep.best_cut);
+      }
+      const auto count = sbmc::gpu::detail::host_check_replicas(cuts).size();
+      report(kInv, "CHECK_THREADS device n=" + std::to_string(spins(inst)),
+             first_difference(b, device_one).empty() && device_one.threads == 1 &&
+                 first_difference(c, device_three).empty() &&
+                 device_three.threads == static_cast<int>(count));
     });
   }
   expect_invalid(
@@ -1235,6 +1261,146 @@ void print_summary(const char* verdict) {
   std::printf("SB_GPU_VERDICT: %s\n", verdict);
 }
 
+// Exercise the actual SBMC_HD work without a GPU, including the second row chunk and padding.
+template <class S, class F>
+void check_work_host() {
+  using namespace sbmc::gpu::detail;
+  for (const int n : {1, 31, 33, 1031}) {
+    for (const int replicas : {1, 3, 33}) {
+      const auto pad = sbmc::gpu::sb_fp32_padded(n);
+      const auto count = static_cast<std::size_t>(pad * replicas);
+      std::vector<S> s0(count), s1(count);
+      std::vector<F> field(count);
+      std::vector<std::int8_t> best(count);
+      SbDevice<S, F> d{};
+      d.n = n;
+      d.n_pad = pad;
+      d.replicas = replicas;
+      d.s[0] = s0.data();
+      d.s[1] = s1.data();
+      d.f = field.data();
+      d.best = best.data();
+      // Fixed pseudo-random data with integer fields, including negative values.
+      std::uint32_t rng = 7169;
+      auto next = [&] {
+        rng = 1664525u * rng + 1013904223u;
+        return rng;
+      };
+      for (int r = 0; r < replicas; ++r) {
+        for (int i = 0; i < n; ++i) {
+          const auto a = r * pad + i;
+          best[a] = (next() >> 31) ? 1 : -1;
+          field[a] = static_cast<F>(static_cast<int>(next() % 10001) - 5000);
+          s0[a] = static_cast<S>(-best[a]);
+          s1[a] = static_cast<S>(-best[a]);
+        }
+      }
+      bool ok = true;
+      for (int k = 0; k < 2; ++k) {
+        for (int r = 0; r < replicas; ++r) {
+          long long sum = 0, expected = 0;
+          for (std::int64_t first = 0; first < n; first += kSbFp32RowsPerBlock) {
+            for (int t = 0; t < kSbFp32Threads; ++t) {
+              sb_fp32_check_load_thread(d, r, first, t, k);
+              sum += sb_fp32_check_thread(d, r, first, t, k);
+            }
+          }
+          for (std::int64_t i = 0; i < pad; ++i) {
+            const auto a = r * pad + i;
+            expected += static_cast<long long>(best[a]) * static_cast<long long>(field[a]);
+            ok = ok && sb_fp32_signs(d, k)[a] == static_cast<S>(best[a]);
+          }
+          ok = ok && sum == expected;
+        }
+      }
+      report(kH, "CHECK_WORK n=" + std::to_string(n) + " R=" + std::to_string(replicas), ok);
+    }
+  }
+}
+
+void check_helpers_host() {
+  using namespace sbmc::gpu::detail;
+  const auto select = [](std::vector<std::int64_t> cuts, std::vector<int> expected) {
+    report(kH, "CHECK_SELECT R=" + std::to_string(cuts.size()),
+           host_check_replicas(cuts) == expected);
+  };
+  select({5}, {0});
+  select({1, 9, 3}, {0, 1, 2});
+  select({7, 7, 3, 7}, {0, 3});
+  select({1, 2}, {0, 1});
+  std::vector<std::int64_t> cuts(1000, 1);
+  cuts[0] = 9;
+  select(cuts, {0, 999});
+  report(kH, "CHECK_SELECT empty", !invalid_message([] { host_check_replicas({}); }).empty());
+  std::vector<long long> a(8, -9), b(a);
+  report(kH, "CHECK_ENERGY equal", first_energy_mismatch(a, b) == -1);
+  b[3] = 1;
+  b[7] = 2;
+  report(kH, "CHECK_ENERGY first", first_energy_mismatch(a, b) == 3);
+  report(kH, "CHECK_ENERGY R=1",
+         first_energy_mismatch(std::span(a).first(1), std::span(b).first(1)) == -1);
+  b[0] = 4;
+  report(kH, "CHECK_ENERGY R=1 mismatch",
+         first_energy_mismatch(std::span(a).first(1), std::span(b).first(1)) == 0);
+  report(kH, "CHECK_ENERGY sizes",
+         !invalid_message([&] { first_energy_mismatch(a, std::span(b).first(1)); }).empty());
+  // Two coupled spins, four replicas. Flip one best sign in replica 2 and recompute J b.
+  constexpr int pad = 32;
+  std::vector<std::int8_t> best(pad * 4), signs(pad * 4);
+  std::vector<std::int32_t> field(pad * 4);
+  for (int r = 0; r < 4; ++r) {
+    best[r * pad] = 1;
+    best[r * pad + 1] = -1;
+  }
+  best[2 * pad + 1] = 1;
+  SbInt8Device d{};
+  d.n = 2;
+  d.n_pad = pad;
+  d.replicas = 4;
+  d.best = best.data();
+  d.s[0] = signs.data();
+  d.f = field.data();
+  std::vector<long long> recorded(4, -1), recomputed(4);
+  for (int r = 0; r < 4; ++r) {
+    for (int t = 0; t < kSbFp32Threads; ++t) {
+      sb_fp32_check_load_thread(d, r, 0, t, 0);
+    }
+    field[r * pad] = -signs[r * pad + 1];
+    field[r * pad + 1] = -signs[r * pad];
+    long long sum = 0;
+    for (int t = 0; t < kSbFp32Threads; ++t) {
+      sum += sb_fp32_check_thread(d, r, 0, t, 0);
+    }
+    recomputed[r] = -sum / 2;
+  }
+  report(kH, "CHECK_ENERGY corrupt replica 2", first_energy_mismatch(recorded, recomputed) == 2);
+}
+
+void check_modes(bool int8) {
+  const Instance instances[] = {rudy("four_nodes.rudy"), gset_g1(), DenseSpinGlass{1031, 3}};
+  for (const auto& inst : instances) {
+    for (const int r : {1, 33, 1024}) {
+      const auto key = "CHECK_MODES n=" + std::to_string(spins(inst)) + " R=" + std::to_string(r);
+      guarded(kInv, key, [&] {
+        const auto p = params(r, 10, 0.5f);
+        const auto run = int8 ? sbmc::gpu::run_sb_gpu_int8 : sbmc::gpu::run_sb_gpu_fp32;
+        const auto a = run(inst, p, SbGpuOptions{0, 4, true, 8, nullptr, SbGpuCheck::host}, 3);
+        const auto b = run(inst, p, SbGpuOptions{0, 4, true}, 3);
+        std::vector<std::int64_t> cuts;
+        for (const auto& rep : a.per_replica) {
+          cuts.push_back(rep.best_cut);
+        }
+        const auto selected = sbmc::gpu::detail::host_check_replicas(cuts);
+        const auto diff = first_difference(a, b);
+        report(kInv, key,
+               diff.empty() && a.threads == std::min(4, r) &&
+                   b.threads == std::min(4, static_cast<int>(selected.size())),
+               diff);
+      });
+    }
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -1244,6 +1410,8 @@ int main() {
   std::printf("test_sb_gpu: %s build, %d CUDA device(s)\n", kStrict ? "strict" : "production",
               devices);
   guarded(kH, "PART_H", [devices] {
+    check_helpers_host();
+    check_work_host<float, float>();
     part_h_dense_rows();
     part_h_dense_rows_preconditions();
     part_h_norm();
@@ -1252,6 +1420,8 @@ int main() {
   });
   g_variant = 1;
   guarded(kH, "PART_H", [devices] {
+    check_helpers_host();
+    check_work_host<std::int8_t, std::int32_t>();
     part_h_int8();
     part_h_preconditions(devices > 0);
   });
@@ -1273,6 +1443,7 @@ int main() {
       std::printf("T7: SKIP (production build: T7 runs in the strict presets)\n");
     }
     part_inv();
+    check_modes(false);
   });
   g_variant = 1;
   guarded(kInv, "GPU_PARTS", [] {
@@ -1282,6 +1453,7 @@ int main() {
     t3_int8("dense_1031_3", DenseSpinGlass{1031, 3}, {33});
     part_t7_int8();
     part_inv_int8();
+    check_modes(true);
   });
   const bool ok = failures() == 0;
   print_summary(ok ? "PASS" : "FAIL");

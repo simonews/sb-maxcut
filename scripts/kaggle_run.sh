@@ -29,6 +29,8 @@
 # the files of the run are searched for the values of the environment variables whose name
 # contains TOKEN, SECRET, KEY or PASSWORD (values are never printed): if one is found, the run
 # fails and no archive is made.
+# Kaggle exports a notebook-only backend unavailable in the project venv.
+unset MPLBACKEND
 set -euo pipefail
 
 usage() {

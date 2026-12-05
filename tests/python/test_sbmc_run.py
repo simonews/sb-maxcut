@@ -815,6 +815,7 @@ def main() -> int:
         ("--replicas missing", four + base[:2] + base[4:]),
         ("--steps missing", four + base[:4] + base[6:]),
         ("--dt missing", four + base[:6]),
+        ("--gpu-check foo", four + base + ["--gpu-check", "foo"]),
         ("--algo foo", four + ["--algo", "foo"] + base[2:]),
         ("--variant c3", four + base + ["--variant", "c3"]),
         ("--variant c1 --threads 1025", four + base + ["--variant", "c1", "--threads", "1025"]),
@@ -908,6 +909,15 @@ def main() -> int:
             ("lt with g1 without CUDA", four + base + ["--variant", "g1", "--lt-candidates", "1"],
              "--variant g1 requires a CUDA build (SBMC_ENABLE_CUDA)"),
         ])
+    for variant in ("c0", "c1"):
+        sa_usage_cases.append((f"gpu-check with {variant}",
+                               four + base + ["--variant", variant, "--gpu-check", "host"],
+                               "--gpu-check requires --variant g1 or g2"))
+    if args.cuda == "0":
+        for variant in ("g1", "g2"):
+            sa_usage_cases.append((f"gpu-check with {variant} without CUDA",
+                                   four + base + ["--variant", variant, "--gpu-check", "host"],
+                                   f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"))
     for k in ("0", "9"):
         sa_usage_cases.append((f"g2 lt={k}",
                                four + base + ["--variant", "g2", "--lt-candidates", k],

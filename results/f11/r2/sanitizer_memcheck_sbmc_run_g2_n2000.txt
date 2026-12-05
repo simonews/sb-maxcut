@@ -1,0 +1,6 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda-strict/apps/sbmc_run --dense 2000 --instance-seed 1 --algo dsb --variant g2 --replicas 1024 --steps 2 --dt 1.25 --c0 auto --lt-candidates 8 --reps 1 --warmup 0 --target none --no-telemetry --seed 1
+========= COMPUTE-SANITIZER
+sbmc_run: g2 call=1 replicas=1024 candidates=4 chosen=0 tuning_ms=201.351 algorithm=id=21 tile=24 splitk=1 stages=15
+rep 0: best_cut 20167 mean_cut 18084.269 t_solve_ms 484.322 t_run_ms 36.534 t_check_ms 9.910
+========= ERROR SUMMARY: 0 errors
+exit 0

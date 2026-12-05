@@ -2467,6 +2467,11 @@ Tests in detail (the C++ ones use doctest):
 
 ## Running on Kaggle (2 x T4)
 
+Since F11-R1 the Kaggle scripts unset `MPLBACKEND` themselves; the notebook cell needs no
+manual workaround. The image may emit two known `sitecustomize` diagnostics about missing
+`wrapt` even with Python `-I`. The affected Python tests ignore only those two exact lines;
+other stderr diagnostics and failed imports remain errors.
+
 `scripts/kaggle_run.sh` builds, tests and reports the project in one go on a Kaggle notebook
 with two Tesla T4. The branch or tag to test must be published on GitHub first.
 

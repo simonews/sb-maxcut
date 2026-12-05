@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""sbmc_e2: the analysis of the tuning E2 of phase 07 (reference document, section 14.2).
+"""sbmc_e2: the analysis of E2 tuning in phases 07 and 11 (reference document, section 14.2).
 
 Usage (from the repository root, or with --root):
   python3 python/sbmc_e2.py analyze CONFIG [--bootstrap B] [--seed S]
 
-CONFIG is the campaign of the tuning (bench/configs/f07_e2.toml, run by python/sbmc_campaign.py).
+CONFIG is a tuning campaign (bench/configs/f07_e2.toml or f11_e2.toml, run by sbmc_campaign.py).
 For every configuration of the grid (the stages are excluded) and every level f in {1000, 995,
 990} (thousandths of the target): the successes from the replica file, P_s with its Wilson
 interval, T_batch (median of t_run_ms) and its quartiles, TTS99 and its interval from the Wilson
@@ -19,14 +19,16 @@ new value in <output>/instances.csv.
 Choice, for every instance and method: the level is the most severe one (1000, then 995, then 990)
 where at least one configuration of the method has P_s > 0; among the configurations of the method,
 the one with the smallest TTS99 at that level; on an exact tie, the smaller T_batch, then the first
-in the order of the campaign. No success even at 990: the row says "none".
+in the order of the campaign. No success even at 990: the row says "none". An instance and
+method with no grid configurations are omitted from the selection, its plots and stdout.
 
 Files, in the output folder of the campaign: e2_summary.csv (one row per configuration and level,
 with the relative parameters a, b or f, c0_rule and the absolute ones beta0, beta1 or dt, c0),
-selected.csv (one row per instance and method), plots/sens_<instance>_<method>.pdf and .png
+selected.csv (one row per instance and method with configurations), sens_<instance>_<method>
+under plots/ (PDF and PNG)
 (TTS99 against the steps at the chosen level, one line per (a, b) or (f, c0), and the mean cut
-against the steps) and plots/tts_e2.pdf and .png (the TTS99 of the two chosen configurations of
-every instance). Lines on stdout: "E2 <instance> <method> level=<f> config=<id> tts99_ms=<x>",
+against the steps) and plots/tts_e2.pdf and .png (the TTS99 of the chosen configurations).
+Lines on stdout: "E2 <instance> <method> level=<f> config=<id> tts99_ms=<x>",
 then "E2_DONE".
 
 Exit status: 0 success; 1 error in the data (a configuration not complete, a file that does not
@@ -316,6 +318,11 @@ def group_label(config: sc.Config) -> str:
     return f"f={config.f!r}, c0 {config.c0}"
 
 
+def method_label(method: str, variant: str) -> str:
+    name = {"sa": "SA", "dsb": "dSB"}[method]
+    return f"{name} ({variant.upper()})"
+
+
 def plot_sensitivity(stem: Path, instance: str, method: str, candidates: list[Measured],
                      permille: int, chosen: Measured | None) -> None:
     """TTS99 against the steps at one level (log-log), and the mean cut against the steps."""
@@ -357,6 +364,7 @@ def plot_sensitivity(stem: Path, instance: str, method: str, candidates: list[Me
                     markersize=16, color="black", linestyle="none",
                     label=f"chosen: {chosen.config.id}")
     steps_name = "sweeps S" if method == "sa" else "steps M"
+    label = method_label(method, candidates[0].config.variant)
     ticks = sorted({m.config.steps for m in candidates})
     for ax in (ax_tts, ax_cut):
         ax.set_xscale("log")
@@ -370,12 +378,12 @@ def plot_sensitivity(stem: Path, instance: str, method: str, candidates: list[Me
                     transform=ax_tts.transAxes)
     ax_tts.set_xlabel(steps_name)
     ax_tts.set_ylabel(f"TTS99 at {permille}/1000 of the target (ms)")
-    ax_tts.set_title(f"{instance}, {METHOD_LABELS[method]}: TTS99")
+    ax_tts.set_title(f"{instance}, {label}: TTS99")
     ax_tts.legend(fontsize=7)
     ax_tts.grid(True, which="both", alpha=0.3)
     ax_cut.set_xlabel(steps_name)
     ax_cut.set_ylabel("mean cut of the replicas")
-    ax_cut.set_title(f"{instance}, {METHOD_LABELS[method]}: mean cut")
+    ax_cut.set_title(f"{instance}, {label}: mean cut")
     ax_cut.legend(fontsize=7)
     ax_cut.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -391,8 +399,11 @@ def plot_selected(stem: Path, instances: list[str],
     labeled: set[str] = set()
     for j, method in enumerate(("dsb", "sa")):
         for k, instance in enumerate(instances):
+            key = (instance, method)
+            if key not in chosen:
+                continue
             x = k + (j - 0.5) * width
-            entry = chosen.get((instance, method))
+            entry = chosen[key]
             if entry is None or entry[1].levels[entry[0]].tts99 is None:
                 ax.text(x, 0.02, f"{method}: none", ha="center", va="bottom", fontsize=7,
                         rotation=90, transform=ax.get_xaxis_transform())
@@ -403,7 +414,7 @@ def plot_selected(stem: Path, instances: list[str],
             low = s.tts99 - (s.tts99_lo if s.tts99_lo is not None else s.tts99)
             high = (s.tts99_hi - s.tts99) if s.tts99_hi is not None else 0.0
             ax.bar(x, s.tts99, width, color=f"C{j}", yerr=[[low], [high]], capsize=3,
-                   label=None if method in labeled else METHOD_LABELS[method])
+                   label=None if method in labeled else method_label(method, m.config.variant))
             labeled.add(method)
             ax.text(x, s.tts99, str(permille), ha="center", va="bottom", fontsize=7)
     if labeled:

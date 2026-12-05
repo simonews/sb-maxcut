@@ -18,7 +18,8 @@ c3_ref.py; floats with a relative tolerance of 1e-12):
 3. every replica far from the target, even at 990: the choice "none";
 4. best-found: the target is the largest best_cut of the stage and of the grid, also when the
    grid beats the stage (here 200 against 199 of the stage), and the line on stdout says so;
-5. the plots exist, PDF and PNG, not empty; exit status 0 and the last line E2_DONE.
+5. the plots exist, PDF and PNG, not empty; exit status 0 and the last line E2_DONE;
+6. an instance with a dSB (G2) grid only has no SA entry in selected.csv, stdout or the plots.
 
 Exit status: 0 passed, 1 failed, 77 when NumPy or matplotlib cannot be imported. The last line is
 "E2_VERDICT: PASS", "E2_VERDICT: FAIL" or "E2_VERDICT: SKIP".
@@ -66,7 +67,8 @@ def close(text: str, value: float) -> bool:
 
 
 def write_config(sc, folder: Path, instance: str, config: str, steps: int, times, cuts,
-                 target: int | None, seed_time: int) -> None:
+                 target: int | None, seed_time: int, *, method: str = "sa",
+                 variant: str = "c2") -> None:
     """The results file (schema 2) and the replica file of one configuration."""
     replicas = len(cuts[0])
     rows, replica_rows = [], []
@@ -75,7 +77,7 @@ def write_config(sc, folder: Path, instance: str, config: str, steps: int, times
         row = {c: "" for c in sc.RESULTS_COLUMNS_2}
         row.update({
             "schema_version": "2", "timestamp": stamp, "git_hash": "test", "dirty": "0",
-            "host": "test", "os": "test", "compiler": "test", "algo": "sa", "variant": "c2",
+            "host": "test", "os": "test", "compiler": "test", "algo": method, "variant": variant,
             "instance": instance, "n": "24", "nnz": "96", "replicas": str(replicas),
             "steps": str(steps), "beta0": "0.5", "beta1": "2", "seed": "1", "rep": str(rep),
             "t_setup_ms": "0.1", "t_solve_ms": repr(t_run + 1.0), "t_step_us": "1",
@@ -83,6 +85,8 @@ def write_config(sc, folder: Path, instance: str, config: str, steps: int, times
             "first_replica": str(rep * replicas), "threads": "2", "t_prep_ms": "0.5",
             "t_run_ms": repr(t_run), "t_check_ms": "0.5", "cpu_affinity": "0-1",
             "run_tag": config, "notes": "fake"})
+        if method == "dsb":
+            row.update(beta0="", beta1="", dt="0.5", c0="0.1", dt_rule="auto", c0_rule="sigma")
         if target is None:
             row["target_source"] = "none"
         else:
@@ -91,12 +95,12 @@ def write_config(sc, folder: Path, instance: str, config: str, steps: int, times
                         "p_s": repr(sum(v >= target for v in values) / replicas)})
         rows.append([row[c] for c in sc.RESULTS_COLUMNS_2])
         for k, value in enumerate(values):
-            replica_rows.append(["1", stamp, instance, "sa", "c2", str(replicas), str(steps), "1",
-                                 str(rep), str(rep * replicas + k), str(value), str(steps - 1),
-                                 str(value)])
-    sc.write_csv(folder / instance / "sa" / f"{config}.csv", sc.RESULTS_COLUMNS_2, rows)
-    sc.write_csv(folder / "raw" / instance / "sa" / f"{config}_replicas.csv", sc.REPLICA_COLUMNS,
-                 replica_rows)
+            replica_rows.append(["1", stamp, instance, method, variant, str(replicas), str(steps),
+                                 "1", str(rep), str(rep * replicas + k), str(value),
+                                 str(steps - 1), str(value)])
+    sc.write_csv(folder / instance / method / f"{config}.csv", sc.RESULTS_COLUMNS_2, rows)
+    sc.write_csv(folder / "raw" / instance / method / f"{config}_replicas.csv",
+                 sc.REPLICA_COLUMNS, replica_rows)
 
 
 def fake_campaign(sc, work: Path, name: str, target: str, file_target: int, cuts_shift: int = 0,
@@ -147,6 +151,7 @@ def main() -> int:
     pyroot = Path(args.pyroot).resolve()
     sys.path.insert(0, str(pyroot))
     import sbmc_campaign as sc
+    import sbmc_e2 as e2
 
     work = Path(args.workdir).resolve()
     shutil.rmtree(work, ignore_errors=True)
@@ -231,6 +236,33 @@ def main() -> int:
         report.check(f"best-found with the stage at {stage_best}: target {expected}", ok,
                      f"exit {result.returncode}: {result.stdout.strip()[:200]} "
                      f"{result.stderr.strip()[:200]}")
+
+    toml = fake_campaign(sc, work, "mixed", "200", 200)
+    content = toml.read_text(encoding="utf-8").replace(
+        '[[method]]\nid = "sa"',
+        '[[instance]]\nid = "dense"\nargs = ["--dense", "24", "--instance-seed", "1"]\n'
+        'target = 200\n[[method]]\nid = "sa"', 1)
+    toml.write_text(content + '[[method]]\nid = "dsb"\nvariant = "g2"\nf = [1.0]\n'
+                    'c0 = ["sigma"]\nsteps = { dense = [1000] }\n', encoding="utf-8")
+    mixed = work / "mixed"
+    times, cuts = CONFIGS[1000]
+    write_config(sc, mixed, "dense", "dsb_f1.0_csigma_M1000", 1000, times, cuts, 200, 1,
+                 method="dsb", variant="g2")
+    result = analyze(toml)
+    ok = result.returncode == 0
+    if ok:
+        selected = read(mixed / "selected.csv")
+        plots = mixed / "plots"
+        files = {path.name for path in plots.iterdir()}
+        expected = {f"{stem}.{ext}" for stem in ("sens_fx_sa", "sens_dense_dsb", "tts_e2")
+                    for ext in ("pdf", "png")}
+        ok = ([(row["tuning_instance"], row["method"]) for row in selected]
+              == [("fx", "sa"), ("dense", "dsb")] and "E2 dense dsb " in result.stdout
+              and "E2 dense sa " not in result.stdout and files == expected
+              and all((plots / name).stat().st_size > 1000 for name in expected))
+    report.check("mixed grid: only configured pairs in selected.csv, stdout and plots", ok,
+                 f"exit {result.returncode}: {result.stderr.strip()[:300]}")
+    report.check("dSB uses its G2 label", e2.method_label("dsb", "g2") == "dSB (G2)", "")
 
     verdict = "PASS" if report.failures == 0 else "FAIL"
     print(f"E2_VERDICT: {verdict}")

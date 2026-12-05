@@ -1,0 +1,16 @@
+SANITIZER_memcheck_test_sb_gpu_cuda-strict: ERRORS (exit 1; ERROR SUMMARY: 56 errors; app SB_GPU_VERDICT: FAIL)
+SANITIZER_memcheck_test_sb_gpu_cuda: ERRORS (exit 1; ERROR SUMMARY: 56 errors; app SB_GPU_VERDICT: FAIL)
+F11R1_VERDICT: FAIL (stopped; full logs: /home/simone/sbmc_logs/f11r1/)
+  see: results/f11/r1/sanitizer_memcheck_test_sb_gpu_cuda-strict.txt
+  see: results/f11/r1/sanitizer_memcheck_test_sb_gpu_cuda.txt
+STOP: build, GPU test or sanitizer failed
+F11R1 2026-12-04T17:54:11Z branch=fase-11 commit=a7666f8 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" NOTES=AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+MODES: PASS
+BUILD_cpu-strict: PASS (36/36, skipped 0, warnings 0, 92 s)
+BUILD_cpu: PASS (36/36, skipped 0, warnings 0, 87 s)
+BUILD_cuda-strict: PASS (49/49, skipped 0, warnings 0, 233 s)
+BUILD_cuda: PASS (49/49, skipped 0, warnings 0, 209 s)
+TEST_SB_GPU_cuda-strict: PASS (H 148/148, T3 59/59, T7 37/37, INV 40/40; exit 0; G1_H=82/82 G1_T3=11/11 G1_T7=13/13 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=24/24 G2_INV=21/21)
+INFO G1_G2_cuda: 12/12 EQUAL
+TEST_SB_GPU_cuda: PASS (H 148/148, T3 59/59, T7 only in the strict presets, INV 40/40; exit 0; G1_H=82/82 G1_T3=11/11 G1_T7=0/0 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=0/0 G2_INV=21/21)
+SANITIZER_racecheck_test_sb_gpu_cuda-strict: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_GPU_VERDICT: PASS)

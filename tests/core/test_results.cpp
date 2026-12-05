@@ -356,13 +356,16 @@ TEST_CASE("RES: replica_columns and append_replica_rows (replica file, schema 1)
 
 TEST_CASE("RES: read_best_known reads data/best_known.csv") {
   const std::vector<sbmc::BestKnownEntry> table = sbmc::read_best_known(best_known_csv());
-  const std::vector<std::string> order = {"G1",  "G2",  "G11", "G12", "G14", "G15", "G22",
-                                          "G43", "G48", "G55", "G63", "G70", "G81", "K2000"};
+  const std::vector<std::string> order = {"G1",  "G2",  "G11", "G12", "G14", "G15",
+                                          "G22", "G23", "G43", "G48", "G55", "G58",
+                                          "G60", "G63", "G70", "G77", "G81", "K2000"};
+  const std::set<std::string> phase11 = {"G23", "G58", "G60", "G77"};
   REQUIRE(table.size() == order.size());
   for (std::size_t k = 0; k < order.size(); ++k) {
     INFO("row " << k);
     CHECK(table[k].instance == order[k]);
-    CHECK(table[k].checked == "2026-11-16");
+    const auto* checked = phase11.contains(order[k]) ? "2026-12-04" : "2026-11-16";
+    CHECK(table[k].checked == checked);
   }
   CHECK(table[0].n == 800);
   CHECK(table[0].m == 19176);
@@ -371,13 +374,13 @@ TEST_CASE("RES: read_best_known reads data/best_known.csv") {
   CHECK(table[0].source_1 == "F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5");
   CHECK(table[0].source_2 == "Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1");
   CHECK(table[0].notes.empty());
-  CHECK(table[8].status == "optimal");
-  CHECK(table[8].notes == "equals the number of edges, all of weight +1: every edge is cut");
-  CHECK(table[10].best_known == 27052);
-  CHECK(table[10].source_2.empty());
-  CHECK(table[12].status == "reported_optimal");
-  CHECK(table[13].best_known == 33337);
-  CHECK(table[13].m == 1999000);
+  CHECK(table[9].status == "optimal");
+  CHECK(table[9].notes == "equals the number of edges, all of weight +1: every edge is cut");
+  CHECK(table[13].best_known == 27052);
+  CHECK(table[13].source_2.empty());
+  CHECK(table[16].status == "reported_optimal");
+  CHECK(table[17].best_known == 33337);
+  CHECK(table[17].m == 1999000);
 
   const sbmc::BestKnownEntry* g2 = sbmc::find_best_known(table, "G2");
   REQUIRE(g2 != nullptr);

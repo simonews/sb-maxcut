@@ -1,0 +1,20 @@
+F11R3 2026-12-05T09:12:24Z branch=fase-11 commit=a895c07 driver=621.47 NOTES=AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+MODES: PASS
+BUILD_cuda: PASS (49/49, skipped 0, warnings 0, 161 s)
+CAMPAIGN_RUN: PASS
+CAMPAIGN: 273/273, measured_solve_h=4.712
+E2 dense_n10000_s1 best-found target raised from 386300 (stages) to 386304 (grid)
+E2 G23 dsb level=1000 config=dsb_f1.0_clambda_M4000 tts99_ms=1288.802
+E2 G23 sa level=1000 config=sa_a1.0_b3.0_S1000 tts99_ms=1011.938
+E2 G58 dsb level=995 config=dsb_f0.5_csigma_M2000 tts99_ms=2396.575
+E2 G58 sa level=995 config=sa_a2.0_b3.0_S1000 tts99_ms=2720.893
+E2 G60 dsb level=995 config=dsb_f0.5_csigma_M1000 tts99_ms=2000.505
+E2 G60 sa level=995 config=sa_a2.0_b3.0_S1000 tts99_ms=3315.717
+E2 G77 dsb level=990 config=dsb_f1.0_csigma_M4000 tts99_ms=26814.622
+E2 G77 sa level=995 config=sa_a2.0_b2.0_S8000 tts99_ms=133038.26322699792
+E2 dense_n5000_s1 dsb level=1000 config=dsb_f1.0_csigma_M4000 tts99_ms=4836.994
+E2 dense_n10000_s1 dsb level=1000 config=dsb_f1.0_csigma_M8000 tts99_ms=728981.6746660073
+E2 dense_n20000_s1 dsb level=995 config=dsb_f1.0_clambda_M1000 tts99_ms=13483.556
+E2_ANALYSIS: PASS (7 dSB, 4 SA)
+GIT_STATUS: PASS (302 entries in results/f11/e2/ and results/f11/r3/)
+F11R3_VERDICT: PASS (total 12805 s; full logs: /home/simone/sbmc_logs/f11r3/run.QTo1ye5d)

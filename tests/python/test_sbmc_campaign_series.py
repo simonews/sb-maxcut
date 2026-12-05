@@ -109,6 +109,14 @@ class Report:
             self.failures += 1
 
 
+def stderr_of(process):
+    """Ignore only the two known Kaggle sitecustomize diagnostic lines."""
+    ignored = {"Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+               "ModuleNotFoundError: No module named 'wrapt'"}
+    return "".join(line for line in process.stderr.splitlines(keepends=True)
+                   if line.strip() not in ignored)
+
+
 def campaign_text(output: Path, run: str, spectrum: str, series: str, instance: str,
                   campaign_extra: str = "", extra: str = "", name: str = "series") -> str:
     return (f'[campaign]\nname = "{name}"\noutput = "{output}"\nsbmc_run = "{run}"\n'
@@ -194,8 +202,8 @@ def main() -> int:
     for option in (["--affinity", "p1", *complete], ["--print-topology"]):
         result = subprocess.run([run_exe, *option], capture_output=True, text=True, check=False)
         report.check(f"sbmc_run {option[0]} on Linux: exit 2, Windows only",
-                     result.returncode == 2 and "available only on Windows" in result.stderr,
-                     f"exit {result.returncode}: {result.stderr.strip().splitlines()[0]}")
+                     result.returncode == 2 and "available only on Windows" in stderr_of(result),
+                     f"exit {result.returncode}: {stderr_of(result).strip().splitlines()[0]}")
     result = subprocess.run([run_exe, "--version"], capture_output=True, text=True, check=False)
     report.check("sbmc_run --version", result.returncode == 0 and re.fullmatch(
         r"sbmc_run git_hash=\S+ dirty=-?[01] compiler=.+ build_type=\S+\n", result.stdout)
@@ -230,10 +238,10 @@ def main() -> int:
         path = work / f"bad_{k}.toml"
         path.write_text(text, encoding="utf-8")
         result = runner("run", str(path), "--notes", "x", "--dry-run")
-        ok = (result.returncode == 2 and result.stderr.startswith("sbmc_campaign: ")
-              and str(path) in result.stderr and not output.exists())
+        ok = (result.returncode == 2 and stderr_of(result).startswith("sbmc_campaign: ")
+              and str(path) in stderr_of(result) and not output.exists())
         report.check(f"validation, {name}: exit 2, no file", ok,
-                     f"exit {result.returncode}: {result.stderr.strip()}")
+                     f"exit {result.returncode}: {stderr_of(result).strip()}")
 
     # 3. Dry run.
     output = work / "campaign"
@@ -250,7 +258,7 @@ def main() -> int:
     ids = [c[c.index("--tag") + 1] for c in commands]
     report.check("dry run: 10 lines in the order grid, series, threads",
                  result.returncode == 0 and ids == expected_ids and not output.exists(),
-                 f"exit {result.returncode}, {len(lines)} lines {result.stderr.strip()}")
+                 f"exit {result.returncode}, {len(lines)} lines {stderr_of(result).strip()}")
     problems = []
     for c, config_id in zip(commands, ids):
         windows = "_win-p_" in config_id
@@ -282,7 +290,7 @@ def main() -> int:
     first = shlex.split(result.stdout.splitlines()[0].split(": ", 1)[1]) if result.stdout else []
     bk = first[first.index("--best-known") + 1] if "--best-known" in first else ""
     report.check("dry run, target best-known: --best-known from the copy",
-                 bk == f"{DRIVE}\\src\\data\\best_known.csv", bk or result.stderr.strip())
+                 bk == f"{DRIVE}\\src\\data\\best_known.csv", bk or stderr_of(result).strip())
 
     # 4. Real run, then a second run. Stale work files of the first Windows configuration.
     stale = [dest / "runs" / "series" / "s24" / "sa" / f"{expected_ids[0]}.csv",
@@ -295,7 +303,7 @@ def main() -> int:
     dry = [" ".join(c[1:]).replace("--notes dry", "--notes real") for c in commands
            if "_win-p_" in c[c.index("--tag") + 1]]
     report.check("real run: 10 configurations done", result.returncode == 0 and len(done) == 10,
-                 f"exit {result.returncode}, {len(done)} done {result.stderr.strip()[-200:]}")
+                 f"exit {result.returncode}, {len(done)} done {stderr_of(result).strip()[-200:]}")
     report.check("real run: the wrapper got the arguments of the dry run", calls() == dry,
                  f"{len(calls())} calls")
     folders = set((work / "wrapper.log.cwd").read_text(encoding="utf-8").splitlines())
@@ -313,7 +321,7 @@ def main() -> int:
                  len(skips) == 10 and len(calls()) == 4, f"{len(skips)} skip")
     result = runner("status", str(config))
     report.check("status: 10 done", "STATUS_TOTAL configurations=10 done=10 " in result.stdout,
-                 result.stdout.strip().splitlines()[-1] if result.stdout else result.stderr)
+                 result.stdout.strip().splitlines()[-1] if result.stdout else stderr_of(result))
 
     # 5. The Windows copy: a failure, then the resumed run; missing file, commit, UNC.
     fail_output = work / "fails"
@@ -349,7 +357,7 @@ def main() -> int:
                         encoding="utf-8")
         start = len(calls())
         result = runner("run", str(path), "--notes", name, extra_env=extra_env)
-        message = result.stdout + result.stderr
+        message = result.stdout + stderr_of(result)
         report.check(f"{name}: exit 1, nothing run, message", result.returncode == 1
                      and len(calls()) == start and expected in message
                      and not (out / "s24").exists(),

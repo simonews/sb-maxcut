@@ -122,6 +122,14 @@ class Report:
 # --- Fixture --------------------------------------------------------------------------------
 
 
+def stderr_of(process):
+    """Ignore only the two known Kaggle sitecustomize diagnostic lines."""
+    ignored = {"Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+               "ModuleNotFoundError: No module named 'wrapt'"}
+    return "".join(line for line in process.stderr.splitlines(keepends=True)
+                   if line.strip() not in ignored)
+
+
 def results_row(**values: str) -> dict[str, str]:
     row = {c: "" for c in RESULTS_COLUMNS}
     row.update({"schema_version": "1", "git_hash": "unknown", "dirty": "0", "host": "fixture",
@@ -343,7 +351,7 @@ def main() -> int:
     rows = read_summary(summary_csv)
     report.check("whole fixture: exit 0 and nine lines", result.returncode == 0 and len(rows) == 9,
                  f"exit {result.returncode}, {len(rows)} lines"
-                 + (f": {result.stderr.strip()}" if result.stderr.strip() else ""))
+                 + (f": {stderr_of(result).strip()}" if stderr_of(result).strip() else ""))
     skip_lines = [line for line in result.stdout.splitlines() if line.startswith("SKIP ")]
     done = [line for line in result.stdout.splitlines() if line.startswith("TTS_DONE ")]
     report.check("one SKIP line and TTS_DONE",
@@ -454,7 +462,7 @@ def main() -> int:
                     writer.writerows([[r[c] for c in REPLICA_COLUMNS] for r in replica_rows])
             arguments += ["--replicas", str(bad_replicas)]
         result = run(arguments + extra + ["--bootstrap", "0"])
-        first = result.stderr.strip().splitlines()[0:1]
+        first = stderr_of(result).strip().splitlines()[0:1]
         report.check(f"exit 1: {name}",
                      result.returncode == 1 and bool(first) and first[0].startswith("sbmc_tts: "),
                      f"exit {result.returncode}: {first}")
@@ -499,7 +507,7 @@ def main() -> int:
     ]
     for name, arguments in usage_cases:
         result = run(arguments)
-        first = result.stderr.strip().splitlines()[0:1]
+        first = stderr_of(result).strip().splitlines()[0:1]
         relaxed = "without --replicas" not in name or (
             bool(first) and "relaxed targets need --replicas" in first[0])
         report.check(f"exit 2: {name}",
@@ -537,7 +545,7 @@ def main() -> int:
     report.check("schema 2: exit 0, nine lines, the header of the summary",
                  result.returncode == 0 and len(rows2) == 9 and header2 == SUMMARY_COLUMNS_2,
                  f"exit {result.returncode}, {len(rows2)} lines, {len(header2)} columns"
-                 + (f": {result.stderr.strip()}" if result.stderr.strip() else ""))
+                 + (f": {stderr_of(result).strip()}" if stderr_of(result).strip() else ""))
     wrong = []
     for row in rows2:
         key = (row.get("instance"), row.get("target_permille"))
@@ -590,7 +598,7 @@ def main() -> int:
             writer.writerow(columns)
             writer.writerows([[r.get(c, "") for c in columns] for r in results2])
         result = run(["--results", str(bad2), "--targets", "1000", "--bootstrap", "0"])
-        first = result.stderr.strip().splitlines()[0:1]
+        first = stderr_of(result).strip().splitlines()[0:1]
         report.check(f"exit 1: the header of schema 2 {name}",
                      result.returncode == 1 and bool(first) and first[0].startswith("sbmc_tts: ")
                      and "results schema 1 or 2" in first[0], f"exit {result.returncode}: {first}")

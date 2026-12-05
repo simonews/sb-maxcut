@@ -113,7 +113,7 @@ def main(args):
         for name, instance in (("four", FOUR), ("gset", GSET)):
             common = base(instance)
             rows, per, _ = run(f"{variant}_{name}", common, variant,
-                               ["--threads", "34", "--no-telemetry"])
+                               ["--threads", "34", "--no-telemetry", "--gpu-check", "host"])
             for row in rows:
                 require(all(row[c] for c in METADATA), f"{name}: missing GPU metadata")
                 require(not any(row[c] for c in TELEMETRY), f"{name}: unexpected telemetry")
@@ -157,8 +157,10 @@ def main(args):
     print("telemetry: PASS")
 
     for variant in ("g1", "g2"):
-        a, ap, _ = run("threads0", base(GSET), variant, ["--threads", "0", "--no-telemetry"])
-        b, bp, _ = run("threads2", base(GSET), variant, ["--threads", "2", "--no-telemetry"])
+        a, ap, _ = run("threads0", base(GSET), variant,
+                       ["--threads", "0", "--no-telemetry", "--gpu-check", "host"])
+        b, bp, _ = run("threads2", base(GSET), variant,
+                       ["--threads", "2", "--no-telemetry", "--gpu-check", "host"])
         require(all(x["threads"] == "4" for x in a) and all(x["threads"] == "2" for x in b),
                 "check_threads teams")
         compare(a, b, [c for c in RESULTS_COLUMNS_2 if c not in (*TIMES, "threads", "timestamp")])
@@ -207,6 +209,20 @@ def main(args):
             compare(results[1][1], gp,
                     [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
         print(f"{name} lt-candidates: PASS")
+    for variant in ("g1", "g2"):
+        for name, common in (("gset", base(GSET)),
+                             ("dense", ["--dense", "300", "--instance-seed", "1", "--algo", "dsb",
+                                        "--replicas", "33", "--steps", "100", "--dt", "0.5",
+                                        "--warmup", "0", "--target", "0"])):
+            opts = ["--threads", "4", "--no-telemetry", "--gpu-check"]
+            host, hp, _ = run(f"{variant}_{name}_host", common, variant, opts + ["host"])
+            device, dp, _ = run(f"{variant}_{name}_device", common, variant, opts + ["device"])
+            compare(host, device, [c for c in RESULTS_COLUMNS_2
+                                   if c not in (*TIMES, "timestamp", "threads")])
+            compare(hp, dp, [c for c in REPLICA_COLUMNS if c != "timestamp"])
+            require(all(x["threads"] == "4" for x in host), "host team")
+            require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
+            print(f"{variant} {name} check modes: PASS")
     print("RUN_GPU_VERDICT: PASS")
     return 0
 

@@ -3,6 +3,71 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F11-R3] - 2026-12-04
+
+Phase 11, part 3: tune dSB on G2 and SA on C2 for the large E2 instances.
+
+### Added
+
+- `bench/configs/f11_e2.toml`: 270 grid configurations and three dense target stages.
+- `scripts/laptop/f11r3.sh`: validate CUDA, run or resume E2, and summarize the analysis.
+- Best-known cut records for G23, G58, G60 and G77.
+
+### Changed
+
+- The campaign runner supports dSB on G1 and G2 and allows a grid method to omit instances.
+- E2 plots show the solver variants and omit pairs without grid configurations.
+
+### Notes
+
+- The G-set grids have equal configuration counts per method. The synthetic dense grids
+  run dSB only (D10). The laptop run uses driver 621.47 and the Performance profile.
+- The test counts remain 36 CPU, 49 CUDA and 46 T4.
+
+## [F11-R2] - 2026-12-04
+
+Phase 11, part 2: fix the shared G1/G2 padding and rerun laptop validation.
+
+### Fixed
+
+- G1 and G2 round N_pad up to a multiple of 128 to avoid an out-of-bounds read past J by
+  the fourth cuBLASLt heuristic candidate (CUTLASS IMMA 64 x 64 x 32) when N_pad is not a
+  multiple of 64.
+- Diagnostic runs: n=1031 (N_pad=1056), R=1024, 0 errors with 1–3 candidates and 53 with 4–8;
+  n=2000 (N_pad=2016), R=1024, 189 errors; n=1024/1088 or R=33/128 at n=1031, 0 errors.
+
+### Changed
+
+- The laptop script also runs memcheck on strict G2 with eight candidates, R=1024, two steps,
+  and dense n=1031 and n=2000. All five sanitizer cases must pass before measurements.
+- The script writes results to `results/f11/r2/` and full logs to `~/sbmc_logs/f11r2/`.
+
+### Notes
+
+- Product work scales as N_pad² R. The expected increase is about 25% at n=800 (800 to 896)
+  and small at large n (20000 to 20096). These are estimates of work, independent of timings.
+- Phase 08 benchmarks still use their own multiple of 32. Test counts stay at 36 CPU,
+  49 CUDA and 46 T4.
+
+## [F11-R1] - 2026-12-02
+
+Phase 11, part 1: reduce the final check cost for G1 and G2 and prepare GPU tuning pilots.
+
+### Added
+
+- GPU energy verification for every replica and independent host checks for up to three cuts.
+- `--gpu-check device|host` and `scripts/laptop/f11r1.sh` for validation and pilot measurements.
+
+### Changed
+
+- Device verification is the default; host mode preserves the previous direct-cut check.
+- Kaggle scripts unset MPLBACKEND; affected Python tests filter two exact sitecustomize lines.
+
+### Notes
+
+- No change to the integration steps, device buffer sizes or CSV schemas.
+- Test counts remain 36 CPU, 49 CUDA and 46 T4.
+
 ## [F10-R3] - 2026-11-30
 
 Phase 10, part 3 of 3: a single Kaggle session on the two T4s, with builds and tests for sm_75,

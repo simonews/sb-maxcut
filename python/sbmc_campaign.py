@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""sbmc_campaign: the resumable runner of the measurement campaigns of sbmc_run (phase 07).
+"""sbmc_campaign: the resumable runner of the measurement campaigns of sbmc_run.
+
+Phase 11 adds GPU dSB and grids with different sets of instances for each method.
 
 Usage (from the repository root, or with --root):
   python3 python/sbmc_campaign.py run CONFIG --notes TEXT [--dry-run] [--stage NAME]
@@ -38,16 +40,16 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
   family = "G1"                            # optional: the evaluation instance of its family
   note = "..."                             # optional: a note for the tables of the analysis
 
-  [[method]]                               # one or more; id "sa" (variant "c2") or "dsb" ("c1")
+  [[method]]                               # one or more; id "sa" (variant "c2")
   id = "sa"
   variant = "c2"
   a = [0.5, 1.0, 2.0]                      # sa: beta0 = a / h
   b = [2.0, 3.0]                           # sa: beta1 = b / w
-  steps = { G2 = [1000, 2000, 4000, 8000] }  # one list per instance: S (sa) or M (dsb)
+  steps = { G2 = [1000, 2000, 4000, 8000] }  # in a grid, omitted instances skip this method
 
   [[method]]
   id = "dsb"
-  variant = "c1"
+  variant = "c1"                           # dSB accepts "c1", "g1" or "g2"
   f = [0.25, 0.5, 1.0]                     # dsb: --dt auto --dt-factor f
   c0 = ["sigma", "lambda"]                 # dsb: --c0 auto (rule sigma) | --c0 lambda
   steps = { G2 = [1000, 2000, 4000, 8000] }
@@ -88,7 +90,7 @@ executable is the sbmc_run of the series. Each configuration is one call:
            --replica-out <output>/raw/<instance>/<method>/<configuration>_replicas.csv
 
 with the parameters "--algo sa --variant c2 --sweeps S --beta0 repr(a/h) --beta1 repr(b/w)" or
-"--algo dsb --variant c1 --steps M --dt auto --dt-factor repr(f) --c0 auto|lambda", from the
+"--algo dsb --variant <variant> --steps M --dt auto --dt-factor repr(f) --c0 auto|lambda", from the
 repository root, in the environment of the runner without the OMP_* variables; the stdout of
 sbmc_run goes to the log of the campaign, its stderr to the log and to stderr. A series of
 platform windows adds "--affinity <rule>" (and "--best-known <file>" with the target best-known),
@@ -164,7 +166,7 @@ EXIT_OK, EXIT_DATA, EXIT_USAGE = 0, 1, 2
 NAME_RE = re.compile(r"[a-z0-9_]+\Z")
 ID_RE = re.compile(r"[A-Za-z0-9_]+\Z")
 DECIMAL_RE = re.compile(r"[0-9]+\Z")
-METHODS = {"sa": "c2", "dsb": "c1"}  # method -> its variant
+METHODS = {"sa": ("c2",), "dsb": ("c1", "g1", "g2")}  # method -> allowed variants
 C0_RULES = {"sigma": "auto", "lambda": "lambda"}  # rule -> value of --c0
 GRID = "grid"
 BEST_KNOWN_FILE = "data/best_known.csv"
@@ -450,17 +452,19 @@ def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Metho
     check.keys(["id", "variant", "steps"] + ([] if selection else list(relative)),
                ["selection"] if selection else [])
     variant = check.string("variant")
-    if variant != METHODS[method]:
-        check.fail(f"key 'variant': '{variant}' is not the variant of {method} "
-                   f"({METHODS[method]})")
+    if variant not in METHODS[method]:
+        check.fail(f"key 'variant': {variant!r} is invalid for {method} "
+                   f"(allowed: {', '.join(METHODS[method])})")
     steps_value = check.table["steps"]
     steps: tuple[tuple[str, tuple[int, ...]], ...] | None
     if selection and steps_value == "selected":
         steps = None
     else:
         if not isinstance(steps_value, dict):
-            check.fail("key 'steps': expected a table of arrays (one per instance)"
+            check.fail("key 'steps': expected a table of arrays keyed by instance"
                        + (" or \"selected\"" if selection else ""))
+        if not steps_value:
+            check.fail("key 'steps': the table must list at least one instance")
         unknown = sorted(set(steps_value) - set(instance_ids))
         if unknown:
             check.fail(f"key 'steps': '{unknown[0]}' is not the id of an instance")
@@ -468,7 +472,9 @@ def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Metho
         for instance_id in instance_ids:
             values = steps_value.get(instance_id)
             if values is None:
-                check.fail(f"key 'steps': no steps for the instance '{instance_id}'")
+                if selection:
+                    check.fail(f"key 'steps': no steps for the instance '{instance_id}'")
+                continue
             if not isinstance(values, list) or not values:
                 check.fail(f"key 'steps.{instance_id}': expected a non-empty array of integers")
             for value in values:
@@ -742,12 +748,13 @@ def _expand(campaign: Campaign, root: Path | None,
                         raise DataError(f"{path}: steps = '{row['steps']}' is not an integer >= 1")
                     steps_list = (int(row["steps"]),)
             else:
+                steps_list = method.steps_of(instance.id)
+                if steps_list is None:
+                    continue
                 if method.id == "sa":
                     product = [(a, b, None, None) for a in method.a for b in method.b]
                 else:
                     product = [(None, None, f, c0) for f in method.f for c0 in method.c0]
-                steps_list = method.steps_of(instance.id)
-                assert steps_list is not None
             points = [(s, t) for s in campaign.series for t in s.threads] or [(None, None)]
             for a, b, f, c0 in product:
                 for steps in steps_list:
