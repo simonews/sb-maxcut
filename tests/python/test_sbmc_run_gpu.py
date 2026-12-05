@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""F10-R2: integration tests of sbmc_run G1 and G2; exit 77 without a usable device."""
+"""F10-R2 and F12-R2: integration tests of sbmc_run G1, G2 and G4; exit 77 without a device.
+
+G4 (F12-R2) takes every check of G2 (rows, metadata, teams, strict equality with C0 and C1, the
+device and check modes) and in every build gives the rows and replica files of G2 (all but
+timestamp and variant). In addition: the forced configurations (warp_rows with R <= 32,
+tile_small, tile_large) give the rows of the automatic choice but the times, with candidates=1
+and chosen = the forced index; product popc_b1 on a dense instance and popc_b2 on G1;
+--bit-encoding 2 on a dense instance gives popc_b2 and the same rows; --bit-encoding 1 on G1 is an
+error of the solver (exit status 1, no row); one line "sbmc_run: g4 call=" per call, warm-ups
+included, in the order of the calls.
+"""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +31,10 @@ TIMES = ("t_setup_ms", "t_solve_ms", "t_step_us", "t_prep_ms", "t_run_ms", "t_ch
 EQUAL_FIELDS = ("best_cut", "mean_cut", "n_success", "p_s", "dt", "c0")
 FOUR = "tests/data/four_nodes.rudy"
 GSET = "data/gset/G1"
+CONFIGS = ("warp_rows", "tile_small", "tile_large")  # kSbBitsConfigs, src/gpu/sb_bits.hpp
+G4_REPORT = re.compile(r"sbmc_run: g4 call=(\d+) replicas=(\d+) product=(popc_b1|popc_b2) "
+                       r"candidates=(\d+) chosen=(\d+) tuning_ms=(\d+\.\d{3}) algorithm=(\S+)")
+REPLICA_EQUAL = [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")]
 
 
 def require(condition, detail):
@@ -44,6 +58,25 @@ def compare(left, right, fields):
             require(a[field] == b[field], f"row {i + 2}, {field}: {a[field]!r} != {b[field]!r}")
 
 
+def g4_reports(proc, calls, replicas, product, forced=None):
+    """The lines "sbmc_run: g4 call=" of one invocation: one per call, in order."""
+    lines = [line for line in proc.stderr.splitlines() if line.startswith("sbmc_run: g4 call=")]
+    require(len(lines) == calls, f"expected {calls} g4 reports, got {lines}")
+    chosen_names = []
+    for i, line in enumerate(lines, 1):
+        match = G4_REPORT.fullmatch(line)
+        require(match is not None, f"malformed g4 report: {line}")
+        call, r, count, chosen = (int(match.group(k)) for k in (1, 2, 4, 5))
+        require(call == i and r == replicas and match.group(3) == product, line)
+        require(0 <= chosen < len(CONFIGS) and match.group(7) == CONFIGS[chosen], line)
+        if forced is None:
+            require(count == (3 if r <= 32 else 2) and (r <= 32 or chosen > 0), line)
+        else:
+            require(count == 1 and chosen == CONFIGS.index(forced), line)
+        chosen_names.append(CONFIGS[chosen])
+    return chosen_names
+
+
 def check_times(row):
     prep, run, check, solve, step = (float(row[c]) for c in (
         "t_prep_ms", "t_run_ms", "t_check_ms", "t_solve_ms", "t_step_us"))
@@ -52,6 +85,52 @@ def check_times(row):
     steps = int(row["steps"])
     require(abs(step - run * 1000 / steps) <= 0.0005 + 0.0005 * 1000 / steps,
             "step time does not match run time")
+
+
+def g4_checks(run, invoke, base, work):
+    """F12-R2: the options of G4 and its reports on stderr."""
+    times = (*TIMES, "timestamp")
+    # The forced configurations on G1 with R = 32 (warp_rows allowed): the rows of the automatic
+    # choice but the times; one report per call, warm-up included.
+    common = base(GSET, 32)
+    common[common.index("--warmup") + 1] = "1"
+    auto, auto_per, proc = run("g4_config_auto", common, "g4", ["--no-telemetry"])
+    g4_reports(proc, 3, 32, "popc_b2")
+    for config in CONFIGS:
+        rows, per, proc = run(f"g4_config_{config}", common, "g4",
+                              ["--no-telemetry", "--bit-config", config])
+        g4_reports(proc, 3, 32, "popc_b2", forced=config)
+        compare(rows, auto, [c for c in RESULTS_COLUMNS_2 if c not in times])
+        compare(per, auto_per, [c for c in REPLICA_COLUMNS if c != "timestamp"])
+    print("g4 forced configurations: PASS")
+    # The encodings on a dense instance: auto is 1 bit there; 2 bits give the same rows, and so
+    # does G2.
+    dense = ["--dense", "300", "--instance-seed", "1", "--algo", "dsb", "--replicas", "33",
+             "--steps", "100", "--dt", "0.5", "--warmup", "0", "--target", "0"]
+    one, one_per, proc = run("g4_dense_auto", dense, "g4", ["--no-telemetry"])
+    g4_reports(proc, 2, 33, "popc_b1")
+    rows, per, proc = run("g4_dense_bits1", dense, "g4", ["--no-telemetry", "--bit-encoding", "1"])
+    g4_reports(proc, 2, 33, "popc_b1")
+    compare(rows, one, [c for c in RESULTS_COLUMNS_2 if c not in times])
+    rows, per, proc = run("g4_dense_bits2", dense, "g4", ["--no-telemetry", "--bit-encoding", "2"])
+    g4_reports(proc, 2, 33, "popc_b2")
+    compare(rows, one, [c for c in RESULTS_COLUMNS_2 if c not in times])
+    compare(per, one_per, [c for c in REPLICA_COLUMNS if c != "timestamp"])
+    rows, per, proc = run("g4_dense_g2", dense, "g2", ["--no-telemetry"])
+    compare(rows, one, EQUAL_FIELDS)
+    compare(per, one_per, REPLICA_EQUAL)
+    require(not any(line.startswith("sbmc_run: g4 call=") for line in proc.stderr.splitlines()),
+            "g2 wrote a g4 report")
+    print("g4 encodings: PASS")
+    # One bit on a graph that is not complete: an error of the solver, no row.
+    path = work / "g4_bits1_g1.csv"
+    path.unlink(missing_ok=True)
+    bad = invoke(base(GSET, 4, 10) + ["--variant", "g4", "--no-telemetry",
+                                      "--bit-encoding", "1", "--out", str(path)])
+    require(bad.returncode == 1 and "run_sb_gpu_bits: " in bad.stderr
+            and "1-bit encoding" in bad.stderr and not path.exists()
+            and "sbmc_run: g4 call=" not in bad.stderr, f"--bit-encoding 1 on G1: {bad.stderr}")
+    print("g4 errors: PASS")
 
 
 def main(args):
@@ -109,11 +188,12 @@ def main(args):
             compare(rows, cpu, EQUAL_FIELDS)
             compare(per, cpu_per, [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
 
-    for variant in ("g1", "g2"):
+    g2_points = {}
+    for variant in ("g1", "g2", "g4"):
         for name, instance in (("four", FOUR), ("gset", GSET)):
             common = base(instance)
-            rows, per, _ = run(f"{variant}_{name}", common, variant,
-                               ["--threads", "34", "--no-telemetry", "--gpu-check", "host"])
+            rows, per, proc = run(f"{variant}_{name}", common, variant,
+                                  ["--threads", "34", "--no-telemetry", "--gpu-check", "host"])
             for row in rows:
                 require(all(row[c] for c in METADATA), f"{name}: missing GPU metadata")
                 require(not any(row[c] for c in TELEMETRY), f"{name}: unexpected telemetry")
@@ -129,14 +209,21 @@ def main(args):
                 compare(rows, g1, EQUAL_FIELDS)
                 compare(per, gp,
                         [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
+            if variant == "g2":
+                g2_points[name] = rows, per
+            if variant == "g4":
+                # Every build: the bits of G2 (both products are exact integer counts).
+                g4_reports(proc, 2, 33, "popc_b2")
+                compare(rows, g2_points[name][0], EQUAL_FIELDS)
+                compare(per, g2_points[name][1], REPLICA_EQUAL)
             print(f"{variant} {name}: PASS")
 
         if args.strict_fp == "1":
             common = base(GSET, dt="auto") + ["--c0", "lambda"]
             rows, per, _ = run(f"{variant}_auto", common, variant, ["--no-telemetry"])
             strict_compare(f"{variant}_auto", common, rows, per)
-            if variant == "g2":
-                g1, gp, _ = run("g1_pair_auto", common, "g1", ["--no-telemetry"])
+            if variant in ("g2", "g4"):
+                g1, gp, _ = run(f"g1_pair_auto_{variant}", common, "g1", ["--no-telemetry"])
                 compare(rows, g1, EQUAL_FIELDS)
                 compare(per, gp,
                         [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
@@ -156,7 +243,7 @@ def main(args):
             f"missing sampler warning: {proc.stderr}")
     print("telemetry: PASS")
 
-    for variant in ("g1", "g2"):
+    for variant in ("g1", "g2", "g4"):
         a, ap, _ = run("threads0", base(GSET), variant,
                        ["--threads", "0", "--no-telemetry", "--gpu-check", "host"])
         b, bp, _ = run("threads2", base(GSET), variant,
@@ -209,7 +296,7 @@ def main(args):
             compare(results[1][1], gp,
                     [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
         print(f"{name} lt-candidates: PASS")
-    for variant in ("g1", "g2"):
+    for variant in ("g1", "g2", "g4"):
         for name, common in (("gset", base(GSET)),
                              ("dense", ["--dense", "300", "--instance-seed", "1", "--algo", "dsb",
                                         "--replicas", "33", "--steps", "100", "--dt", "0.5",
@@ -223,6 +310,7 @@ def main(args):
             require(all(x["threads"] == "4" for x in host), "host team")
             require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
             print(f"{variant} {name} check modes: PASS")
+    g4_checks(run, invoke, base, work)
     print("RUN_GPU_VERDICT: PASS")
     return 0
 

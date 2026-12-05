@@ -45,7 +45,9 @@ struct SbGpuReport {
   std::string product;
   std::string algorithm;
   int candidates = 0;
-  int chosen = 0;  // index among the usable candidates, in heuristic order
+  // G1: 0; G2: index among the usable candidates, in heuristic order; G4: index of the chosen
+  // configuration in the table of configurations (kSbBitsConfigs of src/gpu/sb_bits.hpp).
+  int chosen = 0;
   double tuning_ms = 0.0;
 };
 
