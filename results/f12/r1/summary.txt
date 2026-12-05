@@ -1,0 +1,19 @@
+F12R1 2026-12-05T18:18:39Z branch=fase-12 commit=a03b369 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47"
+MODES: PASS
+BUILD_cpu-strict: PASS (36/36, skipped 0, warnings 0, 63 s)
+BUILD_cpu: PASS (36/36, skipped 0, warnings 0, 60 s)
+BUILD_cuda-strict: PASS (50/50, skipped 0, warnings 0, 174 s)
+BUILD_cuda: PASS (50/50, skipped 0, warnings 0, 159 s)
+TEST_SB_BITS_cuda-strict: PASS (H 63/63, T4 157/157, T7 13/13, EQ 13/13, INV 28/28; exit 0)
+TEST_SB_BITS_cuda: PASS (H 63/63, T4 157/157, T7 only in the strict presets, EQ 13/13, INV 28/28; exit 0)
+TEST_SB_GPU_cuda-strict: PASS (H 148/148, T3 59/59, T7 37/37, INV 40/40; exit 0; G1_H=82/82 G1_T3=11/11 G1_T7=13/13 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=24/24 G2_INV=21/21)
+INFO G1_G2_cuda: 12/12 EQUAL
+TEST_SB_GPU_cuda: PASS (H 148/148, T3 59/59, T7 only in the strict presets, INV 40/40; exit 0; G1_H=82/82 G1_T3=11/11 G1_T7=0/0 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=0/0 G2_INV=21/21)
+BITS_CHOSEN_cuda-strict: G1 popc_b2: R=1=warp_rows R=32=tile_small R=33=tile_small R=1024=tile_small; dense_1031 popc_b1: R=1=tile_small R=32=tile_small R=33=tile_small R=1024=tile_small; complete_200 popc_b1: R=33=tile_small
+BITS_CHOSEN_cuda: G1 popc_b2: R=1=warp_rows R=32=tile_small R=33=tile_small R=1024=tile_small; dense_1031 popc_b1: R=1=tile_small R=32=tile_small R=33=tile_small R=1024=tile_small; complete_200 popc_b1: R=33=tile_small
+SANITIZER_memcheck_test_sb_bits_cuda-strict: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_BITS_VERDICT: PASS)
+SANITIZER_memcheck_test_sb_bits_cuda: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_BITS_VERDICT: PASS)
+SANITIZER_memcheck_test_sb_gpu_cuda-strict: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_GPU_VERDICT: PASS)
+SANITIZER_racecheck_test_sb_bits_cuda-strict: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_BITS_VERDICT: PASS)
+GIT_STATUS: PASS (9 entries, all in results/f12/r1/)
+F12R1_VERDICT: PASS (total 829 s; full logs: /home/simone/sbmc_logs/f12r1/)
