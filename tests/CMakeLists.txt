@@ -1,22 +1,23 @@
 # Tests: doctest unit tests (cpu), Python tests (python), tests of applications (apps), tool tests
-# (tools), CUDA tests and smoke tests (gpu, tile, probe). Folders: core/ (unit tests of
-# sbmc::core, executables in <build>/tests/core/, among them T6 on data/gset/, K2000 on
-# data/raw/k2000/ and the estimate of the spectrum of J); cpu/ (unit tests of sbmc::cpu, executables
-# in <build>/tests/cpu/: C0, C1 with T7, the reference of simulated annealing, C2, the exact
-# enumeration C3, T2, solver times and sbmc_run --affinity masks); data/ (input files of tests).
-# python/ contains tests run with the interpreter chosen by the root CMakeLists.txt: the reference
-# P0, T8 with traces in <build>/tests/python/, the data of data/, the time-to-solution tool with
-# files in <build>/tests/tts/, the campaign analyses of phase 07 (E2, E3, the external check with
+# (tools), CUDA tests and smoke tests (gpu, tile, probe). Folders: core/ (unit tests of sbmc::core,
+# executables in <build>/tests/core/, among them T6 on data/gset/, K2000 on data/raw/k2000/ and the
+# estimate of the spectrum of J); cpu/ (unit tests of sbmc::cpu, executables in <build>/tests/cpu/:
+# C0, C1 with T7, the reference of simulated annealing, C2, the exact enumeration C3, T2, solver
+# times and sbmc_run --affinity masks); data/ (input files of tests). python/ contains tests run
+# with the interpreter chosen by the root CMakeLists.txt: the reference P0, T8 with traces in
+# <build>/tests/python/, the data of data/, the time-to-solution tool with files in
+# <build>/tests/tts/, the campaign analyses of phase 07 (E2, E3, the external check with
 # dwave-samplers, E9) with files in <build>/tests/e2/, e3/, dwave/ and e9/, microbenchmark analysis
-# of phase 08 with files in <build>/tests/micro/, and python/sbmc_g1.py and python/sbmc_g2.py with
-# files in <build>/tests/g1/ and g2/. Label apps: sbmc_run with files in <build>/tests/apps/,
-# sbmc_bruteforce in <build>/tests/bruteforce/, sbmc_spectrum in <build>/tests/spectrum/ and the
-# campaign runner in <build>/tests/campaign/ and, with series, <build>/tests/series/. Folder tools/
-# contains tests of sbmc_trace and sbmc_sa_thresholds (executables in <build>/tests/tools/).
-# Folder gpu/ contains CUDA tests (executables in <build>/tests/gpu/): from phase 08 the GPU base,
-# telemetry (fake nvidia-smi scripts in <build>/tests/telemetry/) and layout benchmark; from phase
-# 09 G1 (dSB FP32), phase 10 G2 (INT8) and phase 11 the device and host final checks. sbmc_bench is
-# tested from python/ with files in <build>/tests/bench/. Folder smoke/ contains CUDA smoke tests
+# of phase 08 with files in <build>/tests/micro/, and python/sbmc_g1.py, sbmc_g2.py and sbmc_g4.py
+# with files in <build>/tests/g1/, g2/ and g4/. Label apps: sbmc_run with files in
+# <build>/tests/apps/, sbmc_bruteforce in <build>/tests/bruteforce/, sbmc_spectrum in
+# <build>/tests/spectrum/ and the campaign runner in <build>/tests/campaign/ and, with series,
+# <build>/tests/series/. Folder tools/ contains tests of sbmc_trace and sbmc_sa_thresholds
+# (executables in <build>/tests/tools/). Folder gpu/ contains CUDA tests (executables in
+# <build>/tests/gpu/): from phase 08 the GPU base, telemetry (fake nvidia-smi scripts in
+# <build>/tests/telemetry/) and layout benchmark; from phase 09 G1 (dSB FP32), phase 10 G2 (INT8),
+# phase 11 the device and host final checks and phase 12 G4 (the bit product). sbmc_bench is tested
+# from python/ with files in <build>/tests/bench/. Folder smoke/ contains CUDA smoke tests
 # (executables in <build>/tests/smoke/); scripts/ contains tool tests and checks (sync_from_zip.sh,
 # build information, RPATH and SASS of sbmc_bench). Tests unavailable on the current machine exit
 # with 77 (SKIP_RETURN_CODE). On Windows (win-cpu and win-cpu-strict, phase 07 part 4) only C++
@@ -257,6 +258,9 @@ sbmc_add_python_test(test_sbmc_g1 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g1")
 sbmc_add_python_test(test_sbmc_g2 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g2")
+# Phase 12 (F12-R2): the analysis of E6, G4 against G2 as a function of R, on synthetic files.
+sbmc_add_python_test(test_sbmc_g4 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g4")
 if(SBMC_ENABLE_CUDA)
   sbmc_add_python_test(test_sbmc_run_gpu "gpu;apps" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
                        ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
@@ -415,6 +419,24 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_gpu COMMAND test_sb_gpu)
   set_tests_properties(test_sb_gpu PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_gpu>")
+
+  # test_sb_bits (gpu, phase 12): G4 from sbmc/sb_gpu.hpp and src/gpu/sb_bits.hpp. H checks memory,
+  # candidates, the rows in bits against dense_rows_int8 (T5), packing and the preconditions;
+  # T4 checks the field against the int64 product, emulated on the host with the per-word functions
+  # and, with a GPU, with every configuration. T7 compares G4 with C0 in strict presets, EQ with G2
+  # in every preset, INV the replica split, the configurations, the encodings, the report, memory,
+  # device, threads and check modes. Exit 77 without a CUDA device, after H and the host T4.
+  add_executable(test_sb_bits gpu/test_sb_bits.cu)
+  set_target_properties(test_sb_bits PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_bits PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_bits PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_bits COMMAND test_sb_bits)
+  set_tests_properties(test_sb_bits PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_bits>")
 
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.

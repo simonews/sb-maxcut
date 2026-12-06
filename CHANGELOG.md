@@ -3,6 +3,65 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F12-R3] - 2026-12-06
+
+Phase 12, fix of F12-R2: the analysis of E6 no longer rejects the laptop campaign.
+
+### Fixed
+
+- `python/sbmc_g4.py` no longer requires equal `threads` within a group: for G2 and G4 it is
+  the host team of the final check, which changes between repetitions with `--gpu-check device`
+  (1 to 3 replicas checked). `dt`, `c0` and `steps` are still compared. `test_sbmc_g4.py`
+  covers threads 3, 2 and 3 in a group, different steps and threads 0.
+
+## [F12-R2] - 2026-12-05
+
+Phase 12, part 2: G4 in sbmc_run and the E6 campaign, G4 against G2 as a function of R.
+
+### Added
+
+- `sbmc_run --variant g4` with `--bit-encoding auto|1|2` and
+  `--bit-config auto|warp_rows|tile_small|tile_large`; one stderr line per call with the
+  product, the candidates and the chosen configuration.
+- `python/sbmc_g4.py`: step times, traffic model, crossovers with G2, forced configurations
+  against the automatic choice, measured roofs and four plots.
+- `tests/python/test_sbmc_g4.py` and `scripts/laptop/f12r2.sh` (equality of G4 and G2,
+  memcheck, roofs from sbmc_bench bandwidth and compute, E6 measurements and analysis).
+
+### Changed
+
+- `--device`, `--no-telemetry`, `--threads` and `--gpu-check` also accept g4; their messages
+  name it. The comment of `SbGpuReport::chosen` covers G1, G2 and G4.
+- `test_sbmc_run_gpu.py` runs the G2 checks on G4 as well, plus its options and reports.
+
+### Notes
+
+- No performance figures yet: E6 runs on the laptop. The test counts become 37 CPU, 51 CUDA
+  and 48 T4.
+
+## [F12-R1] - 2026-12-05
+
+Phase 12, part 1: add G4, dSB on the GPU with a bit-packed product for +/-1 couplings.
+
+### Added
+
+- `run_sb_gpu_bits`: the shared G1/G2 engine with a XOR/AND/popcount product and the
+  `one_bit` and `two_bit` encodings of J, chosen automatically or forced.
+- Three field configurations (`warp_rows` for R <= 32, `tile_small`, `tile_large`), timed
+  once in preparation; the report names the chosen one.
+- `tests/gpu/test_sb_bits.cu` and `scripts/laptop/f12r1.sh` for validation on the laptop.
+
+### Changed
+
+- The engine products own J and validate their options and instance; G1 and G2 results
+  are unchanged.
+
+### Notes
+
+- G4 accepts only couplings of +1 or -1; `one_bit` also requires every off-diagonal
+  coupling to be nonzero. No performance figures yet. The test counts become 36 CPU,
+  50 CUDA and 47 T4.
+
 ## [F11-R3] - 2026-12-04
 
 Phase 11, part 3: tune dSB on G2 and SA on C2 for the large E2 instances.

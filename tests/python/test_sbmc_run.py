@@ -8,7 +8,10 @@ Checks, as in F04-C2, section 5.9, F05-C2, section 5.9, F06-C1, section 5.11, F0
 section 5.10, F07-C1, section 5.12, and F07-C2, section 5.8:
 1. exit status 2 for the errors of the command line (--variant, --threads, the options of --algo sa
    and --replica-out included; the messages of phase 06 are compared: --variant c2 with dsb and
-   bsb, --threads with c0, --replica-out on the same file as --out, written in four ways);
+   bsb, --threads with c0, --replica-out on the same file as --out, written in four ways; since
+   F12-R2 also those of G4: --variant g4 with bsb and sa, without a CUDA build, --bit-encoding and
+   --bit-config without g4, values outside their lists, --bit-config warp_rows with 33 replicas,
+   whose message in the builds without CUDA is the one of the CUDA build, checked first);
 2. exit status 1 for the errors of the library, of reading and of writing (a CSV or a replica file
    with another header is left unchanged), and for a --replica-out in a loop of symbolic links:
    since F07-R4e the paths that cannot be resolved are compared in their lexically normal form,
@@ -818,6 +821,10 @@ def main() -> int:
         ("--gpu-check foo", four + base + ["--gpu-check", "foo"]),
         ("--algo foo", four + ["--algo", "foo"] + base[2:]),
         ("--variant c3", four + base + ["--variant", "c3"]),
+        ("--bit-encoding 3", four + base + ["--variant", "g4", "--bit-encoding", "3"]),
+        ("--bit-encoding one", four + base + ["--variant", "g4", "--bit-encoding", "one"]),
+        ("--bit-config huge", four + base + ["--variant", "g4", "--bit-config", "huge"]),
+        ("--bit-config 0", four + base + ["--variant", "g4", "--bit-config", "0"]),
         ("--variant c1 --threads 1025", four + base + ["--variant", "c1", "--threads", "1025"]),
         ("--variant c1 --threads -1", four + base + ["--variant", "c1", "--threads", "-1"]),
         ("--variant c1 --threads x", four + base + ["--variant", "c1", "--threads", "x"]),
@@ -867,13 +874,13 @@ def main() -> int:
         ("--variant c2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c2"],
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1 or g2"),
+         "--threads requires --variant c1, c2, g1, g2 or g4"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
-         "--threads requires --variant c1, c2, g1 or g2"),
+         "--threads requires --variant c1, c2, g1, g2 or g4"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1 or g2"),
+         "--threads requires --variant c1, c2, g1, g2 or g4"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2,g1,g2}"),
+         "--variant: c3 not in {c0,c1,c2,g1,g2,g4}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -885,9 +892,10 @@ def main() -> int:
         ("g1 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g1"],
          "--variant g1 requires --algo dsb"),
         ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
-        ("device with c0", four + base + ["--device", "0"], "--device requires --variant g1 or g2"),
+        ("device with c0", four + base + ["--device", "0"],
+         "--device requires --variant g1, g2 or g4"),
         ("no telemetry with c0", four + base + ["--no-telemetry"],
-         "--no-telemetry requires --variant g1 or g2"),
+         "--no-telemetry requires --variant g1, g2 or g4"),
     ]
     if args.cuda == "0":
         sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
@@ -912,12 +920,45 @@ def main() -> int:
     for variant in ("c0", "c1"):
         sa_usage_cases.append((f"gpu-check with {variant}",
                                four + base + ["--variant", variant, "--gpu-check", "host"],
-                               "--gpu-check requires --variant g1 or g2"))
+                               "--gpu-check requires --variant g1, g2 or g4"))
     if args.cuda == "0":
         for variant in ("g1", "g2"):
             sa_usage_cases.append((f"gpu-check with {variant} without CUDA",
                                    four + base + ["--variant", variant, "--gpu-check", "host"],
                                    f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"))
+    # F12-R2: G4. Its messages, in the order of the checks of sbmc_run: --algo, the CUDA build,
+    # --bit-encoding and --bit-config without g4, warp_rows with more than 32 replicas.
+    no_cuda_g4 = "--variant g4 requires a CUDA build (SBMC_ENABLE_CUDA)"
+    sa_usage_cases += [
+        ("g4 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g4"],
+         "--variant g4 requires --algo dsb"),
+        ("g4 with sa", four + sa + ["--variant", "g4"], "--variant g4 requires --algo dsb"),
+        ("g4 with sa and --bit-config",
+         four + sa + ["--variant", "g4", "--bit-config", "tile_small"],
+         "--variant g4 requires --algo dsb"),
+    ]
+    if args.cuda == "0":
+        sa_usage_cases.append(("g4 without CUDA", four + base + ["--variant", "g4"], no_cuda_g4))
+    for variant in ("c0", "c1", "g2"):
+        no_cuda_g2 = args.cuda == "0" and variant == "g2"
+        for option, value in (("--bit-encoding", "1"), ("--bit-encoding", "auto"),
+                              ("--bit-config", "tile_large"), ("--bit-config", "auto")):
+            sa_usage_cases.append((
+                f"{option} {value} with {variant}",
+                four + base + ["--variant", variant, option, value],
+                "--variant g2 requires a CUDA build (SBMC_ENABLE_CUDA)" if no_cuda_g2 else
+                f"{option} requires --variant g4"))
+    sa_usage_cases.append(("--bit-encoding with sa", four + sa + ["--bit-encoding", "2"],
+                           "--bit-encoding requires --variant g4"))
+    warp_rows = four + ["--algo", "dsb", "--replicas", "33", "--steps", "10", "--dt", "1.25",
+                        "--variant", "g4", "--bit-config", "warp_rows"]
+    sa_usage_cases.append(("--bit-config warp_rows with 33 replicas", warp_rows,
+                           "--bit-config warp_rows requires --replicas <= 32"
+                           if args.cuda == "1" else no_cuda_g4))
+    if args.cuda == "1":
+        sa_usage_cases.append(("--bit-config warp_rows with 33 replicas, before --gpu-check",
+                               warp_rows + ["--gpu-check", "host", "--threads", "2"],
+                               "--bit-config warp_rows requires --replicas <= 32"))
     for k in ("0", "9"):
         sa_usage_cases.append((f"g2 lt={k}",
                                four + base + ["--variant", "g2", "--lt-candidates", k],

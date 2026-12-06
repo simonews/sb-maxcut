@@ -1,0 +1,13 @@
+instance,n,replicas,t_warp_rows_us,t_tile_small_us,t_tile_large_us,fastest,auto,match
+dense_n20000_s1,20000,1,916.135,1040.242,1780.029,warp_rows,tile_small,0
+dense_n20000_s1,20000,2,1155.384,917.54,1809.823,tile_small,tile_small,1
+dense_n20000_s1,20000,4,1167.879,1026.387,1802.96,tile_small,tile_small,1
+dense_n20000_s1,20000,8,1207.132,1045.659,1800.974,tile_small,mixed,0
+dense_n20000_s1,20000,16,1289.662,1075.765,1821.698,tile_small,mixed,0
+dense_n20000_s1,20000,32,1529.272,1141.835,1848.474,tile_small,tile_small,1
+dense_n20000_s1,20000,64,,1606.361,1944.595,tile_small,tile_small,1
+dense_n20000_s1,20000,128,,3181.578,3605.2,tile_small,tile_small,1
+dense_n20000_s1,20000,256,,5193.513,6065.22,tile_small,tile_small,1
+dense_n20000_s1,20000,512,,10289.794,11170.288,tile_small,tile_small,1
+dense_n20000_s1,20000,1024,,20025.966,21632.846,tile_small,tile_small,1
+dense_n20000_s1,20000,2048,,39906.657,43407.135,tile_small,tile_small,1

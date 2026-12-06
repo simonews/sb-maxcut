@@ -13,6 +13,18 @@
 // signs), then one thread per replica for the energy balance. In dSB every partial sum of J s
 // is an integer with |.| <= L = max_i sum_j |J_ij|. With L <= 2^24 the FP32 product is exact
 // in any order of the sums, so F_i = (float)(sum_j J_ij s_j), as in C0.
+//
+// G4 (phase 12) is the third product of the same engine (D1): INT8 signs and INT32 field as G2,
+// with F = J s computed on J and on the signs packed in bits, with XOR, AND and popcount in classic
+// CUDA (src/gpu/sb_bits.hpp, sb_bits.cu, sb_bits_host.cpp). Encodings (D2), W = N_pad / 32 words
+// per row, bit t of word w for column j = 32 w + t, b = the packed signs (bit = [s = -1]):
+//   two_bit, any J in {-1, 0, +1}: v = [J = -1], m = [J != 0], degree_i = popc of row i of m,
+//     F_i = degree_i - 2 sum_w popc(m_iw & (v_iw ^ b_w));
+//   one_bit, every off-diagonal J = +-1 (DenseSpinGlass, complete Graph): v only,
+//     F_i = (n - 1) - 2 (sum_w popc(v_iw ^ b_w) - b_i) for i < n, 0 for the padding rows.
+// Both are exact integer counts (|F_i| <= n - 1), so G4 gives the field of G2 bit for bit and the
+// engine gives the same results in every preset. The product is a GEMM with popcount in three
+// configurations (D3), chosen in prep by a measurement, as the cuBLASLt algorithm of G2.
 #pragma once
 
 #include <string>
@@ -25,16 +37,24 @@ namespace sbmc::gpu {
 // Optional report, written only on successful return. G1: product "sgemm_fp32", algorithm "NN",
 // candidates 1, chosen 0, tuning_ms 0. G2: product "lt_int8", algorithm "id=... tile=...
 // splitk=... stages=...", candidates is the usable count, chosen its index in heuristic order,
-// tuning_ms the selection duration (in prep).
+// tuning_ms the selection duration (in prep). G4: product "popc_b1" or "popc_b2" (the effective
+// encoding), algorithm the name of the chosen configuration, candidates the configurations
+// measured (1 when bit_config forces one), chosen its index in the table of configurations (0..2),
+// tuning_ms as G2.
 struct SbGpuReport {
   std::string product;
   std::string algorithm;
   int candidates = 0;
-  int chosen = 0;  // index among the usable candidates, in heuristic order
+  // G1: 0; G2: index among the usable candidates, in heuristic order; G4: index of the chosen
+  // configuration in the table of configurations (kSbBitsConfigs of src/gpu/sb_bits.hpp).
+  int chosen = 0;
   double tuning_ms = 0.0;
 };
 
 enum class SbGpuCheck { device, host };
+
+// G4: automatic gives one_bit when every off-diagonal coupling is +-1, otherwise two_bit.
+enum class SbBitEncoding { automatic, one_bit, two_bit };
 
 struct SbGpuOptions {
   int device = 0;                // CUDA device of the run, >= 0
@@ -43,6 +63,9 @@ struct SbGpuOptions {
   int lt_candidates = 8;         // 1..8; ignored by G1 after validation
   SbGpuReport* report = nullptr;
   SbGpuCheck check = SbGpuCheck::device;
+  // G4 only (G1 and G2 ignore them without checking them).
+  SbBitEncoding bit_encoding = SbBitEncoding::automatic;
+  int bit_config = -1;  // -1: chosen by measurement; 0..2: forced
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -99,6 +122,28 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params,
 // After the preconditions: GpuError for CUDA, cuBLAS or cuBLASLt failures; sbmc::Error with
 // "internal" for a discrepancy in the final check. The optional report is written only on success.
 SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
+                         const SbGpuOptions& options = {}, int trace_steps = 0);
+
+// G4: the contract of G2 (result, T7 against C0 in the strict presets, independence of the
+// replicas, keep_final_state, threads, device restored, times, device or host check, Error
+// "internal"), with the bit product above; its field equals the field of G2, so its results equal
+// those of run_sb_gpu_int8 bit for bit in every preset. The configuration is chosen in prep
+// (bit_config -1: one unmeasured and three measured runs of pack and field per candidate of
+// sb_bits_candidates(R), the minimum wins, the smallest index on ties) or forced by bit_config.
+// Preconditions, in order (InvalidArgument, with the prefix "run_sb_gpu_bits: "; errors of public
+// functions in (e) and (g) retain their text after the prefix):
+//   (a) those of run_sb_sequential on parameters and trace_steps, in the same order;
+//   (b) algorithm discrete; (c) device >= 0, check_threads >= 0, 1 <= lt_candidates <= 8 (the
+//       texts of G2; then ignored), bit_encoding one of the three values, -1 <= bit_config <= 2,
+//       bit_config 0 only with replicas <= 32; (d) n <= 32768 for DenseSpinGlass;
+//   (e) total_weight(inst), once; (f) for a Graph |w| = 1 on every edge ("weights must be +1 or -1
+//       for the bit product"), then, with one_bit, a complete matrix (a DenseSpinGlass, or a Graph
+//       with n (n - 1) / 2 edges); (g) c0 as G2; (h) at least one CUDA device ("no CUDA device")
+//       and device < their number; (i) device bytes (sb_bits_device_bytes of src/gpu/sb_bits.hpp,
+//       with the effective encoding) at most the free bytes of cudaMemGetInfo.
+// After the preconditions: GpuError for CUDA failures; sbmc::Error with "internal" for a
+// discrepancy in the final check. The optional report is written only on success.
+SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
 
 }  // namespace sbmc::gpu

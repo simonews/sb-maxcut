@@ -1,0 +1,24 @@
+F12R2 2026-12-06T09:29:37Z branch=fase-12 commit=006344f cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" NOTES=AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+MODES: PASS
+BUILD_cpu-strict: PASS (37/37, skipped 0, warnings 0, 71 s)
+BUILD_cpu: PASS (37/37, skipped 0, warnings 0, 66 s)
+BUILD_cuda-strict: PASS (51/51, skipped 0, warnings 0, 188 s)
+BUILD_cuda: PASS (51/51, skipped 0, warnings 0, 170 s)
+EQUAL_G1: PASS (1 result, 1024 replicas; product popc_b2)
+EQUAL_K2000: PASS (1 result, 1024 replicas; product popc_b1)
+SANITIZER_G1: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0)
+SANITIZER_dense1031: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0)
+ROOFS: PASS (micro.csv 49 rows, check FAIL 0; exit bandwidth 0, compute 0)
+MEASURE: PASS (steps 288/288, configs 90/90; invocations 126, nonzero exits 0)
+ALGORITHMS: PASS (360/360 lines; R with mixed choices: f12r2_g4b1/dense_n20000_s1/R=8 f12r2_g4b1/dense_n20000_s1/R=16)
+ROOFS dram_read=186.314 GB/s l2_read=546.133 GB/s popc=54029.8 GOPS at 2692.24 MHz imma=108926 GOPS at 2678.73 MHz
+CROSS G81 N=20000: g4b2 r_faster=1;2;4;8;16;32;64;128 r_cross=256 monotone=1
+CROSS dense_n20000_s1 N=20000: g4b1 r_faster=1;2;4;8;16;32;64;128;256 r_cross=512 monotone=1; g4b2 r_faster=1;2;4;8;16;32;64;128 r_cross=256 monotone=1
+CROSS dense_n8000_s1 N=8000: g4b1 r_faster=1;2;4;8;16;32;64;128 r_cross=256 monotone=1; g4b2 r_faster=1;2;4;8;16;32;64 r_cross=128 monotone=1
+STEP G81 N=20000: R=1 g2=2377.37 us g4b2=923.925 us (x2.57); R=64 g2=2660.87 us g4b2=2045.89 us (x1.3); R=2048 g2=27820 us g4b2=41274.9 us (x0.674)
+STEP dense_n20000_s1 N=20000: R=1 g2=2715.4 us g4b1=921.019 us (x2.95) g4b2=1188.46 us (x2.28); R=64 g2=3063.48 us g4b1=1618.99 us (x1.89) g4b2=2113.75 us (x1.45); R=2048 g2=27876.9 us g4b1=39925.1 us (x0.698) g4b2=42238.8 us (x0.66)
+STEP dense_n8000_s1 N=8000: R=1 g2=399.119 us g4b1=159.426 us (x2.5) g4b2=166.748 us (x2.39); R=64 g2=482.292 us g4b1=286.477 us (x1.68) g4b2=303.002 us (x1.59); R=2048 g2=5496.53 us g4b1=7959.62 us (x0.691) g4b2=8718.29 us (x0.63)
+FRACTION dense_n20000_s1 R=2048: g4b1/popc=0.7595 g2/imma=0.5396
+CONFIGS dense_n20000_s1: match 9/12 R; fastest warp_rows R=1, tile_small R=2-2048
+GIT_STATUS: PASS (21 entries, all in results/f12/r2/)
+F12R2_VERDICT: PASS (total 892 s; full logs: /home/simone/sbmc_logs/f12r2/)
