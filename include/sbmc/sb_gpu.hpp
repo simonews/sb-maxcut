@@ -25,6 +25,30 @@
 // Both are exact integer counts (|F_i| <= n - 1), so G4 gives the field of G2 bit for bit and the
 // engine gives the same results in every preset. The product is a GEMM with popcount in three
 // configurations (D3), chosen in prep by a measurement, as the cuBLASLt algorithm of G2.
+//
+// G3 (phase 13) is the fourth product of the same engine, written in CUDA Tile C++ (D1: toolkit
+// 13.4.3, -enable-tile, sm_89 only; src/gpu/sb_tile.hpp, sb_tile.cu, sb_tile_host.cpp). Signs and
+// J in INT8 and field in INT32 as G2 (the same J, upload_dense_j_int8), F = J s with ct::mma
+// (int8 x int8 -> int32 on the Tensor Cores). D3: one Tile kernel per step computes, for its tile
+// of TM rows x TR replicas, the product (a loop over N_pad / TK that carries only the
+// accumulator) and, on the accumulator, the epilogue of the step kernel of the engine (energy
+// term with an int64 sum and a masked int64 atomic per replica, copy of the best signs, sb_update
+// with the walls, new signs into the other buffer); F is never stored. The balance, the final
+// evaluation (with the Tile product alone), the copy of the best signs and the final check are
+// those of the engine. D4: two or three tile shapes TM x TR x TK fixed at compile time
+// (kSbTileConfigs), chosen in prep by a measurement as the configurations of G4. Views: J
+// row-major by row tiles; the column-major state by replica tiles, with extents (n, count of
+// replicas of the tile) and column stride N_pad, so that the masked loads read 0 and the masked
+// stores skip the padding rows and the replicas >= R. Exactness: every partial sum of a row of F
+// has |.| <= L <= 2^31 - 1 (precondition (f)), so the saturating IMMA never saturates and the
+// accumulator is the exact field of G2. D5: the update repeats the operations of sb_update in the
+// same order; in the strict presets (--fmad=false also reaches the Tile code, and no FMA is
+// formed) G3 gives the bits of C0 and of G2. With --fmad=true the front end of Tile may contract
+// c0 F - p x differently from the SIMT kernel of the engine (FMA probes of phase 01), so in the
+// production presets G3 and G2 may differ in the last bit of x and y and their trajectories may
+// diverge: there the comparison is informative. Variant (c) of section 12.7 (tile_fused = false)
+// uses the Tile product with the step kernel of the engine: the same exact F and the same
+// kernels as G2, hence the bits of G2 in every preset.
 #pragma once
 
 #include <string>
@@ -40,13 +64,16 @@ namespace sbmc::gpu {
 // tuning_ms the selection duration (in prep). G4: product "popc_b1" or "popc_b2" (the effective
 // encoding), algorithm the name of the chosen configuration, candidates the configurations
 // measured (1 when bit_config forces one), chosen its index in the table of configurations (0..2),
-// tuning_ms as G2.
+// tuning_ms as G2. G3: product "tile_fused", variant (c) "tile_int8"; algorithm the name of the
+// chosen tile shape (for example "64x64x32"), candidates the shapes measured (1 when tile_config
+// forces one), chosen its index in kSbTileConfigs of src/gpu/sb_tile.hpp, tuning_ms as G2.
 struct SbGpuReport {
   std::string product;
   std::string algorithm;
   int candidates = 0;
   // G1: 0; G2: index among the usable candidates, in heuristic order; G4: index of the chosen
-  // configuration in the table of configurations (kSbBitsConfigs of src/gpu/sb_bits.hpp).
+  // configuration in the table of configurations (kSbBitsConfigs of src/gpu/sb_bits.hpp); G3:
+  // index of the chosen tile shape (kSbTileConfigs of src/gpu/sb_tile.hpp).
   int chosen = 0;
   double tuning_ms = 0.0;
 };
@@ -66,6 +93,9 @@ struct SbGpuOptions {
   // G4 only (G1 and G2 ignore them without checking them).
   SbBitEncoding bit_encoding = SbBitEncoding::automatic;
   int bit_config = -1;  // -1: chosen by measurement; 0..2: forced
+  // G3 only (G1, G2 and G4 ignore them without checking them).
+  bool tile_fused = true;  // G3; false: variant (c), Tile product + engine update
+  int tile_config = -1;    // -1: chosen by measurement; 0..K-1: forced
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -145,5 +175,29 @@ SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
 // discrepancy in the final check. The optional report is written only on success.
 SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
+
+// G3: the contract of G2 (result, independence of the replicas, keep_final_state, threads, device
+// restored, times, device or host check, Error "internal"), with the Tile product above. In the
+// strict presets its results equal those of run_sb_sequential (T7) and of run_sb_gpu_int8 bit for
+// bit; in the production presets only up to the contraction of the update (D5, see above). With
+// tile_fused = false (variant (c)) they equal those of run_sb_gpu_int8 bit for bit in every
+// preset. The tile shape is chosen in prep (tile_config -1: one unmeasured and three measured runs
+// per shape, of the fused step on the state after the init, which is then initialized again, or
+// of the product with variant (c); the minimum wins, the smallest index on ties) or forced by
+// tile_config. Preconditions, in order (InvalidArgument, with the prefix "run_sb_gpu_tile: ";
+// errors of public functions in (e) and (g) retain their text after the prefix):
+//   (a)-(g) those of run_sb_gpu_int8 with the same texts, with (c) completed by
+//       -1 <= tile_config <= K - 1, K the number of tile shapes (3);
+//   (h0) a build with the Tile kernels: "built without CUDA Tile kernels (sm_89 is not in
+//       CMAKE_CUDA_ARCHITECTURES)";
+//   (h) at least one CUDA device ("no CUDA device") and device < their number;
+//   (h1) compute capability 8.9: "CUDA Tile kernels are built for sm_89 only; device <d> has
+//       compute capability <M>.<m>";
+//   (i) device bytes (sb_int8_device_bytes of src/gpu/sb_int8.hpp: no buffer beyond those of G2)
+//       at most the free bytes of cudaMemGetInfo, with the message of G2.
+// After the preconditions: GpuError for CUDA failures; sbmc::Error with "internal" for a
+// discrepancy in the final check. The optional report is written only on success.
+SbResult run_sb_gpu_tile(const Instance& inst, const SbParams& params,
+                         const SbGpuOptions& options = {}, int trace_steps = 0);  // G3
 
 }  // namespace sbmc::gpu

@@ -3,6 +3,40 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F13-R1] - 2026-12-06
+
+Phase 13, part 1: add G3, dSB on the GPU with CUDA Tile C++ (fused product and update), and the
+Tile product alone (variant (c)).
+
+### Added
+
+- `run_sb_gpu_tile`: the shared engine with an INT8 `ct::mma` product (int32 accumulator) on
+  sm_89. With `tile_fused` (default) one Tile kernel per step computes the field tile and runs
+  the step epilogue on it (energy term with a masked int64 atomic, copy of the best signs,
+  `sb_update`, new signs); with `tile_fused = false` only the product is in Tile and the engine
+  kernels update. `tile_config` forces one of three tile shapes (64x64x32, 64x32x32,
+  32x32x32), otherwise chosen in preparation by a measurement.
+- `src/gpu/sb_tile.hpp`, `sb_tile.cu` (object library `sbmc_gpu_tile`, sm_89 only,
+  `-enable-tile`) and `sb_tile_host.cpp`; `SBMC_WITH_TILE` when 89 is among the CUDA
+  architectures (cuda and cuda-strict presets, not t4).
+- `tests/gpu/test_sb_tile.cu` (H, T3, T7, EQ, INV) and `scripts/laptop/f13r1.sh`
+  (power limit check, builds, tests, compute-sanitizer).
+
+### Changed
+
+- The engine detects at compile time an optional fused step (`prepare_step`, `step`) and the
+  optional checks (h0) and (h1) of a product; G1, G2 and G4 provide none of them and keep their
+  code paths, messages and results. `SbGpuOptions` gains `tile_fused` and `tile_config`, ignored
+  by G1, G2 and G4.
+
+### Notes
+
+- G3 equals C0 and G2 bit for bit in the strict presets; in the production presets the update
+  may be contracted differently from the SIMT kernel, so G3 against G2 is informative there.
+  Variant (c) equals G2 in every preset. The Tile kernels have no stack and no local memory;
+  the fused kernels use 58 to 91 KiB of shared memory. No performance figures yet (F13-C2).
+  The test counts become 37 CPU, 52 CUDA and 49 T4.
+
 ## [F12-R3] - 2026-12-06
 
 Phase 12, fix of F12-R2: the analysis of E6 no longer rejects the laptop campaign.

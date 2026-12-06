@@ -16,7 +16,8 @@
 # (executables in <build>/tests/tools/). Folder gpu/ contains CUDA tests (executables in
 # <build>/tests/gpu/): from phase 08 the GPU base, telemetry (fake nvidia-smi scripts in
 # <build>/tests/telemetry/) and layout benchmark; from phase 09 G1 (dSB FP32), phase 10 G2 (INT8),
-# phase 11 the device and host final checks and phase 12 G4 (the bit product). sbmc_bench is tested
+# phase 11 the device and host final checks, phase 12 G4 (the bit product) and phase 13 G3 (CUDA
+# Tile, the fused step and the Tile product alone). sbmc_bench is tested
 # from python/ with files in <build>/tests/bench/. Folder smoke/ contains CUDA smoke tests
 # (executables in <build>/tests/smoke/); scripts/ contains tool tests and checks (sync_from_zip.sh,
 # build information, RPATH and SASS of sbmc_bench). Tests unavailable on the current machine exit
@@ -437,6 +438,30 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_bits COMMAND test_sb_bits)
   set_tests_properties(test_sb_bits PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_bits>")
+
+  # test_sb_tile (gpu, phase 13): G3 from sbmc/sb_gpu.hpp and src/gpu/sb_tile.hpp. H, in every
+  # build: the table of the tile shapes, the checks of the launches and the preconditions (a)-(h0)
+  # of run_sb_gpu_tile with their messages and order (without the Tile kernels, (h0), then 77).
+  # With a device of compute capability 8.9: T3, the field of every shape against the int64
+  # product and G3 and variant (c) against G2 (G3 a check in the strict presets, INFO lines in the
+  # production presets; (c) a check in every preset); T7, strict only, both against C0; EQ, every
+  # forced shape against the automatic choice; INV, split of the replicas, report, memory, device,
+  # check_threads, check modes, device restored, the state after prepare_step. Built in every
+  # CUDA preset; SBMC_WITH_TILE tells the test whether the kernels exist.
+  add_executable(test_sb_tile gpu/test_sb_tile.cu)
+  set_target_properties(test_sb_tile PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_tile PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  if(SBMC_WITH_TILE)
+    target_compile_definitions(test_sb_tile PRIVATE SBMC_WITH_TILE)
+  endif()
+  target_link_libraries(test_sb_tile PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_tile COMMAND test_sb_tile)
+  set_tests_properties(test_sb_tile PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_tile>")
 
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.
