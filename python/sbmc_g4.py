@@ -9,10 +9,13 @@ Usage:
 variant must agree with it: f12r2_g2 (variant g2), f12r2_g4b1 (g4, the encoding with one bit per
 coupling) and f12r2_g4b2 (g4, two bits) in --steps; f12r2_cfg_<warp_rows|tile_small|tile_large>
 (g4, one bit, the configuration forced with --bit-config) in --configs. A group is (instance, n,
-series, replicas); dt, c0, threads and steps are equal in a group and between the groups of the
-same instance and R that are compared. --micro is the micro schema 1 file of sbmc_bench bandwidth
-and compute of the same campaign: the roofs dram_read and l2_read (GB/s), popc and imma (GOPS, with
-the SM clock measured in the kernels), read with read_rows and roofs_of of sbmc_micro.py. popc
+series, replicas); dt, c0 and steps are equal in a group and between the groups of the same
+instance and R that are compared; threads is a positive integer in every row but is not compared,
+since for G2 and G4 it is the host team of the final check, min(T, the 1 to 3 replicas checked on
+the host with --gpu-check device), which can change between repetitions. --micro is the micro
+schema 1 file of sbmc_bench bandwidth and compute of the same campaign: the roofs dram_read and
+l2_read (GB/s), popc and imma (GOPS, with the SM clock measured in the kernels), read with
+read_rows and roofs_of of sbmc_micro.py. popc
 counts 64 equivalent operations per 32-bit word (32 products of +-1 and their sum), so it is
 comparable with the 2 n^2 R operations of a step. --algorithms has the lines
 "<tag> <instance> R=<R> sbmc_run: g4 call=<k> replicas=<R> product=<p> candidates=<c>
@@ -115,7 +118,7 @@ def grouped(path, tags):
         key = (row["instance"], row["n"], series, row["replicas"])
         if groups[key]:
             first = groups[key][0][1]
-            for field in ("dt", "c0", "threads", "steps"):
+            for field in ("dt", "c0", "steps"):  # not threads: see the docstring
                 if row[field] != first[field]:
                     raise DataError(f"{where}: inconsistent {field} in group {key}")
         groups[key].append((where, row))

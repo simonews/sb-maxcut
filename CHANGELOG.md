@@ -3,6 +3,17 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F12-R3] - 2026-12-06
+
+Phase 12, fix of F12-R2: the analysis of E6 no longer rejects the laptop campaign.
+
+### Fixed
+
+- `python/sbmc_g4.py` no longer requires equal `threads` within a group: for G2 and G4 it is
+  the host team of the final check, which changes between repetitions with `--gpu-check device`
+  (1 to 3 replicas checked). `dt`, `c0` and `steps` are still compared. `test_sbmc_g4.py`
+  covers threads 3, 2 and 3 in a group, different steps and threads 0.
+
 ## [F12-R2] - 2026-12-05
 
 Phase 12, part 2: G4 in sbmc_run and the E6 campaign, G4 against G2 as a function of R.

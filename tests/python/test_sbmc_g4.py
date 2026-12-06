@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""F12-R2: synthetic tests of the G4 analysis, python/sbmc_g4.py (no GPU needed).
+"""F12-R2 and F12-R3: synthetic tests of the G4 analysis, python/sbmc_g4.py (no GPU needed).
 
 Two instances with all three series and a third with g2 and g4b2 only, R in {1, 2, 4, 64}, three
 repetitions per group: medians and quartiles, gops, bytes_model and intensity of the three series
 with N_pad rounded up to 128, ratio_g2; r_faster, r_cross and monotone in a monotone case, a case
 without crossing (G4 always faster, G4 never faster) and a non-monotone case; g4_configs with
 match and "mixed" (the warm-up report excluded); the roofs from a fake micro CSV; the four plots
-and analysis.txt. Exit status 1 for: run_tag and variant that disagree, a product in
---algorithms that disagrees with the series, a chosen configuration other than the forced one, a
-missing popc roof, a group with different dt, another header, a missing file; 2 for wrong options.
+and analysis.txt. F12-R3: threads 3, 2 and 3 in the repetitions of a g2, a g4 and a forced group
+(the host team of the final check changes between repetitions) give exit status 0 and the same
+outputs. Exit status 1 for: run_tag and variant that disagree, a product in --algorithms that
+disagrees with the series, a chosen configuration other than the forced one, a missing popc roof,
+a group with different dt or steps, threads that is not a positive integer, another header, a
+missing file; 2 for wrong options.
 Exit status 0 passed, 1 failed, 77 without NumPy or matplotlib.
 """
 from __future__ import annotations
@@ -221,6 +224,30 @@ def main(work):
     lines = lines[:-4]
     print("fractions: PASS")
 
+    # F12-R3: threads may change inside a group (G2 and G4 report the host team of the final
+    # check); the outputs stay the same.
+    write_all()
+    invoke(0)
+    outputs = ("g4_steps_summary.csv", "g4_crossover.csv", "g4_configs.csv", "analysis.txt")
+    before = {name: (out / name).read_bytes() for name in outputs}
+    team = [dict(row) for row in step_rows]
+    for tag in ("f12r2_g2", "f12r2_g4b1"):
+        group = [row for row in team if (row["run_tag"], row["instance"], row["replicas"]) ==
+                 (tag, "A", 4)]
+        require(len(group) == 3, f"{tag}: {len(group)} rows")
+        for row, threads in zip(group, (3, 2, 3)):
+            row["threads"] = threads
+    forced = [dict(row) for row in config_rows]
+    for row, threads in zip([row for row in forced if row["run_tag"] == "f12r2_cfg_tile_small"
+                             and row["replicas"] == 64], (3, 2, 3)):
+        row["threads"] = threads
+    write_csv(steps, RESULTS_COLUMNS_2, team)
+    write_csv(configs, RESULTS_COLUMNS_2, forced)
+    invoke(0)
+    for name in outputs:
+        require((out / name).read_bytes() == before[name], f"{name} changed with threads 3, 2, 3")
+    print("threads of the check team: PASS")
+
     # Invalid inputs: exit status 1 with the file and the line.
     write_all()
     bad = [dict(row) for row in step_rows]
@@ -232,6 +259,14 @@ def main(work):
     bad[1]["dt"] = "0.5"
     write_csv(steps, RESULTS_COLUMNS_2, bad)
     invoke(1, diagnostic=f"{steps}:3: inconsistent dt")
+    bad = [dict(row) for row in step_rows]
+    bad[2]["steps"] = "30"
+    write_csv(steps, RESULTS_COLUMNS_2, bad)
+    invoke(1, diagnostic=f"{steps}:4: inconsistent steps")
+    bad = [dict(row) for row in step_rows]
+    bad[2]["threads"] = "0"
+    write_csv(steps, RESULTS_COLUMNS_2, bad)
+    invoke(1, diagnostic=f"{steps}:4: invalid threads='0'")
     steps.write_text("bad,header\n1,2\n", encoding="utf-8")
     invoke(1, diagnostic=f"{steps}:1: incorrect CSV header")
     write_all()
