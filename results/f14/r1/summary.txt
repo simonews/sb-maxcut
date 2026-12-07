@@ -1,0 +1,23 @@
+F14R1 2026-12-07T20:44:15Z branch=fase-14 commit=d00cded cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS
+POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (38/38, skipped 0, warnings 0, 90 s)
+BUILD_cpu: PASS (38/38, skipped 0, warnings 0, 86 s)
+BUILD_cuda-strict: PASS (54/54, skipped 0, warnings 0, 259 s)
+BUILD_cuda: PASS (54/54, skipped 0, warnings 0, 222 s)
+CHOSEN_cuda-strict: G3B=128x64x64s3 G3BC=64x128x64s3 (dense_1031 R=1024)
+TEST_SB_WMMA_cuda-strict: PASS (H=45/45 T3=75/75 T7=28/28 EQ=40/40 INV=24/24; exit 0)
+CHOSEN_cuda: G3B=128x64x64s3 G3BC=64x128x64s3 (dense_1031 R=1024)
+INFO_G3B_G2: 14/14 EQUAL
+TEST_SB_WMMA_cuda: PASS (H=45/45 T3=61/61 T7=0/0 EQ=30/30 INV=24/24 (T7 only in the strict presets); exit 0)
+TEST_SB_GPU_cuda-strict: PASS (H=148/148 T3=59/59 T7=37/37 INV=40/40 G1_H=82/82 G1_T3=11/11 G1_T7=13/13 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=24/24 G2_INV=21/21; exit 0)
+TEST_SB_TILE_cuda-strict: PASS (H=39/39 T3=180/180 T7=28/28 EQ=44/44 INV=28/28; exit 0)
+SANITIZER_memcheck_cuda-strict: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_WMMA_VERDICT: PASS)
+SANITIZER_memcheck_cuda: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_WMMA_VERDICT: PASS)
+SANITIZER_racecheck_0: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_WMMA_VERDICT: PASS)
+SANITIZER_racecheck_1: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_WMMA_VERDICT: PASS)
+SANITIZER_racecheck_2: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_WMMA_VERDICT: PASS)
+SANITIZER_racecheck_3: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_WMMA_VERDICT: PASS)
+SANITIZER_racecheck_4: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_WMMA_VERDICT: PASS)
+GIT_STATUS: PASS (13 entries, all in results/f14/r1/)
+F14R1_VERDICT: PASS (total 721 s; full logs: /home/simone/sbmc_logs/f14r1/)
