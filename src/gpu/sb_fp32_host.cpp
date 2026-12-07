@@ -3,18 +3,27 @@
 // uploaded), the loop of the steps with the kernels of sb_fp32.cu, the copies of the results and
 // the final check with OpenMP (this file is compiled as C++ with the OpenMP flags; the kernels are
 // in sb_fp32.cu). run_engine<Product> is generic in the product (phase 12, MD4): G1 and G2 are
-// defined here, G4 in sb_bits.hpp and sb_bits_host.cpp.
+// defined here, G4 in sb_bits.hpp and sb_bits_host.cpp, G3 (phase 13) in sb_tile.hpp and
+// sb_tile_host.cpp. Phase 13 (MD2, MD3): a product may also provide a fused step (concept
+// FusedStepProduct below: prepare_step and step), which replaces the product and the step kernel
+// in the loop of the steps only, and the checks (h0) before (h) and (h1) after it (check_build and
+// check_device). They are detected at compile time; G1, G2 and G4 provide none of them, so their
+// code paths, texts, order and calls are those of phase 12.
 //
 // Preparation [t0, t1): the preconditions (a)-(i) of sbmc/sb_gpu.hpp, with (c) completed by
 // Product::check_options, (f) by Product::check_instance and (i) by Product::device_bytes; for a
 // DenseSpinGlass its INT8 rows n x N_pad on the host (dense_rows_int8 with ld N_pad), used for the
 // panels of J and for the final check; stream (non-blocking); the product (J uploaded, its
 // handles); the device buffers, p, the outputs on the host, the init kernel, then
-// cudaStreamSynchronize and Product::prepare (the algorithm or configuration chosen by G2 and G4).
+// cudaStreamSynchronize and Product::prepare (the algorithm or configuration chosen by G2 and G4);
+// for a product with a fused step, Product::prepare_step with p[0] (it may run the fused step on
+// the state of the init to measure it), then the init kernel again (deterministic, N1) and
+// cudaStreamSynchronize, so that step 0 starts from the state of the init.
 // The instance is checked by total_weight (e) and, with automatic c0, by auto_c0 (g), as in C0.
 // The panel fill and the final check use unchecked code; INT8 graph panels use dense_rows_int8.
 // Run [t1, t2): for m = 0, ..., M - 1 with cur = m mod 2, the field product
-// on s[cur], the step kernel and the balance kernel, and with m < trace_steps the copies of x and
+// on s[cur] and the step kernel (or the fused step of the product with p[m] read from the host
+// copy of p), the balance kernel, and with m < trace_steps the copies of x and
 // y into the trace; then the final evaluation of s(M), cur = M mod 2: product on s[cur], the
 // step kernel without update (energy of s(M) and, where flag, the copy of s(M - 1) =
 // s[1 - cur]), the balance with m = M (also final_e), the copy of s(M) where flag; then
@@ -50,6 +59,7 @@
 #include "gpu/sb_bits.hpp"
 #include "gpu/sb_fp32.hpp"
 #include "gpu/sb_int8.hpp"
+#include "gpu/sb_tile.hpp"
 
 namespace sbmc::gpu {
 namespace {
@@ -662,6 +672,23 @@ class Int8Product {
 
 }  // namespace
 
+namespace {
+
+// The optional parts of a product (phase 13), detected at compile time.
+template <class P>
+concept FusedStepProduct =
+    requires(P& product, const detail::SbDevice<typename P::S, typename P::F>& d, int cur, int m,
+             float v, cudaStream_t stream) {
+      product.prepare_step(d, v, v, v, v, stream);
+      product.step(d, cur, m, v, v, v, v, stream);
+    };
+template <class P>
+concept BuildCheckedProduct = requires { P::check_build(); };
+template <class P>
+concept DeviceCheckedProduct = requires(int device) { P::check_device(device); };
+
+}  // namespace
+
 template <class Product>
 SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
                     int trace_steps) {
@@ -701,7 +728,10 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   const typename Product::Plan plan = Product::check_instance(inst, options);
   const float c0 =
       params.c0 > 0.0f ? params.c0 : with_run_prefix(kRun, [&] { return auto_c0(inst); });
-  // (h) - (i): the device.
+  // (h) - (i): the device, with (h0) before (h) and (h1) after it for the products that have them.
+  if constexpr (BuildCheckedProduct<Product>) {
+    Product::check_build();
+  }
   const int devices = gpu_device_count();
   if (devices == 0) {
     invalid_run(kRun, "no CUDA device (or no usable driver)");
@@ -709,6 +739,9 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   if (options.device >= devices) {
     invalid_run(kRun, "device = " + std::to_string(options.device) + " is outside [0, " +
                           std::to_string(devices) + "), the CUDA devices of the machine");
+  }
+  if constexpr (DeviceCheckedProduct<Product>) {
+    Product::check_device(options.device);
   }
   const CurrentDeviceGuard guard;  // declared first: restores the device after every release
   SBMC_CUDA_CHECK(cudaSetDevice(options.device));
@@ -804,14 +837,24 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
 
-  product.prepare(d.s[0], d.f);
+  if constexpr (FusedStepProduct<Product>) {
+    product.prepare_step(d, p_host[0], dt, c0, dt_a0, stream.get());
+    detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
+  } else {
+    product.prepare(d.s[0], d.f);
+  }
 
   // Run.
   const Clock::time_point t1 = Clock::now();
   for (int m = 0; m < steps; ++m) {
     const int cur = m % 2;
-    product.run(d.s[cur], d.f);
-    detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
+    if constexpr (FusedStepProduct<Product>) {
+      product.step(d, cur, m, p_host[static_cast<std::size_t>(m)], dt, c0, dt_a0, stream.get());
+    } else {
+      product.run(d.s[cur], d.f);
+      detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
+    }
     detail::launch_sb_fp32_balance(d, m, false, stream.get());
     if (m < trace_steps) {
       const std::size_t at = static_cast<std::size_t>(m) * un * ur;
@@ -923,6 +966,15 @@ SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params, const SbG
 SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
                          int trace_steps) {
   return run_engine<BitsProduct>(inst, params, options, trace_steps);
+}
+
+// G3 (tile_fused) and variant (c): the same preconditions, in the same order, for both products.
+SbResult run_sb_gpu_tile(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                         int trace_steps) {
+  if (options.tile_fused) {
+    return run_engine<TileProduct<true>>(inst, params, options, trace_steps);
+  }
+  return run_engine<TileProduct<false>>(inst, params, options, trace_steps);
 }
 
 }  // namespace sbmc::gpu

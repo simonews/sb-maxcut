@@ -1,0 +1,36 @@
+F13R5 2026-12-07T16:39:30Z branch=fase-13 commit=e038e51 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 ncu=2026.2.1.0 estimate=70min NOTES=AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+MODES: PASS
+POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (38/38, skipped 0, warnings 0, 86 s)
+BUILD_cpu: PASS (38/38, skipped 0, warnings 0, 85 s)
+BUILD_cuda-strict: PASS (53/53, skipped 0, warnings 0, 244 s)
+BUILD_cuda: PASS (53/53, skipped 0, warnings 0, 214 s)
+EQUAL_G3C_G1: PASS (1 result, 1024 replicas; product tile_int8)
+INFO_G3_G1: EQUAL (1 result, 1024 replicas; product tile_fused)
+EQUAL_G3C_K2000: PASS (1 result, 1024 replicas; product tile_int8)
+INFO_G3_K2000: EQUAL (1 result, 1024 replicas; product tile_fused)
+SANITIZER_memcheck_g3_G1: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_g3_dense1031: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_g3c_G1: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_g3c_dense1031: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_racecheck_sb_tile: ATTACHED_CLEAN (11 runs, kns=_kernelILi<k>EE, launch-count 21 (0-2) or 6 (3-10): clean 11, Tile unsupported 0, other 0)
+ROOFS: PASS (micro.csv 49 rows, check FAIL 0; exit bandwidth 0, compute 0)
+MEASURE: PASS (steps 216/216, configs 132/132; invocations 116, nonzero exits 0)
+ALGORITHMS: PASS (368/368 lines; R with mixed choices: f13r5_g3/dense_n20000_s1/R=4 f13r5_g3/dense_n20000_s1/R=64 f13r5_g3/dense_n8000_s1/R=4 f13r5_g3/dense_n8000_s1/R=32 f13r5_g3c/dense_n8000_s1/R=128)
+NCU: PASS (28/28 profiles (pass 2: launches b1 - 2 to b2 + 3); ncu 2026.2.1.0; TILE_SECTION: Tile; ncu_raw.csv 230 launches)
+ROOFS dram_read=186.314 GB/s l2_read=582.542 GB/s imma=108879 GOPS at 2675.64 MHz
+STEP dense_n20000_s1 N=20000: R=1 g2=2319.16 us g3c=2838.29 us (x0.817) g3=3907.58 us (x0.594); R=64 g2=2634.28 us g3c=3379.15 us (x0.78) g3=4339.61 us (x0.607); R=2048 g2=27062.8 us g3c=92356.9 us (x0.293) g3=134904 us (x0.201)
+STEP dense_n8000_s1 N=8000: R=1 g2=388.825 us g3c=668.855 us (x0.581) g3=927.972 us (x0.419); R=64 g2=466.522 us g3c=722.09 us (x0.646) g3=881.541 us (x0.529); R=2048 g2=5316.84 us g3c=16635.3 us (x0.32) g3=22038.8 us (x0.241)
+CROSS dense_n20000_s1 N=20000: g3 r_faster=none r_cross=1 monotone=1
+CROSS dense_n8000_s1 N=8000: g3 r_faster=none r_cross=1 monotone=1
+FUSION dense_n20000_s1 fusion 0.685 (R=2048)..0.779 (R=64) tile_product 0.293 (R=2048)..0.925 (R=8); dense_n8000_s1 fusion 0.647 (R=4)..0.819 (R=64) tile_product 0.32 (R=2048)..0.655 (R=4)
+FRACTION dense_n20000_s1 R=2048: g2/imma=0.556 g3c/imma=0.1629 g3/imma=0.1115
+GAIN dense_n20000_s1 N=20000 (baseline / this campaign): R=1 g2=x0.995 g3c=x2.97 g3=x2.34; R=64 g2=x0.984 g3c=x4.17 g3=x2.63; R=2048 g2=x1 g3c=x4.88 g3=x2.65
+GAIN dense_n8000_s1 N=8000 (baseline / this campaign): R=1 g2=x1 g3c=x1.6 g3=x1.21; R=64 g2=x1.01 g3c=x2.15 g3=x1.52; R=2048 g2=x1 g3c=x2.61 g3=x1.7
+NCU g2 dense_n20000_s1: R=1 step=2177.92 us reread_l2=1.01 dram_l2=0.331 sm=27.3% cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align16; R=64 step=2484.99 us reread_l2=1.49 dram_l2=0.238 sm=20.4% cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align4; R=2048 step=25930.9 us reread_l2=10.6 dram_l2=0.127 sm=75.4% cutlass_80_tensorop_i16832gemm_s8_256x128_64x3_tn_align16
+NCU g3c dense_n20000_s1: R=1 step=2644 us reread_l2=1.03 dram_l2=0.325 sm=43.6% sb_tile_field_kernel; R=64 step=3157.73 us reread_l2=1.95 dram_l2=0.181 sm=51.6% sb_tile_field_kernel; R=2048 step=87960.1 us reread_l2=27.1 dram_l2=0.0345 sm=33.6% sb_tile_field_kernel
+NCU cfg dense_n20000_s1 R=1: 64x64x32 step=9605.86 us reread_l2=1.08 dram_l2=0.318 sm=8.18%; 64x32x32 step=10044.4 us reread_l2=1.05 dram_l2=0.326 sm=20.5%; 32x32x32 step=13704 us reread_l2=1.09 dram_l2=0.322 sm=21.3%; 64x64x64w8 step=4931.65 us reread_l2=1.04 dram_l2=0.325 sm=22.7%; 64x64x128w8 step=4972.9 us reread_l2=1.03 dram_l2=0.327 sm=14.2%; 128x64x64w8 step=4965.41 us reread_l2=1.04 dram_l2=0.329 sm=12.2%; 128x64x128w8 step=4890.08 us reread_l2=1.02 dram_l2=0.334 sm=13.8%; 64x64x128w8o2 step=4441.86 us reread_l2=1.05 dram_l2=0.32 sm=14.3%; 64x64x32w8 step=8962.53 us reread_l2=1.07 dram_l2=0.325 sm=11.6%; 64x64x128w8l8 step=4803.07 us reread_l2=1.06 dram_l2=0.323 sm=14.9%; 64x64x128w8g8 step=5022.94 us reread_l2=1.06 dram_l2=0.321 sm=14%
+NCU cfg dense_n20000_s1 R=2048: 64x64x32 step=313793 us reread_l2=30 dram_l2=0.171 sm=8.18%; 64x32x32 step=812790 us reread_l2=45.3 dram_l2=0.229 sm=20%; 32x32x32 step=887996 us reread_l2=59.9 dram_l2=0.171 sm=22.5%; 64x64x64w8 step=160901 us reread_l2=29.6 dram_l2=0.171 sm=20.8%; 64x64x128w8 step=130335 us reread_l2=29.6 dram_l2=0.17 sm=14.1%; 128x64x64w8 step=201142 us reread_l2=22.5 dram_l2=0.231 sm=8.71%; 128x64x128w8 step=142223 us reread_l2=22.4 dram_l2=0.231 sm=10.6%; 64x64x128w8o2 step=130576 us reread_l2=29.6 dram_l2=0.17 sm=14.2%; 64x64x32w8 step=312193 us reread_l2=29.9 dram_l2=0.174 sm=11.7%; 64x64x128w8l8 step=128588 us reread_l2=29.6 dram_l2=0.17 sm=14.7%; 64x64x128w8g8 step=129864 us reread_l2=29.6 dram_l2=0.0333 sm=14.2%
+CONFIGS dense_n20000_s1: match 3/4 R; fastest 128x64x128w8 R=1, 64x64x128w8l8 R=16-256, 64x64x128w8g8 R=2048; auto 128x64x128w8 R=1, 64x64x128w8l8 R=16-2048
+GIT_STATUS: PASS (46 entries, all in results/f13/r5/)
+F13R5_VERDICT: PASS (total 2237 s, estimate 4200 s; full logs: /home/simone/sbmc_logs/f13r5/)

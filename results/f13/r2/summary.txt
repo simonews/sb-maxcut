@@ -1,0 +1,35 @@
+F13R2 2026-12-07T13:37:47Z branch=fase-13 commit=98f118b cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 ncu=2026.2.1.0 NOTES=AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate
+MODES: PASS
+POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (38/38, skipped 0, warnings 0, 84 s)
+BUILD_cpu: PASS (38/38, skipped 0, warnings 0, 79 s)
+BUILD_cuda-strict: PASS (53/53, skipped 0, warnings 0, 226 s)
+BUILD_cuda: PASS (53/53, skipped 0, warnings 0, 204 s)
+EQUAL_G3C_G1: PASS (1 result, 1024 replicas; product tile_int8)
+INFO_G3_G1: EQUAL (1 result, 1024 replicas; product tile_fused)
+EQUAL_G3C_K2000: PASS (1 result, 1024 replicas; product tile_int8)
+INFO_G3_K2000: EQUAL (1 result, 1024 replicas; product tile_fused)
+SANITIZER_memcheck_g3_G1: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_g3_dense1031: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_racecheck_sb_tile_field_kernel: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_TILE_VERDICT: PASS)
+SANITIZER_racecheck_sb_tile_step_kernel: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_TILE_VERDICT: PASS)
+ROOFS: PASS (micro.csv 49 rows, check FAIL 0; exit bandwidth 0, compute 0)
+MEASURE: PASS (steps 324/324, configs 108/108; invocations 144, nonzero exits 0)
+ALGORITHMS: PASS (432/432 lines; R with mixed choices: f13r2_g3c/dense_n8000_s1/R=32)
+NCU: PASS (10/10 profiles; ncu 2026.2.1.0; TILE_SECTION: Tile; ncu_raw.csv 285 launches)
+ROOFS dram_read=186.248 GB/s l2_read=546.133 GB/s imma=108881 GOPS at 2675.82 MHz
+STEP G81 N=20000: R=1 g2=2320.2 us g3c=8395.49 us (x0.276) g3=9141.16 us (x0.254); R=64 g2=2585.7 us g3c=14107.6 us (x0.183) g3=11477.5 us (x0.225); R=2048 g2=26990.8 us g3c=450616 us (x0.0599) g3=359095 us (x0.0752)
+STEP dense_n20000_s1 N=20000: R=1 g2=2308.72 us g3c=8442.39 us (x0.273) g3=9143.77 us (x0.252); R=64 g2=2592.69 us g3c=14079.4 us (x0.184) g3=11418.6 us (x0.227); R=2048 g2=27053.2 us g3c=451145 us (x0.06) g3=357177 us (x0.0757)
+STEP dense_n8000_s1 N=8000: R=1 g2=390.416 us g3c=1073.48 us (x0.364) g3=1123.72 us (x0.347); R=64 g2=471.192 us g3c=1554.54 us (x0.303) g3=1338.48 us (x0.352); R=2048 g2=5332.12 us g3c=43342.8 us (x0.123) g3=37398.9 us (x0.143)
+CROSS G81 N=20000: g3 r_faster=none r_cross=1 monotone=1
+CROSS dense_n20000_s1 N=20000: g3 r_faster=none r_cross=1 monotone=1
+CROSS dense_n8000_s1 N=8000: g3 r_faster=none r_cross=1 monotone=1
+FUSION G81 fusion 0.917 (R=2)..1.25 (R=2048) tile_product 0.0599 (R=2048)..0.276 (R=1); dense_n20000_s1 fusion 0.922 (R=2)..1.26 (R=2048) tile_product 0.06 (R=2048)..0.314 (R=2); dense_n8000_s1 fusion 0.946 (R=16)..1.16 (R=64) tile_product 0.123 (R=2048)..0.37 (R=16)
+FRACTION dense_n20000_s1 R=2048: g2/imma=0.5562 g3c/imma=0.03335 g3/imma=0.04213
+NCU g2 dense_n20000_s1: R=1 step=2173.92 us reread_l2=1.03 dram_l2=0.324 sm=21.2% cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align16; R=64 step=2455.42 us reread_l2=1.48 dram_l2=0.237 sm=20.4% cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align16; R=2048 step=25905.7 us reread_l2=10.6 dram_l2=0.126 sm=76.4% cutlass_80_tensorop_i16832gemm_s8_256x128_64x3_tn_align16
+NCU g3c dense_n20000_s1: R=1 step=8050.85 us reread_l2=1.1 dram_l2=0.318 sm=36.3% sb_tile_field_kernel; R=64 step=13499.7 us reread_l2=2.05 dram_l2=0.182 sm=20.4% sb_tile_field_kernel; R=2048 step=429705 us reread_l2=27.7 dram_l2=0.179 sm=20.8% sb_tile_field_kernel
+NCU g3 dense_n20000_s1: R=1 step=9577.06 us reread_l2=1.07 dram_l2=0.332 sm=21% sb_tile_step_kernel; R=64 step=10863.4 us reread_l2=2.05 dram_l2=0.181 sm=7.25% sb_tile_step_kernel; R=2048 step=299249 us reread_l2=29.9 dram_l2=0.172 sm=7.44% sb_tile_step_kernel
+NCU g4b1 dense_n20000_s1: R=1 step=1058.34 us reread_l2=1.02 dram_l2=0.342 sm=92.2% warp_rows_kernel
+CONFIGS dense_n20000_s1: match 12/12 R; fastest 64x64x32 R=1-2048; auto 64x64x32 R=1-2048
+GIT_STATUS: PASS (35 entries, all in results/f13/r2/)
+F13R2_VERDICT: PASS (total 2224 s; full logs: /home/simone/sbmc_logs/f13r2/)

@@ -3,6 +3,177 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F13-R5] - 2026-12-07
+
+Phase 13, one targeted attempt at optimizing G3 (D11, option b): deeper tiles, compiler hints and
+a grouped order of the blocks, chosen by the tuning and measured in the campaign f13r5 against
+f13r2.
+
+### Added
+
+- `kSbTileConfigs` (`src/gpu/sb_tile.hpp`) has the fields `occupancy` (0: no hint), `warps` (4: no
+  hint, or 8), `latency` (0: no hint, or 1-10) and `group` (1: the order of F13-R1, or a power of
+  2), with static_asserts on every field and on distinct names, and eight more entries after the
+  three of F13-R1 (indices 0-2 unchanged): `64x64x64w8`, `64x64x128w8`, `128x64x64w8`,
+  `128x64x128w8`, `64x64x128w8o2` (occupancy 2), `64x64x32w8`, `64x64x128w8l8` (latency 8 on the
+  loads of J and of the signs in the K loop) and `64x64x128w8g8` (group 8). All of them use 8
+  worker warps: with 4, the step kernel of every 64x64x128 and 128-row variant used the stack.
+- `sb_tile_block` (constexpr, shared by the kernels and the host emulation): the linear block
+  index `b = x + X (y + Y z)` to (row tile, replica tile), in groups of G row tiles (the last one
+  may be shorter), the row varying fastest inside a group; G = 1 is the order of F13-R1. The
+  launch grid is unchanged.
+- `sbmc_g3.py analyze --prefix P` (default `f13r2`) and `--baseline CSV` (one GAIN line per
+  instance: t of the baseline / t of this campaign for g2, g3c and g3 at R 1, 64 and 2048); the
+  series `cfg_<name>` of Nsight Compute (the model of g3) with one `NCU cfg` line per instance
+  and R.
+- `scripts/laptop/f13r5.sh`: the campaign f13r5 (builds, equalities, memcheck of g3 and g3c,
+  racecheck per configuration, roofs, steps on dense_n8000_s1 and dense_n20000_s1, the 11 forced
+  configurations at R 1, 16, 256 and 2048, 28 profiles of Nsight Compute in two passes limited to
+  the window of step m = 1, the analysis against f13r2); estimated duration 70 minutes.
+
+### Changed
+
+- `sb_tile_field_kernel` and `sb_tile_step_kernel` are templates on the configuration index; they
+  read the tile shape, the hints and the group from the table, and the dispatch covers the table
+  through an integer sequence. The K loop (only the accumulator) and the epilogue are unchanged.
+  A hint whose value means "none" is not generated (value 0, warning 20368 suppressed for these
+  declarations only).
+- The tuning of g3 and g3c measures the 11 configurations; `--tile-config` accepts the 11 names
+  (help and usage list them from the table).
+- `test_sb_tile.cu`: the table check covers the 11 entries and the names, a host test of the block
+  order (12 grids, last group partial, replica tiles folded on z), exact T3 of the configurations
+  3-10 on random_1031 (R 1 and 65) and G1 (R 33), and EQ bit for bit with G2 for every forced
+  configuration of G3 and G3c. `test_sbmc_run.py` and `test_sbmc_run_gpu.py` read the names from
+  `src/gpu/sb_tile.hpp` (the GPU test forces all 11); `test_sbmc_g3.py` covers `--prefix`, a
+  partial table, the `cfg_` profiles and `--baseline`.
+- `sbmc_g3.py`: `g3_configs.csv` has a column `t_<name>_us` per configuration present in
+  `--configs`, in the order of the table; `analysis.txt` has at most 22 lines;
+  `configs_vs_r.png` shows the hinted variants against their base.
+
+### Notes
+
+- Every hint reaches the compiler (Tile IR and cuobjdump of the sm_89 build): warps 8 gives 256
+  threads per block and fewer registers and shared bytes; occupancy 2 limits the field kernel to
+  128 registers; latency 8 marks the two loads of the K loop and changes the unrolling. No Tile
+  kernel uses stack or local memory, and all fit in 99 KiB of shared memory.
+- With `--prefix f13r2` the analysis of results/f13/r2 gives the same outputs as before.
+- Tests unchanged: 38 CPU, 53 CUDA and 50 T4.
+
+## [F13-R4] - 2026-12-07
+
+Phase 13, fix of the G3 analysis on the real data of the first F13-R2 campaign.
+
+### Fixed
+
+- `python/sbmc_g3.py`: the time unit accepts the labels of Nsight Compute 2026.2 (`ns`, `us`,
+  `ms`, `s`) besides the long ones.
+- `base_name` takes the last C identifier left after removing the trailing parameter list and
+  template arguments, so it reads the real kernel names (truncated `unnamed>::` namespaces,
+  names without `void`, Tile kernels with template arguments).
+
+### Changed
+
+- `g3_ncu.csv` has `reads_model` (bytes_model without the written part) and
+  `reread_l2 = l2_read_bytes / reads_model` after `reread`, in the step_total rows; the NCU
+  lines of `analysis.txt` show `reread_l2` and `dram_l2 = dram_read_bytes / l2_read_bytes`
+  (`reread` without the L2 column); `plots/ncu_bytes.png` compares the L2 reads with
+  `reads_model`, with the DRAM counters beside them.
+
+### Notes
+
+- Checked on the results of the F13-R2 campaign: the analysis exits with 0. The DRAM counters
+  of the laptop count about a third of the bytes (g2 R 1: 135.8 MB of DRAM reads against 407.6 MB
+  of L2 reads for a step that reads J once, 404 MB), so the L2 reads are the reference.
+- Tests unchanged: 38 CPU, 53 CUDA and 50 T4.
+
+## [F13-R3] - 2026-12-07
+
+Phase 13, fix of F13-R2: the metric names of Nsight Compute 2026.2.
+
+### Fixed
+
+- `scripts/laptop/f13r2.sh` and `python/sbmc_g3.py` read dram_pct from
+  `gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed` (Nsight Compute 2026.2 has no
+  `dram__throughput` column in the raw page; the smoke test of F13-R2 stopped on it). The script
+  asks explicitly with `--metrics` for every metric read by the analysis, also
+  `sm__throughput.avg.pct_of_peak_sustained_elapsed` and the L2 read sectors
+  `lts__t_sectors_op_read.sum`, which the smoke test now requires and which fill
+  `l2_read_bytes` (32 bytes per sector; still optional in the analysis).
+  `tests/python/test_sbmc_g3.py` uses the new names, with and without the L2 column.
+
+### Notes
+
+- No change to sbmc_run, its tests, the sources or the CSV columns. Tests unchanged: 38 CPU,
+  53 CUDA and 50 T4.
+
+## [F13-R2] - 2026-12-07
+
+Phase 13, part 2: G3 and G3c in sbmc_run, their measurement against G2 as a function of R and
+the profiles of Nsight Compute.
+
+### Added
+
+- `sbmc_run --variant g3|g3c` (`run_sb_gpu_tile` with `tile_fused` true and false) with
+  `--tile-config auto|64x64x32|64x32x32|32x32x32` (names read from `kSbTileConfigs`); one stderr
+  line per call, `sbmc_run: <g3|g3c> call=<k> replicas=<R> product=<tile_fused|tile_int8>
+  candidates=<c> chosen=<i> tuning_ms=<t> algorithm=<shape>`. Rows as G4, no new columns.
+- `python/sbmc_g3.py analyze`: step times and traffic model of G2, G3c and G3
+  (`P^2 + 27 Q`, `P^2 + 27 Q`, `P^2 + 22 Q`), fusion and Tile-product speed-ups, crossovers,
+  forced tile shapes against the automatic choice, roofs, and the step m = 1 of every profile of
+  the raw page of Nsight Compute (roles, DRAM traffic, time-weighted SM and DRAM percentages,
+  reread against the model); six plots and `analysis.txt`.
+- `tests/python/test_sbmc_g3.py` (label python, every build) and `scripts/laptop/f13r2.sh`
+  (power and compute capability, builds, an ncu smoke test, equalities, sanitizers, roofs, the
+  measurement, ten profiles, the analysis).
+
+### Changed
+
+- `sbmc_run`: `--device`, `--no-telemetry`, `--gpu-check` and `--threads` accept g3 and g3c
+  (their messages name them); `--tile-config` is g3 and g3c only. In a CUDA build without the
+  Tile kernels (t4 presets) g3 and g3c reach the solver and fail with precondition (h0), exit 1.
+- `test_sbmc_run.py` checks the new command-line errors; `test_sbmc_run_gpu.py` runs every G4
+  check also on G3 and G3c (G3c equals G2 in every build, G3 with `--strict-fp 1`; forced tile
+  shapes), or checks the (h0) error and skips them when the binary has no Tile kernels.
+
+### Notes
+
+- No kernel, solver, CSV schema or bench change. The test counts become 38 CPU, 53 CUDA and
+  50 T4.
+
+## [F13-R1] - 2026-12-06
+
+Phase 13, part 1: add G3, dSB on the GPU with CUDA Tile C++ (fused product and update), and the
+Tile product alone (variant (c)).
+
+### Added
+
+- `run_sb_gpu_tile`: the shared engine with an INT8 `ct::mma` product (int32 accumulator) on
+  sm_89. With `tile_fused` (default) one Tile kernel per step computes the field tile and runs
+  the step epilogue on it (energy term with a masked int64 atomic, copy of the best signs,
+  `sb_update`, new signs); with `tile_fused = false` only the product is in Tile and the engine
+  kernels update. `tile_config` forces one of three tile shapes (64x64x32, 64x32x32,
+  32x32x32), otherwise chosen in preparation by a measurement.
+- `src/gpu/sb_tile.hpp`, `sb_tile.cu` (object library `sbmc_gpu_tile`, sm_89 only,
+  `-enable-tile`) and `sb_tile_host.cpp`; `SBMC_WITH_TILE` when 89 is among the CUDA
+  architectures (cuda and cuda-strict presets, not t4).
+- `tests/gpu/test_sb_tile.cu` (H, T3, T7, EQ, INV) and `scripts/laptop/f13r1.sh`
+  (power limit check, builds, tests, compute-sanitizer).
+
+### Changed
+
+- The engine detects at compile time an optional fused step (`prepare_step`, `step`) and the
+  optional checks (h0) and (h1) of a product; G1, G2 and G4 provide none of them and keep their
+  code paths, messages and results. `SbGpuOptions` gains `tile_fused` and `tile_config`, ignored
+  by G1, G2 and G4.
+
+### Notes
+
+- G3 equals C0 and G2 bit for bit in the strict presets; in the production presets the update
+  may be contracted differently from the SIMT kernel, so G3 against G2 is informative there.
+  Variant (c) equals G2 in every preset. The Tile kernels have no stack and no local memory;
+  the fused kernels use 58 to 91 KiB of shared memory. No performance figures yet (F13-C2).
+  The test counts become 37 CPU, 52 CUDA and 49 T4.
+
 ## [F12-R3] - 2026-12-06
 
 Phase 12, fix of F12-R2: the analysis of E6 no longer rejects the laptop campaign.

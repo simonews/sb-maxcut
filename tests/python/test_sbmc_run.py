@@ -11,7 +11,11 @@ section 5.10, F07-C1, section 5.12, and F07-C2, section 5.8:
    bsb, --threads with c0, --replica-out on the same file as --out, written in four ways; since
    F12-R2 also those of G4: --variant g4 with bsb and sa, without a CUDA build, --bit-encoding and
    --bit-config without g4, values outside their lists, --bit-config warp_rows with 33 replicas,
-   whose message in the builds without CUDA is the one of the CUDA build, checked first);
+   whose message in the builds without CUDA is the one of the CUDA build, checked first; since
+   F13-R2 those of G3 and G3c: --variant g3 and g3c with bsb and sa, without a CUDA build,
+   --tile-config with c0, c1, g2, g4 and sa, values of --tile-config that are not tile shapes
+   (an error of CLI11 in the CUDA builds, the CUDA build message of g3 and g3c without CUDA), and
+   the texts of --device, --no-telemetry, --gpu-check and --threads with g3 and g3c);
 2. exit status 1 for the errors of the library, of reading and of writing (a CSV or a replica file
    with another header is left unchanged), and for a --replica-out in a loop of symbolic links:
    since F07-R4e the paths that cannot be resolved are compared in their lexically normal form,
@@ -104,6 +108,7 @@ REP_LINE = re.compile(r"^rep (\d+): best_cut (-?\d+) mean_cut (-?\d+\.\d{3})"
                       r"(?: n_success (\d+)/(\d+))? t_solve_ms (\d+\.\d{3})"
                       r" t_run_ms (\d+\.\d{3}) t_check_ms (\d+\.\d{3})$")
 TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+SB_TILE_HPP = Path(__file__).resolve().parents[2] / "src" / "gpu" / "sb_tile.hpp"
 GIT_HASH = re.compile(r"^(?:[0-9a-f]{40}|unknown)$")
 THREE_DECIMALS = re.compile(r"^\d+\.\d{3}$")
 TRACE_HEADER = struct.Struct("<8sqiiiiiIIIQqq")
@@ -131,6 +136,17 @@ SA_BEST_SWEEP = [6, 0, 2, 1, 0, 3, 0, 1, 1, 3, 5, 7, 6, 1, 1, 1]
 TIMES = ["timestamp", "t_setup_ms", "t_solve_ms", "t_step_us", "t_prep_ms", "t_run_ms",
          "t_check_ms"]
 TIME_COLUMNS = ["t_setup_ms", "t_solve_ms", "t_step_us", "t_prep_ms", "t_run_ms", "t_check_ms"]
+
+
+def tile_config_names():
+    """The names of kSbTileConfigs (src/gpu/sb_tile.hpp), in the order of the table (F13-R5)."""
+    text = SB_TILE_HPP.read_text(encoding="utf-8")
+    table = text[text.index("kSbTileConfigs[kSbTileConfigCount] = {"):]
+    table = table[:table.index("};")]
+    names = re.findall(r'\{"([^"]+)",', table)
+    if len(names) < 3 or len(set(names)) != len(names):
+        raise AssertionError(f"tile configurations of {SB_TILE_HPP}: {names}")
+    return names
 
 
 class Report:
@@ -825,6 +841,8 @@ def main() -> int:
         ("--bit-encoding one", four + base + ["--variant", "g4", "--bit-encoding", "one"]),
         ("--bit-config huge", four + base + ["--variant", "g4", "--bit-config", "huge"]),
         ("--bit-config 0", four + base + ["--variant", "g4", "--bit-config", "0"]),
+        ("--tile-config 64x64x16", four + base + ["--variant", "g3", "--tile-config", "64x64x16"]),
+        ("--tile-config empty", four + base + ["--variant", "g3c", "--tile-config", ""]),
         ("--variant c1 --threads 1025", four + base + ["--variant", "c1", "--threads", "1025"]),
         ("--variant c1 --threads -1", four + base + ["--variant", "c1", "--threads", "-1"]),
         ("--variant c1 --threads x", four + base + ["--variant", "c1", "--threads", "x"]),
@@ -874,13 +892,13 @@ def main() -> int:
         ("--variant c2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c2"],
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2 or g4"),
+         "--threads requires --variant c1, c2, g1, g2, g3, g3c or g4"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
-         "--threads requires --variant c1, c2, g1, g2 or g4"),
+         "--threads requires --variant c1, c2, g1, g2, g3, g3c or g4"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2 or g4"),
+         "--threads requires --variant c1, c2, g1, g2, g3, g3c or g4"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2,g1,g2,g4}"),
+         "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g4}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -893,9 +911,9 @@ def main() -> int:
          "--variant g1 requires --algo dsb"),
         ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
         ("device with c0", four + base + ["--device", "0"],
-         "--device requires --variant g1, g2 or g4"),
+         "--device requires --variant g1, g2, g3, g3c or g4"),
         ("no telemetry with c0", four + base + ["--no-telemetry"],
-         "--no-telemetry requires --variant g1, g2 or g4"),
+         "--no-telemetry requires --variant g1, g2, g3, g3c or g4"),
     ]
     if args.cuda == "0":
         sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
@@ -920,7 +938,7 @@ def main() -> int:
     for variant in ("c0", "c1"):
         sa_usage_cases.append((f"gpu-check with {variant}",
                                four + base + ["--variant", variant, "--gpu-check", "host"],
-                               "--gpu-check requires --variant g1, g2 or g4"))
+                               "--gpu-check requires --variant g1, g2, g3, g3c or g4"))
     if args.cuda == "0":
         for variant in ("g1", "g2"):
             sa_usage_cases.append((f"gpu-check with {variant} without CUDA",
@@ -964,6 +982,57 @@ def main() -> int:
                                four + base + ["--variant", "g2", "--lt-candidates", k],
                                "--lt-candidates must be in [1, 8]" if args.cuda == "1" else
                                "--variant g2 requires a CUDA build (SBMC_ENABLE_CUDA)"))
+    # F13-R2: G3 and G3c. Their messages, in the order of the checks of sbmc_run: --algo, the CUDA
+    # build, --tile-config without g3 or g3c; a value of --tile-config that is not a tile shape of
+    # the CUDA build is an error of CLI11 (not checked without CUDA, where g3 and g3c are errors).
+    # F13-R5: the values come from the table of src/gpu/sb_tile.hpp; in the CUDA builds the help
+    # lists the same set.
+    names = tile_config_names()
+    tile_values = "{auto," + ",".join(names) + "}"
+    if args.cuda == "1":
+        result = run(["--help"])
+        report.check("--help: the values of --tile-config, the names of sb_tile.hpp",
+                     result.returncode == 0
+                     and f"--tile-config TEXT:{tile_values}" in result.stdout,
+                     f"exit {result.returncode}, {len(names)} names")
+    for variant in ("g3", "g3c"):
+        no_cuda = f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"
+        sa_usage_cases += [
+            (f"{variant} with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", variant],
+             f"--variant {variant} requires --algo dsb"),
+            (f"{variant} with sa", four + sa + ["--variant", variant],
+             f"--variant {variant} requires --algo dsb"),
+            (f"{variant} with sa and --tile-config",
+             four + sa + ["--variant", variant, "--tile-config", names[0]],
+             f"--variant {variant} requires --algo dsb"),
+        ]
+        for value in ("64x64", "AUTO", "64x64x32,"):
+            sa_usage_cases.append((
+                f"{variant} --tile-config {value}",
+                four + base + ["--variant", variant, "--tile-config", value],
+                f"--tile-config: {value} not in {tile_values}" if args.cuda == "1" else no_cuda))
+        if args.cuda == "0":
+            sa_usage_cases += [
+                (f"{variant} without CUDA", four + base + ["--variant", variant], no_cuda),
+                (f"{variant} without CUDA, --tile-config and --gpu-check",
+                 four + base + ["--variant", variant, "--tile-config", names[-1], "--gpu-check",
+                                "host", "--threads", "2", "--device", "0"], no_cuda),
+            ]
+    for variant in ("c0", "c1", "g2", "g4"):
+        no_cuda_gpu = args.cuda == "0" and variant in ("g2", "g4")
+        for value in ("auto", names[1], names[-1]):
+            sa_usage_cases.append((
+                f"--tile-config {value} with {variant}",
+                four + base + ["--variant", variant, "--tile-config", value],
+                f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)" if no_cuda_gpu
+                else "--tile-config requires --variant g3 or g3c"))
+    sa_usage_cases.append(("--tile-config with sa", four + sa + ["--tile-config", names[2]],
+                           "--tile-config requires --variant g3 or g3c"))
+    if args.cuda == "1":
+        sa_usage_cases.append(("--tile-config with g2, before --gpu-check",
+                               four + base + ["--variant", "g2", "--tile-config", "auto",
+                                              "--gpu-check", "host"],
+                               "--tile-config requires --variant g3 or g3c"))
     for name, arguments, message in sa_usage_cases:
         result = run(arguments + (out if "--replica-out" not in arguments else []))
         first = result.stderr.strip().splitlines()[0:1]

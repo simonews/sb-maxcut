@@ -55,6 +55,18 @@ if(SBMC_ENABLE_CUDA)
   endif()
 endif()
 
+# Phase 13: the CUDA Tile kernels of G3 (target sbmc_gpu_tile of src/gpu/) are built, and
+# SBMC_WITH_TILE is defined where needed, when Tile is enabled and sm_89 is among the CUDA
+# architectures (89, 89-real or 89-virtual): the cuda and cuda-strict presets, not t4 and t4-strict.
+set(SBMC_WITH_TILE OFF)
+if(SBMC_ENABLE_CUDA AND SBMC_ENABLE_TILE)
+  foreach(_sbmc_arch IN LISTS CMAKE_CUDA_ARCHITECTURES)
+    if(_sbmc_arch MATCHES "^89(-real|-virtual)?$")
+      set(SBMC_WITH_TILE ON)
+    endif()
+  endforeach()
+endif()
+
 find_package(OpenMP REQUIRED COMPONENTS CXX)
 
 include(cmake/SbmcFlags.cmake)
@@ -106,7 +118,7 @@ if(SBMC_ENABLE_CUDA)
   if(SBMC_ENABLE_TILE)
     string(APPEND _sbmc_cuda_archs " (Tile targets: 89)")
   endif()
-  set(_sbmc_tile_state "${SBMC_ENABLE_TILE}")
+  set(_sbmc_tile_state "${SBMC_ENABLE_TILE} (G3 kernels: ${SBMC_WITH_TILE})")
 else()
   set(_sbmc_cuda_compiler "disabled")
   set(_sbmc_cuda_archs "n/a")
