@@ -5,28 +5,32 @@
 // (variant c0) and C2 with OpenMP over blocks of replicas (variant c2, --threads). Phase 07: the
 // automatic dt and c0 from the estimate of the spectrum of J (sbmc/spectrum.hpp); part 4, the
 // build for Windows (E9): --affinity and --print-topology, Windows only (apps/win_platform.cpp,
-// the only file with Windows API), and --version on every platform. Phases 09, 10 and 12: dSB on
-// the GPU, G1 (variant g1), G2 (g2) and G4 (g4), in the CUDA builds only.
+// the only file with Windows API), and --version on every platform. Phases 09, 10, 12 and 13: dSB
+// on the GPU, G1 (variant g1), G2 (g2), G4 (g4), G3 (g3: the fused CUDA Tile step) and its
+// variant (c) (g3c: the CUDA Tile product with the update kernels of the engine), in the CUDA
+// builds only.
 //
 //   sbmc_run (--instance FILE | --dense N --instance-seed S) --algo dsb|bsb|sa --replicas R
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
-//            [--name NAME] [--variant c0|c1|c2|g1|g2|g4] [--threads T] [--a0 X]
+//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g4] [--threads T] [--a0 X]
 //            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry]
 //            [--lt-candidates K] [--gpu-check device|host] [--bit-encoding auto|1|2]
 //            [--bit-config auto|warp_rows|tile_small|tile_large]
+//            [--tile-config auto|64x64x32|64x32x32|32x32x32]
 //            [--seed S] [--reps K] [--warmup K] [--target best-known|none|INTEGER]
 //            [--best-known FILE] [--out FILE] [--replica-out FILE] [--notes TEXT] [--tag TEXT]
 //            [--affinity p1|p|e|all]
 //   sbmc_run --print-topology [--affinity p1|p|e|all]
 //   sbmc_run --version
 //
-// --steps and --dt are required with dsb and bsb (c0 and c1; g1, g2 and g4 for dsb only); --sweeps,
-// --beta0 and --beta1 with sa, which takes the variants c0 and c2 and where --steps, --dt, --c0,
-// --a0 and --eval-every are not used. --threads only with c1, c2, g1, g2 or g4. --replica-out needs
-// --out and another file (compared with std::filesystem::weakly_canonical). For SB, --dt auto
-// sets dt = F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)), with F = --dt-factor (default 1,
-// allowed only with --dt auto); otherwise dt is a finite number > 0. For SB, --c0 auto sets
-// c0 = 1 / (2 sigma sqrt(n)) (auto_c0); --c0 lambda, 1 / lambda_max; or a finite number > 0.
+// --steps and --dt are required with dsb and bsb (c0 and c1; g1, g2, g3, g3c and g4 for dsb only);
+// --sweeps, --beta0 and --beta1 with sa, which takes the variants c0 and c2 and where --steps,
+// --dt, --c0, --a0 and --eval-every are not used. --threads only with c1, c2, g1, g2, g3, g3c or
+// g4. --replica-out needs --out and another file (compared with std::filesystem::weakly_canonical).
+// For SB, --dt auto sets dt = F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)), with
+// F = --dt-factor (default 1, allowed only with --dt auto); otherwise dt is a finite number > 0.
+// For SB, --c0 auto sets c0 = 1 / (2 sigma sqrt(n)) (auto_c0); --c0 lambda, 1 / lambda_max; or
+// a finite number > 0.
 // lambda_min and lambda_max come from estimate_spectrum with kSpectrumIterations steps, run once
 // per invocation and only for --dt auto or --c0 lambda.
 //
@@ -56,21 +60,29 @@
 // run_sb_openmp with T threads (dsb or bsb, c1; T = 0, the default, is the default number of
 // OpenMP threads), run_sa_sequential (sa, c0) or run_sa_openmp with T threads (sa, c2).
 // G1 (dSB only, CUDA build) uses cuBLAS FP32; G2 uses cuBLASLt INT8; G4 the bit product (XOR, AND
-// and popcount, run_sb_gpu_bits). --threads is the host check team of the three. --gpu-check
-// device (default) checks all energies on the GPU and up to three cuts on the host; host checks
-// all cuts on the host. --device, --no-telemetry, --threads and --gpu-check are for G1, G2 and
-// G4; --lt-candidates is G2 only. --bit-encoding and --bit-config are G4 only: the encoding of J,
+// and popcount, run_sb_gpu_bits); G3 and its variant (c) run_sb_gpu_tile with tile_fused true
+// (g3) or false (g3c). --threads is the host check team of the five. --gpu-check device (default)
+// checks all energies on the GPU and up to three cuts on the host; host checks all cuts on the
+// host. --device, --no-telemetry, --threads and --gpu-check are for G1, G2, G3, G3c and G4;
+// --lt-candidates is G2 only. --tile-config is G3 and G3c only: the tile shape, auto (chosen by a
+// measurement in the preparation) or one of the names of kSbTileConfigs (src/gpu/sb_tile.hpp),
+// forced; in a CUDA build without the Tile kernels (the t4 presets) run_sb_gpu_tile rejects every
+// run with its precondition (h0), an error of the solver (exit status 1). --bit-encoding and
+// --bit-config are G4 only: the encoding of J,
 // auto (one bit when every off-diagonal coupling is +-1, otherwise two bits), 1 or 2; the
 // configuration of the field, auto (chosen by a measurement in the preparation) or one of
 // warp_rows (R <= 32 only), tile_small and tile_large, forced. An encoding the instance does not
 // allow (1 on a graph that is not complete) is an error of the solver (exit status 1).
-// GPU columns are only for G1, G2 and G4. After every call of the solver, warm-ups included, G2
-// writes on stderr "sbmc_run: g2 call=<k> replicas=<R> candidates=<c> chosen=<i> tuning_ms=<t>
-// algorithm=<text>" and G4 "sbmc_run: g4 call=<k> replicas=<R> product=<popc_b1|popc_b2>
-// candidates=<c> chosen=<i> tuning_ms=<t> algorithm=<name>" (k from 1 in the order of the calls;
-// for G4 chosen is the index of the configuration in the table warp_rows, tile_small, tile_large
-// and candidates the configurations measured, 1 when forced). GPU telemetry covers the solver run
-// phase, with the sampler tail outside measured times.
+// GPU columns are only for G1, G2, G3, G3c and G4. After every call of the solver, warm-ups
+// included, G2 writes on stderr "sbmc_run: g2 call=<k> replicas=<R> candidates=<c> chosen=<i>
+// tuning_ms=<t> algorithm=<text>", G4 "sbmc_run: g4 call=<k> replicas=<R> product=<popc_b1|popc_b2>
+// candidates=<c> chosen=<i> tuning_ms=<t> algorithm=<name>" and G3 and G3c "sbmc_run: <g3|g3c>
+// call=<k> replicas=<R> product=<tile_fused|tile_int8> candidates=<c> chosen=<i> tuning_ms=<t>
+// algorithm=<name>" (k from 1 in the order of the calls; for G4 chosen is the index of the
+// configuration in the table warp_rows, tile_small, tile_large, for G3 and G3c the index of the
+// tile shape in kSbTileConfigs, and candidates the configurations or shapes measured, 1 when
+// forced). GPU telemetry covers the solver run phase, with the sampler tail outside measured
+// times.
 // t_solve_ms is the duration of the call of the solver measured by sbmc_run; t_prep_ms, t_run_ms
 // and t_check_ms are the three phases measured inside it (sbmc/solve_times.hpp: preparation, run,
 // final check), whose sum is at most t_solve_ms; t_step_us is t_run_ms per step or sweep. The
@@ -134,6 +146,7 @@
 
 #include "gpu/gpu_sampler.hpp"
 #include "gpu/sb_bits.hpp"
+#include "gpu/sb_tile.hpp"
 #endif
 
 #ifdef _WIN32
@@ -161,12 +174,13 @@ struct Options {
   std::string beta0;  // sa
   std::string beta1;  // sa
   std::string variant = "c0";
-  int threads = 0;  // c1, c2, g1, g2 and g4
+  int threads = 0;  // c1, c2, g1, g2, g3, g3c and g4
   int device = 0;
   int lt_candidates = 8;
   std::string gpu_check = "device";
   std::string bit_encoding = "auto";  // g4: auto, 1 or 2
   std::string bit_config = "auto";    // g4: auto or a name of kBitConfigs
+  std::string tile_config = "auto";   // g3 and g3c: auto or a name of kSbTileConfigs
   bool no_telemetry = false;
   std::string a0 = "1";
   std::string c0 = "auto";
@@ -245,7 +259,36 @@ sbmc::gpu::SbBitEncoding bit_encoding_of(std::string_view text) {
          : text == "2" ? sbmc::gpu::SbBitEncoding::two_bit
                        : sbmc::gpu::SbBitEncoding::automatic;
 }
+
+// --tile-config: -1 for auto, otherwise the index of the name in kSbTileConfigs.
+int tile_config_index(std::string_view name) {
+  for (int k = 0; k < sbmc::gpu::kSbTileConfigCount; ++k) {
+    if (name == sbmc::gpu::kSbTileConfigs[k].name) {
+      return k;
+    }
+  }
+  return -1;
+}
 #endif
+
+#if SBMC_WITH_GPU
+// The values of --tile-config in the CUDA builds: auto and the names of the tile shapes, read
+// from kSbTileConfigs. Without CUDA the value is not checked: g3 and g3c are then errors of the
+// command line, as --tile-config with any other variant.
+std::vector<std::string> tile_config_values() {
+  std::vector<std::string> values{"auto"};
+  for (const sbmc::gpu::SbTileConfig& config : sbmc::gpu::kSbTileConfigs) {
+    values.emplace_back(config.name);
+  }
+  return values;
+}
+#endif
+
+// The variants on the GPU (CUDA builds only).
+bool gpu_variant_of(std::string_view variant) {
+  return variant == "g1" || variant == "g2" || variant == "g3" || variant == "g3c" ||
+         variant == "g4";
+}
 
 bool has_line_break(std::string_view text) {
   return text.find_first_of("\n\r") != std::string_view::npos;
@@ -533,7 +576,7 @@ int run(const Options& options, bool dense) {
 
 #if SBMC_WITH_GPU
   std::optional<sbmc::DeviceInfo> gpu_info;
-  if (options.variant == "g1" || options.variant == "g2" || options.variant == "g4") {
+  if (gpu_variant_of(options.variant)) {
     const int count = sbmc::gpu_device_count();
     if (count == 0) {
       throw sbmc::InvalidArgument("no CUDA device (or no usable driver)");
@@ -654,7 +697,7 @@ int run(const Options& options, bool dense) {
 
   // The solver of the algorithm and of the variant; t_solve_ms is the duration of its call.
 #if SBMC_WITH_GPU
-  std::int64_t gpu_calls = 0;  // the calls of g2 or g4, reported on stderr
+  std::int64_t gpu_calls = 0;  // the calls of g2, g3, g3c or g4, reported on stderr
 #endif
   const auto solve = [&](std::int64_t first_replica) {
     SolveOutcome outcome;
@@ -685,6 +728,14 @@ int run(const Options& options, bool dense) {
 #endif
       const sbmc::SbResult result = [&] {
 #if SBMC_WITH_GPU
+        if (options.variant == "g3" || options.variant == "g3c") {
+          return sbmc::gpu::run_sb_gpu_tile(
+              instance, sb_params,
+              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, 8, &report, check,
+                                      sbmc::gpu::SbBitEncoding::automatic, -1,
+                                      options.variant == "g3",
+                                      tile_config_index(options.tile_config)});
+        }
         if (options.variant == "g4") {
           return sbmc::gpu::run_sb_gpu_bits(
               instance, sb_params,
@@ -719,11 +770,12 @@ int run(const Options& options, bool dense) {
                   << " tuning_ms=" << fixed3(report.tuning_ms) << " algorithm=" << report.algorithm
                   << '\n';
       }
-      if (options.variant == "g4") {
-        std::cerr << "sbmc_run: g4 call=" << ++gpu_calls << " replicas=" << options.replicas
-                  << " product=" << report.product << " candidates=" << report.candidates
-                  << " chosen=" << report.chosen << " tuning_ms=" << fixed3(report.tuning_ms)
-                  << " algorithm=" << report.algorithm << '\n';
+      if (options.variant == "g4" || options.variant == "g3" || options.variant == "g3c") {
+        std::cerr << "sbmc_run: " << options.variant << " call=" << ++gpu_calls
+                  << " replicas=" << options.replicas << " product=" << report.product
+                  << " candidates=" << report.candidates << " chosen=" << report.chosen
+                  << " tuning_ms=" << fixed3(report.tuning_ms) << " algorithm=" << report.algorithm
+                  << '\n';
       }
 #endif
       outcome.c0 = shortest(result.c0);
@@ -1008,21 +1060,24 @@ int main(int argc, char** argv) {
   });
   app.footer(
       "dsb and bsb need --steps and --dt and take the variants c0 and c1; "
-      "g1, g2 and g4 are CUDA dSB only; "
+      "g1, g2, g3, g3c and g4 are CUDA dSB only; "
       "sa needs --sweeps, --beta0 and --beta1, takes the variants c0 and c2, and takes neither "
       "--steps, --dt, --c0, "
       "--a0 nor --eval-every. Repetition k runs the solver with first_replica = k * R and the same "
       "--seed: different global replicas, hence different initial conditions. --threads only with "
-      "--variant c1, c2, g1, g2 or g4; the column threads is the solver team (host check for g1, "
-      "g2 and g4, 1 for c0). "
-      "--device, --no-telemetry and --gpu-check are for g1, g2 and g4; --lt-candidates is g2 "
-      "only; --bit-encoding and --bit-config are g4 only (--bit-config warp_rows needs --replicas "
+      "--variant c1, c2, g1, g2, g3, g3c or g4; the column threads is the solver team (host check "
+      "for the GPU variants, 1 for c0). "
+      "--device, --no-telemetry and --gpu-check are for g1, g2, g3, g3c and g4; --lt-candidates is "
+      "g2 only; --tile-config is g3 and g3c only (in a CUDA build without the Tile kernels both "
+      "fail in the solver, exit status 1); --bit-encoding and --bit-config are g4 only "
+      "(--bit-config warp_rows needs --replicas "
       "<= 32; --bit-encoding 1 needs every off-diagonal coupling +-1, otherwise the solver fails "
       "with exit status 1). "
       "--gpu-check device (default) checks all energies on GPU and up to three cuts on host; "
       "host checks all cuts on host. GPU columns are for "
-      "g1, g2 and g4; g2 and g4 report the chosen algorithm or configuration on stderr after each "
-      "call (\"sbmc_run: g2 call=...\", \"sbmc_run: g4 call=... product=...\"). Telemetry covers "
+      "the GPU variants; g2, g3, g3c and g4 report the chosen algorithm, tile shape or "
+      "configuration on stderr after each call (\"sbmc_run: g2 call=...\", \"sbmc_run: g3 "
+      "call=... product=...\", the same for g3c and g4). Telemetry covers "
       "t_run_ms with its sampling tail outside measured times. --replica-out "
       "(with --out, on another file) appends one row per replica of every repetition. --target "
       "best-known needs a row of the table with the n and m of the instance. Times: t_solve_ms is "
@@ -1119,24 +1174,27 @@ int main(int argc, char** argv) {
   app.add_option("--variant", options.variant,
                  "Variant: c0: the sequential reference; c1: OpenMP over blocks of replicas (dsb "
                  "and bsb); c2: OpenMP over blocks of replicas (sa); g1: CUDA FP32 (dsb); "
-                 "g2: CUDA INT8 (dsb); g4: CUDA bit product, XOR and popcount (dsb)")
+                 "g2: CUDA INT8 (dsb); g3: CUDA Tile, fused product and update (dsb); g3c: CUDA "
+                 "Tile product with the update kernels of the engine (dsb); g4: CUDA bit product, "
+                 "XOR and popcount (dsb)")
       ->capture_default_str()
-      ->check(CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g4"}));
+      ->check(CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g3", "g3c", "g4"}));
   CLI::Option* threads =
       app.add_option("--threads", options.threads,
-                     "OpenMP threads of c1, c2 or the final check of g1, g2 and g4 (0: the default "
-                     "number of OpenMP threads; at most 1024)")
+                     "OpenMP threads of c1, c2 or the final check of the GPU variants (0: the "
+                     "default number of OpenMP threads; at most 1024)")
           ->capture_default_str()
           ->type_name("T")
           ->transform(decimal)
           ->check(CLI::Range(0, 1024));
-  CLI::Option* device = app.add_option("--device", options.device, "CUDA device (g1, g2, g4)")
-                            ->capture_default_str()
-                            ->type_name("D")
-                            ->transform(decimal)
-                            ->check(CLI::NonNegativeNumber);
-  CLI::Option* no_telemetry =
-      app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi (g1, g2, g4)");
+  CLI::Option* device =
+      app.add_option("--device", options.device, "CUDA device (g1, g2, g3, g3c, g4)")
+          ->capture_default_str()
+          ->type_name("D")
+          ->transform(decimal)
+          ->check(CLI::NonNegativeNumber);
+  CLI::Option* no_telemetry = app.add_flag("--no-telemetry", options.no_telemetry,
+                                           "Do not start nvidia-smi (g1, g2, g3, g3c, g4)");
   CLI::Option* lt_candidates =
       app.add_option("--lt-candidates", options.lt_candidates,
                      "Candidates of the cuBLASLt heuristic timed in the preparation, "
@@ -1145,7 +1203,7 @@ int main(int argc, char** argv) {
           ->type_name("K")
           ->transform(decimal);
   CLI::Option* gpu_check =
-      app.add_option("--gpu-check", options.gpu_check, "Final check mode (g1, g2 and g4)")
+      app.add_option("--gpu-check", options.gpu_check, "Final check mode (g1, g2, g3, g3c, g4)")
           ->capture_default_str()
           ->check(CLI::IsMember({"device", "host"}));
   CLI::Option* bit_encoding =
@@ -1162,6 +1220,15 @@ int main(int argc, char** argv) {
           ->check(CLI::IsMember(std::vector<std::string>{"auto", std::string(kBitConfigs[0]),
                                                          std::string(kBitConfigs[1]),
                                                          std::string(kBitConfigs[2])}));
+  CLI::Option* tile_config =
+      app.add_option("--tile-config", options.tile_config,
+                     "g3 and g3c only: tile shape of the CUDA Tile kernels, auto (chosen by a "
+                     "measurement in the preparation) or forced: 64x64x32, 64x32x32 or 32x32x32 "
+                     "(the names of the CUDA build)")
+          ->capture_default_str();
+#if SBMC_WITH_GPU
+  tile_config->check(CLI::IsMember(tile_config_values()));
+#endif
   CLI::Option* a0 = app.add_option("--a0", options.a0, "dsb and bsb: a0")
                         ->capture_default_str()
                         ->type_name("X")
@@ -1320,6 +1387,12 @@ int main(int argc, char** argv) {
   if (options.variant == "g4" && options.algo != "dsb") {
     return usage_error("--variant g4 requires --algo dsb");
   }
+  if (options.variant == "g3" && options.algo != "dsb") {
+    return usage_error("--variant g3 requires --algo dsb");
+  }
+  if (options.variant == "g3c" && options.algo != "dsb") {
+    return usage_error("--variant g3c requires --algo dsb");
+  }
 #if !SBMC_WITH_GPU
   if (options.variant == "g1") {
     return usage_error("--variant g1 requires a CUDA build (SBMC_ENABLE_CUDA)");
@@ -1330,14 +1403,19 @@ int main(int argc, char** argv) {
   if (options.variant == "g4") {
     return usage_error("--variant g4 requires a CUDA build (SBMC_ENABLE_CUDA)");
   }
+  if (options.variant == "g3") {
+    return usage_error("--variant g3 requires a CUDA build (SBMC_ENABLE_CUDA)");
+  }
+  if (options.variant == "g3c") {
+    return usage_error("--variant g3c requires a CUDA build (SBMC_ENABLE_CUDA)");
+  }
 #endif
-  const bool gpu_variant =
-      options.variant == "g1" || options.variant == "g2" || options.variant == "g4";
+  const bool gpu_variant = gpu_variant_of(options.variant);
   if (device->count() > 0 && !gpu_variant) {
-    return usage_error("--device requires --variant g1, g2 or g4");
+    return usage_error("--device requires --variant g1, g2, g3, g3c or g4");
   }
   if (no_telemetry->count() > 0 && !gpu_variant) {
-    return usage_error("--no-telemetry requires --variant g1, g2 or g4");
+    return usage_error("--no-telemetry requires --variant g1, g2, g3, g3c or g4");
   }
   if (lt_candidates->count() > 0 && options.variant != "g2") {
     return usage_error("--lt-candidates requires --variant g2");
@@ -1354,15 +1432,18 @@ int main(int argc, char** argv) {
   if (options.bit_config == kBitConfigs[0] && options.replicas > kWarpRowsMaxReplicas) {
     return usage_error("--bit-config warp_rows requires --replicas <= 32");
   }
+  if (tile_config->count() > 0 && options.variant != "g3" && options.variant != "g3c") {
+    return usage_error("--tile-config requires --variant g3 or g3c");
+  }
   if (gpu_check->count() > 0 && !gpu_variant) {
-    return usage_error("--gpu-check requires --variant g1, g2 or g4");
+    return usage_error("--gpu-check requires --variant g1, g2, g3, g3c or g4");
   }
   const bool use_dense = dense->count() > 0;
   if (instance->count() == 0 && !use_dense) {
     return usage_error("an instance is required: --instance FILE, or --dense N --instance-seed S");
   }
   if (threads->count() > 0 && options.variant == "c0") {
-    return usage_error("--threads requires --variant c1, c2, g1, g2 or g4");
+    return usage_error("--threads requires --variant c1, c2, g1, g2, g3, g3c or g4");
   }
   if (replica_out->count() > 0 && options.out.empty()) {
     return usage_error("--replica-out requires --out");

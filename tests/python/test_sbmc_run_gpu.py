@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""F10-R2 and F12-R2: integration tests of sbmc_run G1, G2 and G4; exit 77 without a device.
+"""F10-R2, F12-R2 and F13-R2: integration tests of sbmc_run G1, G2, G4, G3 and G3c; exit 77
+without a device.
 
 G4 (F12-R2) takes every check of G2 (rows, metadata, teams, strict equality with C0 and C1, the
 device and check modes) and in every build gives the rows and replica files of G2 (all but
@@ -9,6 +10,19 @@ and chosen = the forced index; product popc_b1 on a dense instance and popc_b2 o
 --bit-encoding 2 on a dense instance gives popc_b2 and the same rows; --bit-encoding 1 on G1 is an
 error of the solver (exit status 1, no row); one line "sbmc_run: g4 call=" per call, warm-ups
 included, in the order of the calls.
+
+G3 and G3c (F13-R2, variants g3 and g3c, run_sb_gpu_tile with tile_fused true and false): a first
+call of g3 tells whether the binary has the CUDA Tile kernels. Without them (the t4 presets) g3 and
+g3c exit with 1, the message of precondition (h0) on stderr and no row, and every following check
+of g3 and g3c is skipped with one line that says why (the same with a device of another compute
+capability, precondition (h1)). With them, g3 and g3c take every check of G4 (rows, metadata,
+teams, the strict equality with C0 and C1, the device and check modes); g3c gives the rows and
+replica files of G2 in every build, g3 only with --strict-fp 1 (D5 of phase 13: the production
+build may contract the fused update differently); the forced tile shapes give the rows of the
+automatic choice but the times (g3c in every build, g3 with --strict-fp 1), with candidates=1 and
+chosen = the forced index; product tile_fused for g3 and tile_int8 for g3c; one line
+"sbmc_run: g3 call=" or "sbmc_run: g3c call=" per call, warm-ups included, in the order of the
+calls.
 """
 from __future__ import annotations
 
@@ -35,6 +49,13 @@ CONFIGS = ("warp_rows", "tile_small", "tile_large")  # kSbBitsConfigs, src/gpu/s
 G4_REPORT = re.compile(r"sbmc_run: g4 call=(\d+) replicas=(\d+) product=(popc_b1|popc_b2) "
                        r"candidates=(\d+) chosen=(\d+) tuning_ms=(\d+\.\d{3}) algorithm=(\S+)")
 REPLICA_EQUAL = [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")]
+TILE_CONFIGS = ("64x64x32", "64x32x32", "32x32x32")  # kSbTileConfigs, src/gpu/sb_tile.hpp
+TILE_PRODUCTS = {"g3": "tile_fused", "g3c": "tile_int8"}
+TILE_REPORT = re.compile(r"sbmc_run: (g3|g3c) call=(\d+) replicas=(\d+) product=(\S+) "
+                         r"candidates=(\d+) chosen=(\d+) tuning_ms=(\d+\.\d{3}) algorithm=(\S+)")
+NO_TILE = ("run_sb_gpu_tile: built without CUDA Tile kernels (sm_89 is not in "
+           "CMAKE_CUDA_ARCHITECTURES)")
+OTHER_CAPABILITY = "run_sb_gpu_tile: CUDA Tile kernels are built for sm_89 only"
 
 
 def require(condition, detail):
@@ -75,6 +96,23 @@ def g4_reports(proc, calls, replicas, product, forced=None):
             require(count == 1 and chosen == CONFIGS.index(forced), line)
         chosen_names.append(CONFIGS[chosen])
     return chosen_names
+
+
+def tile_reports(proc, variant, calls, replicas, forced=None):
+    """The lines "sbmc_run: g3 call=" or "g3c call=" of one invocation: one per call, in order."""
+    prefix = f"sbmc_run: {variant} call="
+    lines = [line for line in proc.stderr.splitlines() if line.startswith(prefix)]
+    require(len(lines) == calls, f"expected {calls} {variant} reports, got {lines}")
+    for i, line in enumerate(lines, 1):
+        match = TILE_REPORT.fullmatch(line)
+        require(match is not None and match.group(1) == variant, f"malformed report: {line}")
+        call, r, count, chosen = (int(match.group(k)) for k in (2, 3, 5, 6))
+        require(call == i and r == replicas and match.group(4) == TILE_PRODUCTS[variant], line)
+        require(0 <= chosen < len(TILE_CONFIGS) and match.group(8) == TILE_CONFIGS[chosen], line)
+        if forced is None:
+            require(count == len(TILE_CONFIGS), line)
+        else:
+            require(count == 1 and chosen == TILE_CONFIGS.index(forced), line)
 
 
 def check_times(row):
@@ -133,6 +171,60 @@ def g4_checks(run, invoke, base, work):
     print("g4 errors: PASS")
 
 
+def tile_checks(run, invoke, base, work, strict):
+    """F13-R2: the forced tile shapes of g3 and g3c and their reports on stderr."""
+    times = (*TIMES, "timestamp")
+    common = base(GSET, 32)
+    common[common.index("--warmup") + 1] = "1"
+    for variant in ("g3c", "g3"):
+        auto, auto_per, proc = run(f"{variant}_config_auto", common, variant, ["--no-telemetry"])
+        tile_reports(proc, variant, 3, 32)
+        for config in TILE_CONFIGS:
+            rows, per, proc = run(f"{variant}_config_{config}", common, variant,
+                                  ["--no-telemetry", "--tile-config", config])
+            tile_reports(proc, variant, 3, 32, forced=config)
+            if variant == "g3c" or strict:
+                compare(rows, auto, [c for c in RESULTS_COLUMNS_2 if c not in times])
+                compare(per, auto_per, [c for c in REPLICA_COLUMNS if c != "timestamp"])
+        print(f"{variant} forced tile shapes: PASS")
+    # A dense instance: g3c equals g2 in every build, g3 with --strict-fp 1.
+    dense = ["--dense", "300", "--instance-seed", "1", "--algo", "dsb", "--replicas", "33",
+             "--steps", "100", "--dt", "0.5", "--warmup", "0", "--target", "0"]
+    g2, g2_per, _ = run("tile_dense_g2", dense, "g2", ["--no-telemetry"])
+    for variant in ("g3c", "g3"):
+        rows, per, proc = run(f"{variant}_dense", dense, variant, ["--no-telemetry"])
+        tile_reports(proc, variant, 2, 33)
+        require(not any(line.startswith("sbmc_run: g4 call=") or line.startswith("sbmc_run: g2 ")
+                        for line in proc.stderr.splitlines()), f"{variant}: foreign reports")
+        if variant == "g3c" or strict:
+            compare(rows, g2, EQUAL_FIELDS)
+            compare(per, g2_per, REPLICA_EQUAL)
+    print("g3 and g3c dense: PASS")
+
+
+def tile_probe(invoke, work):
+    """Whether g3 and g3c run here: (True, "") or (False, reason) after checking their errors."""
+    probe = invoke(["--instance", FOUR, "--algo", "dsb", "--replicas", "1", "--steps", "1",
+                    "--dt", "0.5", "--warmup", "0", "--target", "0", "--variant", "g3",
+                    "--no-telemetry"])
+    if probe.returncode == 0:
+        return True, ""
+    reason = NO_TILE if NO_TILE in probe.stderr else (
+        OTHER_CAPABILITY if OTHER_CAPABILITY in probe.stderr else "")
+    require(probe.returncode == 1 and reason, f"g3 probe: exit {probe.returncode}: {probe.stderr}")
+    for variant in ("g3", "g3c"):
+        path = work / f"{variant}_no_tile.csv"
+        path.unlink(missing_ok=True)
+        bad = invoke(["--instance", FOUR, "--algo", "dsb", "--replicas", "3", "--steps", "10",
+                      "--dt", "0.5", "--warmup", "1", "--target", "0", "--variant", variant,
+                      "--no-telemetry", "--out", str(path)])
+        require(bad.returncode == 1 and reason in bad.stderr and not path.exists()
+                and f"sbmc_run: {variant} call=" not in bad.stderr,
+                f"{variant} without the Tile kernels: exit {bad.returncode}: {bad.stderr}")
+    print(f"g3 and g3c: exit 1 with '{reason}'")
+    return False, reason
+
+
 def main(args):
     work = args.workdir.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -181,6 +273,11 @@ def main(args):
         print("RUN_GPU_VERDICT: SKIP")
         return 77
     require(probe.returncode == 0, f"device probe: exit {probe.returncode}: {probe.stderr}")
+    tile, reason = tile_probe(invoke, work)
+    if not tile:
+        print(f"g3 and g3c checks: SKIP ({reason})")
+    gpu_variants = ("g1", "g2", "g4") + (("g3c", "g3") if tile else ())
+    strict = args.strict_fp == "1"
 
     def strict_compare(name, common, rows, per):
         for variant, options in (("c0", []), ("c1", ["--threads", "3"])):
@@ -189,7 +286,7 @@ def main(args):
             compare(per, cpu_per, [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
 
     g2_points = {}
-    for variant in ("g1", "g2", "g4"):
+    for variant in gpu_variants:
         for name, instance in (("four", FOUR), ("gset", GSET)):
             common = base(instance)
             rows, per, proc = run(f"{variant}_{name}", common, variant,
@@ -216,13 +313,20 @@ def main(args):
                 g4_reports(proc, 2, 33, "popc_b2")
                 compare(rows, g2_points[name][0], EQUAL_FIELDS)
                 compare(per, g2_points[name][1], REPLICA_EQUAL)
+            if variant in TILE_PRODUCTS:
+                # g3c: the bits of G2 in every build (same exact field, same update kernels); g3:
+                # only in the strict presets (D5 of phase 13).
+                tile_reports(proc, variant, 2, 33)
+                if variant == "g3c" or strict:
+                    compare(rows, g2_points[name][0], EQUAL_FIELDS)
+                    compare(per, g2_points[name][1], REPLICA_EQUAL)
             print(f"{variant} {name}: PASS")
 
         if args.strict_fp == "1":
             common = base(GSET, dt="auto") + ["--c0", "lambda"]
             rows, per, _ = run(f"{variant}_auto", common, variant, ["--no-telemetry"])
             strict_compare(f"{variant}_auto", common, rows, per)
-            if variant in ("g2", "g4"):
+            if variant in ("g2", "g4", "g3", "g3c"):
                 g1, gp, _ = run(f"g1_pair_auto_{variant}", common, "g1", ["--no-telemetry"])
                 compare(rows, g1, EQUAL_FIELDS)
                 compare(per, gp,
@@ -243,7 +347,7 @@ def main(args):
             f"missing sampler warning: {proc.stderr}")
     print("telemetry: PASS")
 
-    for variant in ("g1", "g2", "g4"):
+    for variant in gpu_variants:
         a, ap, _ = run("threads0", base(GSET), variant,
                        ["--threads", "0", "--no-telemetry", "--gpu-check", "host"])
         b, bp, _ = run("threads2", base(GSET), variant,
@@ -296,7 +400,7 @@ def main(args):
             compare(results[1][1], gp,
                     [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")])
         print(f"{name} lt-candidates: PASS")
-    for variant in ("g1", "g2", "g4"):
+    for variant in gpu_variants:
         for name, common in (("gset", base(GSET)),
                              ("dense", ["--dense", "300", "--instance-seed", "1", "--algo", "dsb",
                                         "--replicas", "33", "--steps", "100", "--dt", "0.5",
@@ -311,6 +415,10 @@ def main(args):
             require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
             print(f"{variant} {name} check modes: PASS")
     g4_checks(run, invoke, base, work)
+    if tile:
+        tile_checks(run, invoke, base, work, strict)
+    else:
+        print(f"g3 and g3c forced tile shapes: SKIP ({reason})")
     print("RUN_GPU_VERDICT: PASS")
     return 0
 

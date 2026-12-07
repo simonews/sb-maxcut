@@ -3,6 +3,40 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F13-R2] - 2026-12-07
+
+Phase 13, part 2: G3 and G3c in sbmc_run, their measurement against G2 as a function of R and
+the profiles of Nsight Compute.
+
+### Added
+
+- `sbmc_run --variant g3|g3c` (`run_sb_gpu_tile` with `tile_fused` true and false) with
+  `--tile-config auto|64x64x32|64x32x32|32x32x32` (names read from `kSbTileConfigs`); one stderr
+  line per call, `sbmc_run: <g3|g3c> call=<k> replicas=<R> product=<tile_fused|tile_int8>
+  candidates=<c> chosen=<i> tuning_ms=<t> algorithm=<shape>`. Rows as G4, no new columns.
+- `python/sbmc_g3.py analyze`: step times and traffic model of G2, G3c and G3
+  (`P^2 + 27 Q`, `P^2 + 27 Q`, `P^2 + 22 Q`), fusion and Tile-product speed-ups, crossovers,
+  forced tile shapes against the automatic choice, roofs, and the step m = 1 of every profile of
+  the raw page of Nsight Compute (roles, DRAM traffic, time-weighted SM and DRAM percentages,
+  reread against the model); six plots and `analysis.txt`.
+- `tests/python/test_sbmc_g3.py` (label python, every build) and `scripts/laptop/f13r2.sh`
+  (power and compute capability, builds, an ncu smoke test, equalities, sanitizers, roofs, the
+  measurement, ten profiles, the analysis).
+
+### Changed
+
+- `sbmc_run`: `--device`, `--no-telemetry`, `--gpu-check` and `--threads` accept g3 and g3c
+  (their messages name them); `--tile-config` is g3 and g3c only. In a CUDA build without the
+  Tile kernels (t4 presets) g3 and g3c reach the solver and fail with precondition (h0), exit 1.
+- `test_sbmc_run.py` checks the new command-line errors; `test_sbmc_run_gpu.py` runs every G4
+  check also on G3 and G3c (G3c equals G2 in every build, G3 with `--strict-fp 1`; forced tile
+  shapes), or checks the (h0) error and skips them when the binary has no Tile kernels.
+
+### Notes
+
+- No kernel, solver, CSV schema or bench change. The test counts become 38 CPU, 53 CUDA and
+  50 T4.
+
 ## [F13-R1] - 2026-12-06
 
 Phase 13, part 1: add G3, dSB on the GPU with CUDA Tile C++ (fused product and update), and the

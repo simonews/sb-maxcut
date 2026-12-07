@@ -8,8 +8,8 @@
 # <build>/tests/python/, the data of data/, the time-to-solution tool with files in
 # <build>/tests/tts/, the campaign analyses of phase 07 (E2, E3, the external check with
 # dwave-samplers, E9) with files in <build>/tests/e2/, e3/, dwave/ and e9/, microbenchmark analysis
-# of phase 08 with files in <build>/tests/micro/, and python/sbmc_g1.py, sbmc_g2.py and sbmc_g4.py
-# with files in <build>/tests/g1/, g2/ and g4/. Label apps: sbmc_run with files in
+# of phase 08 with files in <build>/tests/micro/, and python/sbmc_g1.py, sbmc_g2.py, sbmc_g4.py and
+# sbmc_g3.py with files in <build>/tests/g1/, g2/, g4/ and g3/. Label apps: sbmc_run with files in
 # <build>/tests/apps/, sbmc_bruteforce in <build>/tests/bruteforce/, sbmc_spectrum in
 # <build>/tests/spectrum/ and the campaign runner in <build>/tests/campaign/ and, with series,
 # <build>/tests/series/. Folder tools/ contains tests of sbmc_trace and sbmc_sa_thresholds
@@ -262,6 +262,10 @@ sbmc_add_python_test(test_sbmc_g2 python
 # Phase 12 (F12-R2): the analysis of E6, G4 against G2 as a function of R, on synthetic files.
 sbmc_add_python_test(test_sbmc_g4 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g4")
+# Phase 13 (F13-R2): the analysis of G3 and G3c against G2 as a function of R, with the profiles of
+# Nsight Compute, on synthetic files.
+sbmc_add_python_test(test_sbmc_g3 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3")
 if(SBMC_ENABLE_CUDA)
   sbmc_add_python_test(test_sbmc_run_gpu "gpu;apps" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
                        ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
