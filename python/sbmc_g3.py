@@ -40,13 +40,15 @@ work / bytes_model.
 --ncu is the raw page of Nsight Compute ("ncu -i <report> --csv --page raw --print-units base") of
 every profile of the campaign in one file, with the columns series, instance and replicas added in
 front by f13r2.sh: one row per kernel launch, after the header and, when present, the row of units
-(recognized by an empty ID). Columns used (an error names the first missing one): ID (the launch
-index in its report), Kernel Name, gpu__time_duration.sum, dram__bytes_read.sum,
-dram__bytes_write.sum, sm__throughput.avg.pct_of_peak_sustained_elapsed (sm_pct) and
-dram__throughput.avg.pct_of_peak_sustained_elapsed (dram_pct); l2_read_bytes is filled when the file
-has lts__t_sectors_op_read.sum or lts__t_sectors_srcunit_tex_op_read.sum (32-byte sectors),
-otherwise it stays empty (lts__t_bytes.sum counts every L2 access, reads and writes, and is not
-used for it). Units: time in nsecond, usecond, msecond or second; bytes in byte, Kbyte, Mbyte, Gbyte
+(recognized by an empty ID). Columns used, with the names of Nsight Compute 2026.2 (f13r2.sh asks
+for these metrics explicitly; an error names the first missing one): ID (the launch index in its
+report), Kernel Name, gpu__time_duration.sum, dram__bytes_read.sum, dram__bytes_write.sum,
+sm__throughput.avg.pct_of_peak_sustained_elapsed (sm_pct) and
+gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed (dram_pct); l2_read_bytes is filled when the
+file has lts__t_sectors_op_read.sum (asked by f13r2.sh) or lts__t_sectors_srcunit_tex_op_read.sum
+(32-byte sectors), otherwise it stays empty (lts__t_bytes.sum counts every L2 access, reads and
+writes, and is not used for it).
+Units: time in nsecond, usecond, msecond or second; bytes in byte, Kbyte, Mbyte, Gbyte
 or Tbyte; sectors in sector, Ksector, Msector or Gsector; percentages in %; without a row of units
 the base units (nsecond, byte, sector, %). Numbers may carry thousands separators (","). Kernel
 names may be bare or demangled: the base name is the last component of the qualified name, without
@@ -139,7 +141,7 @@ NCU_METRICS = {"time": ("gpu__time_duration.sum", "time"),
                "dram_read": ("dram__bytes_read.sum", "bytes"),
                "dram_write": ("dram__bytes_write.sum", "bytes"),
                "sm_pct": ("sm__throughput.avg.pct_of_peak_sustained_elapsed", "pct"),
-               "dram_pct": ("dram__throughput.avg.pct_of_peak_sustained_elapsed", "pct")}
+               "dram_pct": ("gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed", "pct")}
 NCU_L2_READ = ("lts__t_sectors_op_read.sum", "lts__t_sectors_srcunit_tex_op_read.sum")
 SECTOR_BYTES = 32
 UNITS = {"time": {"nsecond": 1e-3, "usecond": 1.0, "msecond": 1e3, "second": 1e6},  # to us

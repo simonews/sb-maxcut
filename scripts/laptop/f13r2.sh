@@ -5,46 +5,48 @@
 #
 #   bash scripts/laptop/f13r2.sh "AC power; Windows power mode: Best performance; ..."
 #
-#   1. checks: NOTES (one nonempty line without < and >), branch fase-13, a clean tree (changes
-#      only in results/f13/r2/), no tracked file other than *.sh with mode 100755 (MODES), the
-#      toolkit of the project (CMakeUserPresets.json, nvcc V13.4.92) with its compute-sanitizer,
-#      the prerequisites, the .venv, K2000, G1 and G81, a GPU of compute capability 8.9, the power
-#      limit (the first "Current Power Limit" of nvidia-smi.exe -q -d POWER of Windows, at least
-#      55 W: the line POWER) and Nsight Compute (F13R2_NCU when set, otherwise the newest
-#      /opt/nvidia/nsight-compute/*/ncu; its version in the header, its Tile Statistics section
-#      from ncu --list-sections when there is one); 2. build from scratch and ctest of cpu-strict,
-#      cpu, cuda-strict and cuda (38, 38, 53, 53 tests, none skipped, no warning), then ncu on
+#   1. checks: NOTES (one nonempty line without < and >), branch fase-13, a clean tree (changes only
+#      in results/f13/r2/), no tracked file other than *.sh with mode 100755 (MODES), the toolkit of
+#      the project (CMakeUserPresets.json, nvcc V13.4.92) with its compute-sanitizer, the
+#      prerequisites, the .venv, K2000, G1 and G81, a GPU of compute capability 8.9, the power limit
+#      (the first "Current Power Limit" of nvidia-smi.exe -q -d POWER of Windows, at least 55 W: the
+#      line POWER) and Nsight Compute (F13R2_NCU when set, otherwise the newest
+#      /opt/nvidia/nsight-compute/*/ncu; its version in the header, its Tile Statistics section from
+#      ncu --list-sections when there is one); 2. build from scratch and ctest of cpu-strict, cpu,
+#      cuda-strict and cuda (38, 38, 53, 53 tests, none skipped, no warning), then ncu on
 #      build/cuda/tests/smoke/smoke_simt with --launch-count 1 and the sections and metrics of the
 #      profiles (no access to the counters, ERR_NVGPUCTRPERM: STOP with the remedy; its raw page
-#      must have the columns read by sbmc_g3.py); 3. equality in the cuda build, R 1024, one
-#      repetition, --warmup 0, --target 0, --replica-out, on G1 (200 steps, --dt auto
-#      --dt-factor 0.5 --c0 lambda) and K2000 (50 steps, --dt auto --c0 lambda): g3c against g2 is
-#      a check (EQUAL_G3C_<name>: results best_cut, mean_cut, n_success, p_s, dt, c0 and every
-#      replica column but timestamp and variant), g3 against g2 is information (INFO_G3_<name>:
-#      EQUAL or DIFFERENT with the first difference; the production build may contract the fused
-#      update differently), each with one report of product tile_int8 or tile_fused; 4.
-#      compute-sanitizer with --error-exitcode 1: memcheck --report-api-errors no of sbmc_run g3
-#      on G1 (R 33, M 50, --dt 0.5) and on --dense 1031 --instance-seed 1 (R 1031, M 20,
+#      must have the columns read by sbmc_g3.py and lts__t_sectors_op_read.sum); 3. equality in the
+#      cuda build, R 1024, one repetition, --warmup 0, --target 0, --replica-out, on G1 (200 steps,
+#      --dt auto --dt-factor 0.5 --c0 lambda) and K2000 (50 steps, --dt auto --c0 lambda): g3c
+#      against g2 is a check (EQUAL_G3C_<name>: results best_cut, mean_cut, n_success, p_s, dt, c0
+#      and every replica column but timestamp and variant), g3 against g2 is information
+#      (INFO_G3_<name>: EQUAL or DIFFERENT with the first difference; the production build may
+#      contract the fused update differently), each with one report of product tile_int8 or
+#      tile_fused; 4. compute-sanitizer with --error-exitcode 1: memcheck --report-api-errors no of
+#      sbmc_run g3 on G1 (R 33, M 50, --dt 0.5) and on --dense 1031 --instance-seed 1 (R 1031, M 20,
 #      --dt 1.25), both --no-telemetry --warmup 0; racecheck of test_sb_tile of cuda-strict sampled
 #      on its kernels (--kernel-name kns=20sb_tile_field_kernel and kns=19sb_tile_step_kernel,
 #      --launch-count 18 each); every case ATTACHED_CLEAN or TILE_UNSUPPORTED; 5. the roofs:
 #      sbmc_bench bandwidth, then compute, --round 1, into results/f13/r2/micro.csv; 6. the
-#      measurement in the cuda build (--algo dsb --warmup 1 --reps 3 --steps 20 --target none),
-#      R = 1, 2, 4, ..., 2048, on dense_n8000_s1 and dense_n20000_s1 (--dt 1.25 --c0 auto) and G81
-#      (--dt 0.5 --c0 auto): steps.csv, per instance and R, g2 (tag f13r2_g2), g3c (f13r2_g3c)
-#      and g3 (f13r2_g3); configs.csv, dense_n20000_s1 only, g3 --tile-config <shape> (tag
+#      measurement in the cuda build (--algo dsb --warmup 1 --reps 3 --steps 20 --target none), R =
+#      1, 2, 4, ..., 2048, on dense_n8000_s1 and dense_n20000_s1 (--dt 1.25 --c0 auto) and G81 (--dt
+#      0.5 --c0 auto): steps.csv, per instance and R, g2 (tag f13r2_g2), g3c (f13r2_g3c) and g3
+#      (f13r2_g3); configs.csv, dense_n20000_s1 only, g3 --tile-config <shape> (tag
 #      f13r2_cfg_<shape>); the lines "sbmc_run: g3 call=" and "sbmc_run: g3c call=" of every
 #      invocation, after "<tag> <instance> R=<R> ", in algorithms.txt; 7. ten profiles of Nsight
 #      Compute in the cuda build on dense_n20000_s1 (--dt 1.25 --c0 auto, --steps 2 --warmup 0
-#      --reps 1 --target none --no-telemetry --gpu-check device): g2, g3c and g3 at R 1, 64 and
-#      2048 and g4 at R 1 (automatic encoding; its series g4b1 or g4b2 from its product), with
+#      --reps 1 --target none --no-telemetry --gpu-check device): g2, g3c and g3 at R 1, 64 and 2048
+#      and g4 at R 1 (automatic encoding; its series g4b1 or g4b2 from its product), with
 #      --clock-control none --target-processes all, the sections SpeedOfLight and
-#      MemoryWorkloadAnalysis (and the Tile Statistics section, if listed) and the metrics
-#      gpu__time_duration.sum, dram__bytes_read.sum, dram__bytes_write.sum and lts__t_bytes.sum;
-#      the reports in ~/sbmc_logs/f13r2/, their raw pages (ncu -i --csv --page raw --print-units
-#      base) in one file, results/f13/r2/ncu_raw.csv, with the columns series, instance and
-#      replicas in front; a failed profile is a FAIL of the line NCU, not a STOP; 8.
-#      python/sbmc_g3.py analyze; 9. the summary.
+#      MemoryWorkloadAnalysis (and the Tile Statistics section, if listed) and, explicitly, the
+#      metrics read by the analysis (names of Nsight Compute 2026.2): gpu__time_duration.sum,
+#      dram__bytes_read.sum, dram__bytes_write.sum, lts__t_bytes.sum, lts__t_sectors_op_read.sum,
+#      sm__throughput.avg.pct_of_peak_sustained_elapsed and
+#      gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed; the reports in ~/sbmc_logs/f13r2/,
+#      their raw pages (ncu -i --csv --page raw --print-units base) in one file,
+#      results/f13/r2/ncu_raw.csv, with the columns series, instance and replicas in front; a failed
+#      profile is a FAIL of the line NCU, not a STOP; 8. python/sbmc_g3.py analyze; 9. the summary.
 # Steps 1 and 2 stop the script on a failure, and so does a failure of step 3 or 4 (no
 # measurement). A problem that makes the rest meaningless stops it with "STOP: <reason>".
 #
@@ -96,10 +98,15 @@ CONFIG_ROWS=108   # 3 shapes x 12 R x 3 repetitions
 REPORT_LINES=432  # (72 + 36) invocations of g3 and g3c x 4 calls (1 warm-up, 3 repetitions)
 PROFILES=10
 NCU_METRICS=gpu__time_duration.sum,dram__bytes_read.sum,dram__bytes_write.sum,lts__t_bytes.sum
-# The columns of the raw page read by python/sbmc_g3.py (see its docstring).
+NCU_METRICS="$NCU_METRICS,lts__t_sectors_op_read.sum"
+NCU_METRICS="$NCU_METRICS,sm__throughput.avg.pct_of_peak_sustained_elapsed"
+NCU_METRICS="$NCU_METRICS,gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+# The columns of the raw page read by python/sbmc_g3.py (see its docstring), and the L2 read
+# sectors, asked with --metrics, hence required by the smoke test.
 NCU_COLUMNS='ID,Kernel Name,gpu__time_duration.sum,dram__bytes_read.sum,dram__bytes_write.sum'
 NCU_COLUMNS="$NCU_COLUMNS,sm__throughput.avg.pct_of_peak_sustained_elapsed"
-NCU_COLUMNS="$NCU_COLUMNS,dram__throughput.avg.pct_of_peak_sustained_elapsed"
+NCU_COLUMNS="$NCU_COLUMNS,gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+NCU_COLUMNS="$NCU_COLUMNS,lts__t_sectors_op_read.sum"
 
 NOTES=""
 BRANCH=""

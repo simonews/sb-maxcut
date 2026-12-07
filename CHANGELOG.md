@@ -3,6 +3,26 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F13-R3] - 2026-12-07
+
+Phase 13, fix of F13-R2: the metric names of Nsight Compute 2026.2.
+
+### Fixed
+
+- `scripts/laptop/f13r2.sh` and `python/sbmc_g3.py` read dram_pct from
+  `gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed` (Nsight Compute 2026.2 has no
+  `dram__throughput` column in the raw page; the smoke test of F13-R2 stopped on it). The script
+  asks explicitly with `--metrics` for every metric read by the analysis, also
+  `sm__throughput.avg.pct_of_peak_sustained_elapsed` and the L2 read sectors
+  `lts__t_sectors_op_read.sum`, which the smoke test now requires and which fill
+  `l2_read_bytes` (32 bytes per sector; still optional in the analysis).
+  `tests/python/test_sbmc_g3.py` uses the new names, with and without the L2 column.
+
+### Notes
+
+- No change to sbmc_run, its tests, the sources or the CSV columns. Tests unchanged: 38 CPU,
+  53 CUDA and 50 T4.
+
 ## [F13-R2] - 2026-12-07
 
 Phase 13, part 2: G3 and G3c in sbmc_run, their measurement against G2 as a function of R and

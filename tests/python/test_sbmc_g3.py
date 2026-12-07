@@ -11,13 +11,15 @@ fake micro CSV (the sparse instance has the largest n: FRACTION takes the dense 
 from a fake raw page of Nsight Compute with six profiles on C (bare and demangled kernel names, a
 GEMM recognized by exclusion and named by its template argument, thousands separators): the launches
 of step m = 1 (after the first balance_kernel, up to the second included), the roles, the sums, the
-means weighted by time and reread; the same outputs with times in usecond and without the row of
-units; l2_read_bytes from lts__t_sectors_op_read.sum (32 bytes per sector); g3_ncu_tile.csv; the six
-plots and analysis.txt (14 lines, at most 18); FRACTION at R 2048 on C. Exit status 1 for: run_tag
-and variant that disagree, a report of another variant than its tag, a product that disagrees with
-the variant, a chosen shape other than the forced one, a missing imma roof, a profile with one
-balance_kernel, a missing column of the raw page, a missing series, another header, a missing file;
-2 for wrong options.
+means weighted by time (sm_pct from sm__throughput, dram_pct from gpu__dram_throughput, the names of
+Nsight Compute 2026.2) and reread; l2_read_bytes from lts__t_sectors_op_read.sum (32 bytes per
+sector); the same outputs with times in usecond and without the row of units; without
+lts__t_sectors_op_read.sum, l2_read_bytes empty; g3_ncu_tile.csv; the six plots and analysis.txt (14
+lines, at most 18); FRACTION at R 2048 on C. Exit status 1 for: run_tag and variant that disagree, a
+report of another variant than its tag, a product that disagrees with the variant, a chosen shape
+other than the forced one, a missing imma roof, a profile with one balance_kernel, a missing column
+of the raw page (gpu__dram_throughput), a missing series, another header, a missing file; 2 for
+wrong options.
 Exit status 0 passed, 1 failed, 77 without NumPy or matplotlib.
 """
 from __future__ import annotations
@@ -89,7 +91,7 @@ PROFILES = {("g2", 1): launches([GEMM]), ("g2", 64): launches([GEMM]),
             ("g4b1", 1): launches(["pack_kernel", "void tile_kernel<4, 2>(const unsigned *)"])}
 NCU_HEADER = ["series", "instance", "replicas", "ID", "Process ID", "Process Name",
               "Kernel Name", "Block Size", "dram__bytes_read.sum", "dram__bytes_write.sum",
-              "dram__throughput.avg.pct_of_peak_sustained_elapsed", "gpu__time_duration.sum",
+              "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed", "gpu__time_duration.sum",
               "lts__t_bytes.sum", "sm__throughput.avg.pct_of_peak_sustained_elapsed",
               "smsp__tile_ops.sum"]
 NCU_UNITS = ["", "", "", "", "", "", "", "", "byte", "byte", "%", "nsecond", "byte", "%",
@@ -173,7 +175,7 @@ def campaign():
     return steps, configs, micro, lines
 
 
-def ncu_rows(time_scale=1.0, units=True, l2=False, single_balance=None):
+def ncu_rows(time_scale=1.0, units=True, l2=True, single_balance=None):
     """The raw page: the header, the row of units (optional) and the launches of every profile
     (times divided by time_scale; with l2, a column of L2 read sectors = read bytes)."""
     header = NCU_HEADER + (["lts__t_sectors_op_read.sum"] if l2 else [])
@@ -199,7 +201,7 @@ def ncu_rows(time_scale=1.0, units=True, l2=False, single_balance=None):
                              "Kernel Name": kernel, "Block Size": "(256, 1, 1)",
                              "dram__bytes_read.sum": f"{read * 1000:,}",
                              "dram__bytes_write.sum": str(write * 1000),
-                             "dram__throughput.avg.pct_of_peak_sustained_elapsed": str(dram),
+                             "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed": str(dram),
                              "gpu__time_duration.sum": f"{time:,}" if time_scale == 1.0
                              else repr(time),
                              "lts__t_bytes.sum": "1,000,000",
@@ -215,7 +217,7 @@ def write_ncu(path, rows):
         csv.writer(out, lineterminator="\n", quoting=csv.QUOTE_ALL).writerows(rows)
 
 
-def expected_ncu(series, r, l2=False):
+def expected_ncu(series, r, l2=True):
     """{role: (launches, time us, read, write, l2 or "", sm, dram)} of step m = 1."""
     window = PROFILES[(series, r)][1]
 
@@ -246,7 +248,7 @@ def bytes_model(series, n, r):
             "g4b1": p * p / 8 + 27.25 * p * r}[series]
 
 
-def check_ncu(out, l2=False):
+def check_ncu(out, l2=True):
     rows = read_csv(out / "g3_ncu.csv")
     got = {(x["series"], int(x["replicas"]), x["role"]): x for x in rows}
     count = 0
@@ -391,7 +393,7 @@ def main(work):
     lines = lines[:-len(more)]
     print("fractions: PASS")
 
-    # The raw page with times in usecond, without the row of units, with L2 read sectors.
+    # The raw page with times in usecond, without the row of units, without L2 read sectors.
     write_all()
     invoke(0)
     outputs = ("g3_ncu.csv", "g3_ncu_tile.csv", "analysis.txt")
@@ -404,9 +406,9 @@ def main(work):
     invoke(0)
     require((out / "g3_ncu.csv").read_bytes() == before["g3_ncu.csv"],
             "g3_ncu.csv changed without the row of units")
-    write_ncu(ncu, ncu_rows(l2=True))
+    write_ncu(ncu, ncu_rows(l2=False))
     invoke(0)
-    check_ncu(out, l2=True)
+    check_ncu(out, l2=False)
     print("ncu units and L2 reads: PASS")
 
     # Invalid inputs: exit status 1 with the file and the line.
@@ -446,9 +448,10 @@ def main(work):
     write_ncu(ncu, ncu_rows(single_balance=("g3", 64)))
     invoke(1, diagnostic=f"{ncu}: profile g3 C R=64: 1 balance_kernel launch(es), 2 needed")
     rows = ncu_rows()
-    column = rows[0].index("dram__bytes_write.sum")
+    column = rows[0].index("gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed")
     write_ncu(ncu, [row[:column] + row[column + 1:] for row in rows])
-    invoke(1, diagnostic=f"{ncu}:1: missing column 'dram__bytes_write.sum'")
+    invoke(1, diagnostic=f"{ncu}:1: missing column "
+           "'gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed'")
     write_all()
     configs.unlink()
     invoke(1, diagnostic=f"{configs}:")
