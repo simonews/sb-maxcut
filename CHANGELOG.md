@@ -3,6 +3,33 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F13-R4] - 2026-12-07
+
+Phase 13, fix of the G3 analysis on the real data of the first F13-R2 campaign.
+
+### Fixed
+
+- `python/sbmc_g3.py`: the time unit accepts the labels of Nsight Compute 2026.2 (`ns`, `us`,
+  `ms`, `s`) besides the long ones.
+- `base_name` takes the last C identifier left after removing the trailing parameter list and
+  template arguments, so it reads the real kernel names (truncated `unnamed>::` namespaces,
+  names without `void`, Tile kernels with template arguments).
+
+### Changed
+
+- `g3_ncu.csv` has `reads_model` (bytes_model without the written part) and
+  `reread_l2 = l2_read_bytes / reads_model` after `reread`, in the step_total rows; the NCU
+  lines of `analysis.txt` show `reread_l2` and `dram_l2 = dram_read_bytes / l2_read_bytes`
+  (`reread` without the L2 column); `plots/ncu_bytes.png` compares the L2 reads with
+  `reads_model`, with the DRAM counters beside them.
+
+### Notes
+
+- Checked on the results of the F13-R2 campaign: the analysis exits with 0. The DRAM counters
+  of the laptop count about a third of the bytes (g2 R 1: 135.8 MB of DRAM reads against 407.6 MB
+  of L2 reads for a step that reads J once, 404 MB), so the L2 reads are the reference.
+- Tests unchanged: 38 CPU, 53 CUDA and 50 T4.
+
 ## [F13-R3] - 2026-12-07
 
 Phase 13, fix of F13-R2: the metric names of Nsight Compute 2026.2.

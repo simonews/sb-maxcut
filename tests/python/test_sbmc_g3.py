@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""F13-R2: synthetic tests of the G3 analysis, python/sbmc_g3.py (no GPU needed).
+"""F13-R2 and F13-R4: synthetic tests of the G3 analysis, python/sbmc_g3.py (no GPU needed).
 
 Three instances (A dense n 100, B sparse n 400, C dense n 300) with the series g2, g3c and g3, R in
 {1, 2, 4, 64}, three repetitions per group: medians and quartiles, gops, bytes_model and intensity
@@ -8,18 +8,21 @@ ratio_g2; g3_fusion.csv (fusion, tile_product, total); r_faster, r_cross and mon
 monotone case (with a tie), a non-monotone case and a case without crossing; g3_configs.csv with
 match and "mixed" (the warm-up report excluded) and the tie on the smallest index; the roofs from a
 fake micro CSV (the sparse instance has the largest n: FRACTION takes the dense ones); g3_ncu.csv
-from a fake raw page of Nsight Compute with six profiles on C (bare and demangled kernel names, a
-GEMM recognized by exclusion and named by its template argument, thousands separators): the launches
-of step m = 1 (after the first balance_kernel, up to the second included), the roles, the sums, the
-means weighted by time (sm_pct from sm__throughput, dram_pct from gpu__dram_throughput, the names of
-Nsight Compute 2026.2) and reread; l2_read_bytes from lts__t_sectors_op_read.sum (32 bytes per
-sector); the same outputs with times in usecond and without the row of units; without
-lts__t_sectors_op_read.sum, l2_read_bytes empty; g3_ncu_tile.csv; the six plots and analysis.txt (14
-lines, at most 18); FRACTION at R 2048 on C. Exit status 1 for: run_tag and variant that disagree, a
-report of another variant than its tag, a product that disagrees with the variant, a chosen shape
-other than the forced one, a missing imma roof, a profile with one balance_kernel, a missing column
-of the raw page (gpu__dram_throughput), a missing series, another header, a missing file; 2 for
-wrong options.
+from a fake raw page of Nsight Compute with six profiles on C (the kernel names of Nsight Compute
+2026.2: truncated "unnamed>::" namespaces, "sbmc::<unnamed>::", a name without "void", Tile kernels
+with template arguments, a GEMV and a GEMM recognized by exclusion, the GEMM named by its template
+argument; times in "ns"; thousands separators): the launches of step m = 1 (after the first
+balance_kernel, up to the second included), the roles, the sums, the means weighted by time (sm_pct
+from sm__throughput, dram_pct from gpu__dram_throughput, the names of Nsight Compute 2026.2) and
+reread; l2_read_bytes from lts__t_sectors_op_read.sum (32 bytes per sector, three times the DRAM
+reads), reads_model and reread_l2 in step_total, the NCU lines with reread_l2 and dram_l2;
+g3_ncu.csv unchanged with times in "nsecond" or usecond and without the row of units; without
+lts__t_sectors_op_read.sum, l2_read_bytes and reread_l2 empty and the NCU lines with reread;
+g3_ncu_tile.csv; the six plots and analysis.txt (14 lines, at most 18); FRACTION at R 2048 on C.
+Exit status 1 for: run_tag and variant that disagree, a report of another variant than its tag, a
+product that disagrees with the variant, a chosen shape other than the forced one, a missing imma
+roof, a profile with one balance_kernel, a missing column of the raw page (gpu__dram_throughput), a
+missing series, another header, a missing file; 2 for wrong options.
 Exit status 0 passed, 1 failed, 77 without NumPy or matplotlib.
 """
 from __future__ import annotations
@@ -53,16 +56,23 @@ AUTO_CALLS = {1: ["64x64x32"] * 4, 2: ["32x32x32"] + ["64x32x32"] * 3,
 PRODUCTS = {"g3": "tile_fused", "g3c": "tile_int8"}
 
 # Nsight Compute: launches per profile, (kernel, time ns, DRAM read, DRAM write, sm %, dram %).
-GEMM = ("void cutlass::Kernel2<cutlass_80_tensorop_i16832gemm_s8_128x128_64x3_tn_align16>"
+# The kernel names are the forms of the raw page of Nsight Compute 2026.2 (F13-C4 §2): truncated
+# "unnamed>::" namespaces, names without "void", template arguments on the Tile kernels.
+GEMM = ("void cutlass::Kernel2<cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align16>"
         "(T1::Params)")
-NS = "void sbmc::gpu::detail::(anonymous namespace)::"
-STEP = NS + "step_kernel<signed char, int>(sbmc::gpu::SbDevice<signed char, int>, int, int, " \
-    "float, float, float)"
-BALANCE = NS + "balance_kernel<signed char, int>(sbmc::gpu::SbDevice<signed char, int>, int, bool)"
-INIT = "init_kernel"
-FIELD = "void sbmc::gpu::detail::sb_tile_field_kernel(const signed char *, const signed char *, " \
-    "int *, long, long, int)"
-FUSED = "sb_tile_step_kernel"
+GEMV = ("void gemmSN_kernel_int32<256, 32, 4, 8, 8, 1, 1, 1, cublasGemvTensorStridedBatched<const "
+        "signed char>, cublasGemvTensorStridedBatched<int>, cublasGemvTensorStridedBatched<int>>"
+        "(cublasGemmSmallNParams<cublasGemvTensorStridedBatched<const signed char>, int>)")
+STEP = ("void sbmc::<unnamed>::step_kernel<1, signed char, int>(sbmc::SbDevice<T2, T3>, int, int, "
+        "float, float, float)")
+BALANCE = "void unnamed>::balance_kernel<signed char, int>(SbDevice<T1, T2>, int, bool)"
+INIT = "void unnamed>::init_kernel<signed char, int>(SbDevice<T1, T2>, unsigned long long)"
+FIELD = ("void sb_tile_field_kernel<64, 64, 32>(const signed char *, const signed char *, int *, "
+         "int, int, int)")
+FUSED = "void sb_tile_step_kernel<64, 64, 32>(const signed char *, int *, int, int, int)"
+PACK = "unnamed>::pack_kernel(const signed char *, unsigned int *, int, int)"
+TILE = "void unnamed>::tile_kernel<4, 2>(const unsigned int *, int *, int)"
+L2_FACTOR = 3  # L2 read bytes = 3 x DRAM read bytes, as on the laptop (DRAM / L2 about 0.33)
 
 
 def launches(product, fused=False):
@@ -85,16 +95,16 @@ def launches(product, fused=False):
             + balance + final + tail), step1 + balance
 
 
-PROFILES = {("g2", 1): launches([GEMM]), ("g2", 64): launches([GEMM]),
+PROFILES = {("g2", 1): launches([GEMV]), ("g2", 64): launches([GEMM]),
             ("g3c", 1): launches([FIELD]), ("g3", 1): launches([], fused=True),
             ("g3", 64): launches([], fused=True),
-            ("g4b1", 1): launches(["pack_kernel", "void tile_kernel<4, 2>(const unsigned *)"])}
+            ("g4b1", 1): launches([PACK, TILE])}
 NCU_HEADER = ["series", "instance", "replicas", "ID", "Process ID", "Process Name",
               "Kernel Name", "Block Size", "dram__bytes_read.sum", "dram__bytes_write.sum",
               "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed", "gpu__time_duration.sum",
               "lts__t_bytes.sum", "sm__throughput.avg.pct_of_peak_sustained_elapsed",
               "smsp__tile_ops.sum"]
-NCU_UNITS = ["", "", "", "", "", "", "", "", "byte", "byte", "%", "nsecond", "byte", "%",
+NCU_UNITS = ["", "", "", "", "", "", "", "", "byte", "byte", "%", "ns", "byte", "%",
              "tile"]
 
 
@@ -175,13 +185,15 @@ def campaign():
     return steps, configs, micro, lines
 
 
-def ncu_rows(time_scale=1.0, units=True, l2=True, single_balance=None):
-    """The raw page: the header, the row of units (optional) and the launches of every profile
-    (times divided by time_scale; with l2, a column of L2 read sectors = read bytes)."""
+def ncu_rows(time_scale=1.0, units=True, l2=True, single_balance=None, time_unit="ns"):
+    """The raw page: the header, the row of units (optional; times in time_unit) and the launches
+    of every profile (times divided by time_scale, in usecond when it is not 1; with l2, a column
+    of L2 read sectors, L2_FACTOR x the DRAM read bytes)."""
     header = NCU_HEADER + (["lts__t_sectors_op_read.sum"] if l2 else [])
     rows = [header]
     if units:
         unit = dict(zip(NCU_HEADER, NCU_UNITS), **{"lts__t_sectors_op_read.sum": "sector"})
+        unit["gpu__time_duration.sum"] = time_unit
         if time_scale != 1.0:
             unit["gpu__time_duration.sum"] = "usecond"
         rows.append([unit[c] for c in header])
@@ -207,7 +219,7 @@ def ncu_rows(time_scale=1.0, units=True, l2=True, single_balance=None):
                              "lts__t_bytes.sum": "1,000,000",
                              "sm__throughput.avg.pct_of_peak_sustained_elapsed": str(sm),
                              "smsp__tile_ops.sum": "77" if "sb_tile" in kernel else "n/a",
-                             "lts__t_sectors_op_read.sum": str(read * 1000 / 32)})
+                             "lts__t_sectors_op_read.sum": str(L2_FACTOR * read * 1000 / 32)})
             rows.append([values[c] for c in header])
     return rows
 
@@ -232,7 +244,7 @@ def expected_ncu(series, r, l2=True):
         time = sum(x[1] for x in items) / 1000
         return (len(items), time, sum(x[2] for x in items) * 1000,
                 sum(x[3] for x in items) * 1000,
-                sum(x[2] for x in items) * 1000 if l2 else "",
+                L2_FACTOR * sum(x[2] for x in items) * 1000 if l2 else "",
                 sum(x[4] * x[1] for x in items) / 1000 / time,
                 sum(x[5] * x[1] for x in items) / 1000 / time)
 
@@ -248,6 +260,12 @@ def bytes_model(series, n, r):
             "g4b1": p * p / 8 + 27.25 * p * r}[series]
 
 
+def reads_model(series, n, r):
+    p = (n + 127) // 128 * 128
+    return {"g2": p * p + 14 * p * r, "g3c": p * p + 14 * p * r, "g3": p * p + 12 * p * r,
+            "g4b1": p * p / 8 + 14.125 * p * r}[series]
+
+
 def check_ncu(out, l2=True):
     rows = read_csv(out / "g3_ncu.csv")
     got = {(x["series"], int(x["replicas"]), x["role"]): x for x in rows}
@@ -261,7 +279,10 @@ def check_ncu(out, l2=True):
             expect(row, instance="C", launches=launches, time_us=time, dram_read_bytes=read,
                    dram_write_bytes=write, l2_read_bytes=l2_read, sm_pct=sm, dram_pct=dram,
                    reread=(read + write) / bytes_model(series, 300, r)
-                   if role == "step_total" else "")
+                   if role == "step_total" else "",
+                   reads_model=reads_model(series, 300, r) if role == "step_total" else "",
+                   reread_l2=l2_read / reads_model(series, 300, r)
+                   if role == "step_total" and l2 else "")
     require(len(rows) == count, f"g3_ncu.csv has {len(rows)} rows, expected {count}")
     require([x["series"] for x in rows if x["role"] == "step_total"] ==
             ["g2", "g2", "g3c", "g3", "g3", "g4b1"], "order of the profiles")
@@ -365,11 +386,14 @@ def main(work):
     require([line.split(":")[0] for line in text[9:13]] ==
             ["NCU g2 C", "NCU g3c C", "NCU g3 C", "NCU g4b1 C"], f"ncu lines: {text[9:13]}")
     g3 = expected_ncu("g3", 1)["step_total"]
-    require(text[11].startswith(f"NCU g3 C: R=1 step={g3[1]:.6g} us reread="
-                                f"{(g3[2] + g3[3]) / bytes_model('g3', 300, 1):.3g} sm=80% "
-                                "sb_tile_step_kernel; R=64 "), f"ncu g3 line: {text[11]}")
-    require(" sm=70% cutlass_80_tensorop_i16832gemm_s8_128x128_64x3_tn_align16; R=64 " in text[9],
-            f"ncu g2 line (main kernel: the GEMM, named by its template argument): {text[9]}")
+    require(text[11].startswith(f"NCU g3 C: R=1 step={g3[1]:.6g} us reread_l2="
+                                f"{g3[4] / reads_model('g3', 300, 1):.3g} dram_l2="
+                                f"{1 / L2_FACTOR:.3g} sm=80% sb_tile_step_kernel; R=64 "),
+            f"ncu g3 line: {text[11]}")
+    require(" sm=70% gemmSN_kernel_int32; R=64 " in text[9] and text[9].endswith(
+        " sm=70% cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align16"),
+        f"ncu g2 line (main kernel: the GEMV and the GEMM, the GEMM named by its template "
+        f"argument): {text[9]}")
     require(text[13] == "CONFIGS C: match 2/4 R; fastest 64x64x32 R=1, 64x32x32 R=2, "
             "64x64x32 R=4, 32x32x32 R=64; auto 64x64x32 R=1, 64x32x32 R=2, mixed R=4, "
             "64x64x32 R=64", f"configs line: {text[13]}")
@@ -393,11 +417,16 @@ def main(work):
     lines = lines[:-len(more)]
     print("fractions: PASS")
 
-    # The raw page with times in usecond, without the row of units, without L2 read sectors.
+    # The raw page with times in "nsecond" and in usecond, without the row of units, without L2
+    # read sectors.
     write_all()
     invoke(0)
     outputs = ("g3_ncu.csv", "g3_ncu_tile.csv", "analysis.txt")
     before = {name: (out / name).read_bytes() for name in outputs}
+    write_ncu(ncu, ncu_rows(time_unit="nsecond"))
+    invoke(0)
+    require((out / "g3_ncu.csv").read_bytes() == before["g3_ncu.csv"],
+            "g3_ncu.csv changed with times in nsecond")
     write_ncu(ncu, ncu_rows(time_scale=1000.0))
     invoke(0)
     require(all((out / name).read_bytes() == before[name] for name in outputs[:1]),
@@ -409,6 +438,11 @@ def main(work):
     write_ncu(ncu, ncu_rows(l2=False))
     invoke(0)
     check_ncu(out, l2=False)
+    text = (out / "analysis.txt").read_text(encoding="utf-8").splitlines()
+    require(text[11].startswith(f"NCU g3 C: R=1 step={g3[1]:.6g} us reread="
+                                f"{(g3[2] + g3[3]) / bytes_model('g3', 300, 1):.3g} sm=80% "
+                                "sb_tile_step_kernel; R=64 ") and "reread_l2" not in text[11],
+            f"ncu g3 line without the L2 column: {text[11]}")
     print("ncu units and L2 reads: PASS")
 
     # Invalid inputs: exit status 1 with the file and the line.

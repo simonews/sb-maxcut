@@ -35,7 +35,13 @@ engine) and Q = P R:
                never written: 1 + 8 + 1 + 2 + 10 = 22 bytes per element;
   g4b1, g4b2 (profiles only) = the models of sbmc_g4.py.
 The energy reductions are neglected. Work: 2 n^2 R operations; gops = work / t_step; intensity =
-work / bytes_model.
+work / bytes_model. The reads of the step (reads_model) are bytes_model without its written part:
+  g2 and g3c = P^2 + 14 Q: J, then the signs (1) of the product and F, x, y and the signs (13) of
+               the update; F (4) and x, y and the signs (9) are written, 13 Q;
+  g3         = P^2 + 12 Q (also the forced shapes): J, the signs (1) and x, y (8), s[cur] (1),
+               s[1 - cur] and best (2); x, y, s[1 - cur] and best are written, 10 Q;
+  g4b1       = P^2 / 8 + 14.125 Q and g4b2 = P^2 / 4 + 4 P + 14.125 Q: bytes_model of sbmc_g4.py
+               (P^2 / 8 + 27.25 Q and P^2 / 4 + 4 P + 27.25 Q) without the 13.125 Q written.
 
 --ncu is the raw page of Nsight Compute ("ncu -i <report> --csv --page raw --print-units base") of
 every profile of the campaign in one file, with the columns series, instance and replicas added in
@@ -76,13 +82,20 @@ Outputs in DIR:
                         gpu__time_duration), dram_read_bytes, dram_write_bytes, l2_read_bytes (empty
                         without an L2 read metric), sm_pct and dram_pct (means weighted by the
                         time of the launches), reread = (dram_read_bytes + dram_write_bytes) /
-                        bytes_model (step_total only);
+                        bytes_model, reads_model and reread_l2 = l2_read_bytes / reads_model
+                        (the last three in step_total only; reread_l2 empty without the L2
+                        column). The DRAM counters of the laptop of the campaign count about a
+                        third of the bytes (F13-R2, g2 R 1: one step reads J once, 404 MB, and
+                        lts__t_sectors_op_read gives 407.6 MB, but dram__bytes_read gives
+                        135.8 MB in 2192 us, while 184 GB/s is the dram_read roof). reread_l2 is
+                        therefore the reference reread; reread stays only for comparison;
   g3_ncu_tile.csv       series, instance, replicas, kernel, metric, unit, value: the columns of
                         --ncu whose name contains "tile" (the metrics of the Tile Statistics
                         section, when collected) for the launches of step m = 1 of the kernels
                         sb_tile_* (only the header when there are none);
   plots/steps_vs_r.png, ratio_vs_r.png, fusion_vs_r.png, roofline.png, configs_vs_r.png,
-  ncu_bytes.png (Agg backend);
+  ncu_bytes.png (per profile the bars L2 read, reads_model and DRAM read + write; without the L2
+  column DRAM read + write and bytes_model) (Agg backend);
   analysis.txt          at most 18 lines: ROOFS; STEP per instance (g2, g3c and g3 at R 1, 64 and
                         2048 with ratio_g2); CROSS per instance (the R where g3 is faster than g2,
                         r_cross = the first R of the grid from which g2 is faster or equal at that
@@ -90,7 +103,8 @@ Outputs in DIR:
                         of fusion and tile_product with the R where they are reached);
                         FRACTION (R 2048 on the dense instance with the largest n: gops / imma
                         of g2, g3c and g3); NCU per series (per profile: time of step m = 1,
-                        reread, sm_pct of the kernel with the largest time); CONFIGS (match,
+                        reread_l2, dram_l2 = dram_read_bytes / l2_read_bytes, sm_pct of the
+                        kernel with the largest time; reread without the L2 column); CONFIGS (match,
                         fastest and auto per band of R).
 Exit status: 0 success; 1 missing or inconsistent data (with file and line), NumPy or matplotlib
 missing; 2 error of the command line. No PASS/FAIL threshold on the performance.
@@ -127,7 +141,8 @@ FUSION_FIELDS = ["instance", "n", "R", "t_g2", "t_g3c", "t_g3", "fusion", "tile_
 CONFIG_FIELDS = ["instance", "n", "replicas", *(f"t_{c}_us" for c in TILE_CONFIGS), "fastest",
                  "auto", "match"]
 NCU_FIELDS = ["series", "instance", "replicas", "role", "launches", "time_us", "dram_read_bytes",
-              "dram_write_bytes", "l2_read_bytes", "sm_pct", "dram_pct", "reread"]
+              "dram_write_bytes", "l2_read_bytes", "sm_pct", "dram_pct", "reread", "reads_model",
+              "reread_l2"]
 TILE_FIELDS = ["series", "instance", "replicas", "kernel", "metric", "unit", "value"]
 REPORT = re.compile(r"(\S+) (\S+) R=(\d+) sbmc_run: (g3|g3c) call=(\d+) replicas=(\d+) "
                     r"product=(\S+) candidates=(\d+) chosen=(\d+) tuning_ms=(\d+\.\d{3}) "
@@ -144,7 +159,8 @@ NCU_METRICS = {"time": ("gpu__time_duration.sum", "time"),
                "dram_pct": ("gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed", "pct")}
 NCU_L2_READ = ("lts__t_sectors_op_read.sum", "lts__t_sectors_srcunit_tex_op_read.sum")
 SECTOR_BYTES = 32
-UNITS = {"time": {"nsecond": 1e-3, "usecond": 1.0, "msecond": 1e3, "second": 1e6},  # to us
+UNITS = {"time": {"nsecond": 1e-3, "usecond": 1.0, "msecond": 1e3, "second": 1e6,  # to us
+                  "ns": 1e-3, "us": 1.0, "ms": 1e3, "s": 1e6},  # labels of Nsight Compute 2026.2
          "bytes": {"byte": 1.0, "Kbyte": 1e3, "Mbyte": 1e6, "Gbyte": 1e9, "Tbyte": 1e12},
          "sectors": {"sector": 1.0, "Ksector": 1e3, "Msector": 1e6, "Gsector": 1e9},
          "pct": {"%": 1.0}}
@@ -170,6 +186,14 @@ def bytes_model(series, n, r):
     if series == "g3" or series.startswith("cfg_"):
         return p * p + 22 * p * r
     return sbmc_g4.bytes_model(series, n, r)  # g4b1 and g4b2
+
+
+def reads_model(series, n, r):
+    """bytes_model without its written part (13 Q, 10 Q for g3, 13.125 Q for G4)."""
+    p = (n + PAD - 1) // PAD * PAD
+    written = {"g2": 13, "g3c": 13, "g4b1": 13.125, "g4b2": 13.125}.get(
+        series, 10 if series == "g3" or series.startswith("cfg_") else None)
+    return bytes_model(series, n, r) - written * p * r
 
 
 def dense_instances(path, groups):
@@ -316,8 +340,10 @@ def read_roofs(path):
 
 
 def base_name(kernel):
-    """The function name of a bare or demangled kernel name: "void a::(anonymous namespace)::
-    step_kernel<signed char, int>(T1, int)" -> "step_kernel"."""
+    """The function name of a kernel name of Nsight Compute: without the trailing parameter list
+    and then the trailing template arguments, the last C identifier at the end. It also works when
+    the qualified name is truncated ("void unnamed>::balance_kernel<signed char, int>(SbDevice<T1,
+    T2>, int, bool)" -> "balance_kernel") or has no return type ("unnamed>::pack_kernel(...)")."""
     text = kernel.strip()
     for opening, closing in (("(", ")"), ("<", ">")):
         if text.endswith(closing):  # the trailing parameter list, then the template arguments
@@ -327,18 +353,8 @@ def base_name(kernel):
                 if depth == 0:
                     text = text[:k].rstrip()
                     break
-    depth, start = 0, 0
-    for k, char in enumerate(text):  # the return type: the last space outside brackets
-        depth += {"(": 1, "<": 1, ")": -1, ">": -1}.get(char, 0)
-        if char == " " and depth == 0:
-            start = k + 1
-    text = text[start:]
-    depth, start = 0, 0
-    for k, char in enumerate(text):  # the namespaces: the last "::" outside brackets
-        depth += {"(": 1, "<": 1, ")": -1, ">": -1}.get(char, 0)
-        if text.startswith("::", k) and depth == 0:
-            start = k + 2
-    return text[start:]
+    match = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", text)
+    return match.group(0) if match else ""
 
 
 def label_of(row):
@@ -470,10 +486,14 @@ def summarize_ncu(path, steps):
             members = [(w, row) for w, row in window if role_of(row["base"]) == role]
             if members:
                 rows.append(dict(series=series, instance=name, replicas=r, role=role,
-                                 **aggregate(members, scale, l2), reread=""))
+                                 **aggregate(members, scale, l2), reread="", reads_model="",
+                                 reread_l2=""))
         total = aggregate(window, scale, l2)
         total["reread"] = ((total["dram_read_bytes"] + total["dram_write_bytes"])
                            / bytes_model(series, n, r))
+        total["reads_model"] = reads_model(series, n, r)
+        total["reread_l2"] = ("" if total["l2_read_bytes"] == ""
+                              else total["l2_read_bytes"] / total["reads_model"])
         rows.append(dict(series=series, instance=name, replicas=r, role="step_total", **total))
         kernels = defaultdict(list)
         for where, row in window:
@@ -547,8 +567,14 @@ def analysis_lines(steps, fusion, configs, roofs, ncu_main, dense):
             for key in (k for k in keys if k[1] == name):
                 kernel, sm_pct, total = ncu_main[key]
                 sm = f"{sm_pct:.3g}%" if sm_pct != "" else "n/a"
-                parts.append(f"R={key[2]} step={total['time_us']:.6g} us "
-                             f"reread={total['reread']:.3g} sm={sm} {kernel}")
+                if total["reread_l2"] == "":
+                    reread = f"reread={total['reread']:.3g}"
+                else:
+                    dram_l2 = (total["dram_read_bytes"] / total["l2_read_bytes"]
+                               if total["l2_read_bytes"] else float("nan"))
+                    reread = f"reread_l2={total['reread_l2']:.3g} dram_l2={dram_l2:.3g}"
+                parts.append(f"R={key[2]} step={total['time_us']:.6g} us {reread} sm={sm} "
+                             f"{kernel}")
             lines.append(f"NCU {series} {name}: " + "; ".join(parts))
     for name in sorted({row["instance"] for row in configs}):
         rows = [row for row in configs if row["instance"] == name]
@@ -651,28 +677,45 @@ def plots(out, steps, fusion, configs, roofs, ncu_rows, dense):
 
     totals = [row for row in ncu_rows if row["role"] == "step_total"]
     fig, ax = plt.subplots(figsize=(max(6.4, 0.8 * len(totals) + 2), 4.8))
-    l2 = any(row["l2_read_bytes"] != "" for row in totals)
-    width = 0.8 / (3 if l2 else 2)
-    x = list(range(len(totals)))
-    reads = [row["dram_read_bytes"] for row in totals]
-    ax.bar(x, reads, width=width, color="#257de0", label="DRAM read (measured)",
-           edgecolor="white", linewidth=1)
-    ax.bar(x, [row["dram_write_bytes"] for row in totals], width=width, bottom=reads,
-           color="#f47230", label="DRAM write (measured)", edgecolor="white", linewidth=1)
+    l2 = bool(totals) and all(row["l2_read_bytes"] != "" for row in totals)
     sizes = {i: m for (i, m, _, _) in steps}
-    ax.bar([p + width for p in x],
-           [bytes_model(row["series"], sizes[row["instance"]], row["replicas"]) for row in totals],
-           width=width, color="#9c9c9c", label="bytes_model", edgecolor="white", linewidth=1)
+    x = list(range(len(totals)))
+    width = 0.8 / (3 if l2 else 2)
+    dram = 2 * width if l2 else 0  # the position of the DRAM bars
     if l2:
-        ax.bar([p + 2 * width for p in x],
-               [row["l2_read_bytes"] or 0 for row in totals], width=width, color="#00b894",
+        ax.bar(x, [row["l2_read_bytes"] for row in totals], width=width, color="#00b894",
                label="L2 read (measured)", edgecolor="white", linewidth=1)
+        ax.bar([p + width for p in x], [row["reads_model"] for row in totals], width=width,
+               color="#9c9c9c", label="reads_model", edgecolor="white", linewidth=1)
+    reads = [row["dram_read_bytes"] for row in totals]
+    ax.bar([p + dram for p in x], reads, width=width, color="#257de0",
+           label="DRAM read (counter)" if l2 else "DRAM read (measured)", edgecolor="white",
+           linewidth=1)
+    ax.bar([p + dram for p in x], [row["dram_write_bytes"] for row in totals], width=width,
+           bottom=reads, color="#f47230",
+           label="DRAM write (counter)" if l2 else "DRAM write (measured)", edgecolor="white",
+           linewidth=1)
+    if not l2:
+        ax.bar([p + width for p in x],
+               [bytes_model(row["series"], sizes[row["instance"]], row["replicas"])
+                for row in totals], width=width, color="#9c9c9c", label="bytes_model",
+               edgecolor="white", linewidth=1)
     ax.set_yscale("log")
+    values = [v for row in totals
+              for v in (row["dram_read_bytes"], row["l2_read_bytes"], row["reads_model"])
+              if v not in ("", 0)]
+    if values:
+        ax.set_ylim(bottom=min(values) / 2)  # every bar visible on the log axis
     ax.set_xticks([p + width * (1 if l2 else 0.5) for p in x])
     ax.set_xticklabels([f"{row['series']}\nR={row['replicas']}" for row in totals],
                        fontsize="small")
-    ax.set(ylabel="Bytes of step m = 1",
-           title="Nsight Compute: DRAM bytes of one step against bytes_model")
+    if l2:
+        ax.set(ylabel="Bytes of step m = 1",
+               title="Nsight Compute: L2 reads of one step against reads_model "
+                     "(DRAM counters for reference)")
+    else:
+        ax.set(ylabel="Bytes of step m = 1",
+               title="Nsight Compute: DRAM bytes of one step against bytes_model")
     finish(fig, ax, "ncu_bytes.png")
 
 
