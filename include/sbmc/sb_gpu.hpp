@@ -67,6 +67,7 @@ namespace sbmc::gpu {
 // tuning_ms as G2. G3: product "tile_fused", variant (c) "tile_int8"; algorithm the name of the
 // chosen tile shape (for example "64x64x32"), candidates the shapes measured (1 when tile_config
 // forces one), chosen its index in kSbTileConfigs of src/gpu/sb_tile.hpp, tuning_ms as G2.
+// G3b/G3bc: wmma_fused/wmma_int8, with the index and name in kSbWmmaConfigs.
 struct SbGpuReport {
   std::string product;
   std::string algorithm;
@@ -96,6 +97,9 @@ struct SbGpuOptions {
   // G3 only (G1, G2 and G4 ignore them without checking them).
   bool tile_fused = true;  // G3; false: variant (c), Tile product + engine update
   int tile_config = -1;    // -1: chosen by measurement; 0..K-1: forced
+  // G3b/G3bc only. All other products ignore these options.
+  bool wmma_fused = true;
+  int wmma_config = -1;  // -1: measured in prep; 0..K-1: forced
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -199,5 +203,15 @@ SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params,
 // discrepancy in the final check. The optional report is written only on success.
 SbResult run_sb_gpu_tile(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);  // G3
+
+// G3b (fused) and G3bc (field only): exact INT8 WMMA field, the result and times of G2.
+// Both reproduce C0 bit for bit in strict builds. G3bc reproduces G2 in all presets;
+// the comparison of the fused update against G2 in production is informative.
+// InvalidArgument, prefix "run_sb_gpu_wmma: ". In order: (a)-(g) as G2, with (c)
+// additionally checking -1 <= wmma_config < K; (f) checks INT8 weights, then the INT32 bound.
+// (h) as G2; (h1) device capability >= 7.5; (i) device bytes as G2. On success the optional
+// report gives the forced or measured configuration, candidates, chosen index and tuning time.
+SbResult run_sb_gpu_wmma(const Instance& inst, const SbParams& params,
+                         const SbGpuOptions& options = {}, int trace_steps = 0);
 
 }  // namespace sbmc::gpu

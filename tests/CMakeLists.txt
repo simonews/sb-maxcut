@@ -467,6 +467,18 @@ if(SBMC_ENABLE_CUDA)
   set_tests_properties(test_sb_tile PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_tile>")
 
+  add_executable(test_sb_wmma gpu/test_sb_wmma.cu)
+  set_target_properties(test_sb_wmma PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_wmma PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_wmma PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_wmma COMMAND test_sb_wmma)
+  set_tests_properties(test_sb_wmma PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_wmma>")
+
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.
   add_executable(test_gpu_telemetry gpu/test_gpu_telemetry.cpp)

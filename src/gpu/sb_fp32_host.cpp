@@ -60,6 +60,7 @@
 #include "gpu/sb_fp32.hpp"
 #include "gpu/sb_int8.hpp"
 #include "gpu/sb_tile.hpp"
+#include "gpu/sb_wmma.hpp"
 
 namespace sbmc::gpu {
 namespace {
@@ -975,6 +976,14 @@ SbResult run_sb_gpu_tile(const Instance& inst, const SbParams& params, const SbG
     return run_engine<TileProduct<true>>(inst, params, options, trace_steps);
   }
   return run_engine<TileProduct<false>>(inst, params, options, trace_steps);
+}
+
+SbResult run_sb_gpu_wmma(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                         int trace_steps) {
+  if (options.wmma_fused) {
+    return run_engine<WmmaProduct<true>>(inst, params, options, trace_steps);
+  }
+  return run_engine<WmmaProduct<false>>(inst, params, options, trace_steps);
 }
 
 }  // namespace sbmc::gpu
