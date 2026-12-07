@@ -13,8 +13,10 @@
 // column-major N_pad x R, element (i, r) at i + r N_pad; e_acc and flag, R elements.
 //
 // Kernels (one Tile block per output tile, launched as <<<grid, 1>>>: the compiler chooses the
-// threads of a block). Block (bx, by, bz) computes rows [bx TM, bx TM + TM) and replicas
-// [t TR, t TR + TR), t = by + gridDim.y bz, of the tile shape `config` of kSbTileConfigs:
+// threads of a block), templates on the index of their configuration in kSbTileConfigs. Block
+// (bx, by, bz), of linear index b = bx + X (by + Y bz), computes the row tile p and the replica
+// tile t given by sb_tile_block(b, X, T, G) (with G = 1, p = bx and t = by + Y bz): rows
+// [p TM, p TM + TM) and replicas [t TR, t TR + TR) of the tile shape of the configuration:
 //   acc = 0 (int32, TM x TR); for k < N_pad / TK: acc = ct::mma(J(bx, k), S(k, t), acc);
 // the loop carries only acc (no loaded tile carried between iterations, no manual prefetch: the
 // known issue of loops in Tile IR 13.4, section 12.6). Field kernel: acc stored into F for every
@@ -39,23 +41,54 @@
 
 namespace sbmc::gpu {
 
-// The tile shapes of the kernels (D4), fixed at compile time, in this order; chosen is an index
-// of this table. TM rows of J and of F, TR replicas, TK the depth of one ct::mma. On sm_89, built
-// with the toolkit of the project (cuobjdump -res-usage, F13-R1): every kernel of every shape has
-// no stack and no local memory. 64x64x32 for many replicas (the tile of D4); 64x32x32 for few
-// replicas, with fewer registers; 32x32x32 for small n, with twice the row blocks.
+// The configurations of the kernels (D4; F13-C5 for 3-10), fixed at compile time, in this
+// order; chosen is an index of this table and the name is the value of --tile-config and of
+// algorithm=. TM rows of J and of F, TR replicas, TK the depth of one ct::mma; the optimization
+// hints of CUDA Tile C++ 13.4 (only where the table asks for one, see sb_tile.cu): occupancy, the
+// desired active blocks per SM (0: no hint); warps, the worker warps per block (4: no hint, or 8);
+// latency, on the loads of J and of the signs in the loop over K (0: no hint, else 1-10, a
+// higher value may deepen the prefetch); group, the order of the blocks (1: the order of F13-R1;
+// G > 1: groups of G row tiles, sb_tile_block). 0-2 are the shapes of F13-R1: 64x64x32 for many
+// replicas (the tile of D4), 64x32x32 for few replicas, 32x32x32 for small n. 3-10 (F13-C5, with
+// 8 worker warps as approved by Simone: with the default 4 the fused step kernel of 64x64x64,
+// 64x64x128, 128x64x64, 128x64x128 and their o2, l8 and g8 variants uses the stack, from 16 bytes
+// to about 1 KiB) change one factor at a time against 64x64x128w8: deeper tiles (rows of J read
+// 64 or 128 bytes at a time), TM 128 (the signs reread half as often), the 8 warps on the shape
+// 64x64x32, then one hint or the grouped order. Every kernel of every configuration has no stack,
+// no local memory and at most 99 KiB of shared memory per block on sm_89 in the production and
+// strict presets with the toolkit of the project (cuobjdump -res-usage, F13-R1 and F13-R5).
 struct SbTileConfig {
   const char* name;
-  int rows;      // TM
-  int replicas;  // TR
-  int depth;     // TK
+  int rows;       // TM
+  int replicas;   // TR
+  int depth;      // TK
+  int occupancy;  // 0, or 1-32
+  int warps;      // 4 or 8
+  int latency;    // 0, or 1-10
+  int group;      // 1, or a power of 2
 };
-inline constexpr int kSbTileConfigCount = 3;
+inline constexpr int kSbTileConfigCount = 11;
 inline constexpr SbTileConfig kSbTileConfigs[kSbTileConfigCount] = {
-    {"64x64x32", 64, 64, 32},
-    {"64x32x32", 64, 32, 32},
-    {"32x32x32", 32, 32, 32},
+    {"64x64x32", 64, 64, 32, 0, 4, 0, 1},        // 0
+    {"64x32x32", 64, 32, 32, 0, 4, 0, 1},        // 1
+    {"32x32x32", 32, 32, 32, 0, 4, 0, 1},        // 2
+    {"64x64x64w8", 64, 64, 64, 0, 8, 0, 1},      // 3
+    {"64x64x128w8", 64, 64, 128, 0, 8, 0, 1},    // 4
+    {"128x64x64w8", 128, 64, 64, 0, 8, 0, 1},    // 5
+    {"128x64x128w8", 128, 64, 128, 0, 8, 0, 1},  // 6
+    {"64x64x128w8o2", 64, 64, 128, 2, 8, 0, 1},  // 7
+    {"64x64x32w8", 64, 64, 32, 0, 8, 0, 1},      // 8
+    {"64x64x128w8l8", 64, 64, 128, 0, 8, 8, 1},  // 9
+    {"64x64x128w8g8", 64, 64, 128, 0, 8, 0, 8},  // 10
 };
+
+// Functions shared by the Tile kernels and the host (the launches, the emulation, the tests): host
+// and tile functions when the translation unit is compiled with -enable-tile.
+#if defined(__CUDACC_TILE__)
+#define SBMC_TILE_HOST_FUNCTION __host__ __tile__
+#else
+#define SBMC_TILE_HOST_FUNCTION
+#endif
 
 namespace detail {
 
@@ -74,6 +107,36 @@ constexpr bool sb_tile_configs_valid() {
   return true;
 }
 static_assert(sb_tile_configs_valid(), "TM and TK must be powers of two dividing 128");
+
+constexpr bool sb_tile_hints_valid() {
+  for (const SbTileConfig& c : kSbTileConfigs) {
+    if (c.occupancy < 0 || c.occupancy > 32 || (c.warps != 4 && c.warps != 8) || c.latency < 0 ||
+        c.latency > 10 || !sb_tile_power_of_two(c.group)) {
+      return false;
+    }
+  }
+  return true;
+}
+static_assert(sb_tile_hints_valid(),
+              "occupancy 0 or 1-32, warps 4 or 8, latency 0 or 1-10, group a power of 2");
+
+constexpr bool sb_tile_same_name(const char* a, const char* b) {
+  for (; *a != '\0' && *a == *b; ++a, ++b) {
+  }
+  return *a == *b;
+}
+
+constexpr bool sb_tile_names_distinct() {
+  for (int a = 0; a < kSbTileConfigCount; ++a) {
+    for (int b = 0; b < a; ++b) {
+      if (sb_tile_same_name(kSbTileConfigs[a].name, kSbTileConfigs[b].name)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+static_assert(sb_tile_names_distinct(), "the names of the configurations must be distinct");
 static_assert(kSbFp32PadMultiple == 128, "the tile shapes assume N_pad a multiple of 128");
 
 // Grid of the launches: x the row tiles N_pad / TM; the replica tiles T = ceil(R / TR) on y,
@@ -87,6 +150,43 @@ struct SbTileGrid {
   unsigned z = 1;
   int replica_tiles = 1;  // T
 };
+
+// The block of linear index b = bx + X (by + Y bz) of a launch with X = row_tiles row tiles and
+// T = replica_tiles replica tiles: the row tile and the replica tile it computes, or valid false
+// for the blocks b >= X T, which return at once (the grid has X Y Z >= X T blocks). Group 1: the
+// order of F13-R1, row = b mod X and tile = b / X (that is bx and by + Y bz). Group G > 1: the
+// pairs in groups of G consecutive row tiles (the last group may be shorter), one group after the
+// other; in a group the row varies faster than the replica tile, so that the G row tiles of J of
+// a group are read by the blocks of every replica tile close in time. Every pair (row < X,
+// tile < T) is the image of exactly one b < X T. Preconditions (not checked): b >= 0,
+// row_tiles >= 1, replica_tiles >= 1, group >= 1, row_tiles * replica_tiles in int64.
+struct SbTileBlock {
+  long long row = 0;
+  long long tile = 0;
+  bool valid = false;
+};
+
+SBMC_TILE_HOST_FUNCTION constexpr SbTileBlock sb_tile_block(long long b, long long row_tiles,
+                                                            long long replica_tiles,
+                                                            int group) noexcept {
+  SbTileBlock block;
+  if (b >= row_tiles * replica_tiles) {
+    return block;
+  }
+  block.valid = true;
+  if (group == 1) {
+    block.row = b % row_tiles;
+    block.tile = b / row_tiles;
+    return block;
+  }
+  const long long first = b / (group * replica_tiles) * group;  // first row tile of the group
+  const long long left = row_tiles - first;
+  const long long size = left < group ? left : group;  // rows of the group
+  const long long within = b - first * replica_tiles;
+  block.row = first + within % size;
+  block.tile = within / size;
+  return block;
+}
 
 // Preconditions (not checked): config in [0, K), n_pad a positive multiple of 128 in int32,
 // replicas >= 1.
@@ -110,7 +210,8 @@ void sb_tile_check_launch(const char* function, int config, std::int64_t n_pad, 
 void sb_tile_check_step(int config, const SbInt8Device& d);
 
 // The Tile kernels of sb_tile.cu, launched on `stream` and checked with SBMC_CUDA_CHECK_LAUNCH;
-// no synchronization. Defined only in the builds with SBMC_WITH_TILE.
+// no synchronization. Defined only in the builds with SBMC_WITH_TILE. Every configuration gives
+// the same results: the product is exact and the epilogue is the same code.
 //
 // f (column-major n_pad x R, stride n_pad) = J s, J n_pad x n_pad and s n_pad x R INT8, with the
 // tile shape `config`: every row of the replicas r < R written (padding rows 0 when the padding

@@ -4,34 +4,41 @@
 // does not say otherwise. "random" is random_pm1_graph(n) of test_sb_gpu (J in {-1, 0, +1},
 // density about 50%); "weighted" is weighted_graph(300, false) of test_sb_gpu (|w| in [1, 127]).
 //
-// H, in every build and also without a GPU: the table of the tile shapes (TM and TK divide 128,
-// powers of two, unique names); the checks of the launches (sb_tile_check_launch,
-// sb_tile_check_step) and the grid (sb_tile_grid); the preconditions (a)-(h0) of run_sb_gpu_tile
-// with their messages and order, also with tile_fused = false; without a GPU (h); G1, G2 and G4
-// ignore tile_fused and tile_config. Without the Tile kernels (SBMC_WITH_TILE not defined: the t4
-// presets) (h0) is the error of every valid run, then the test exits with 77; with a device of
-// another compute capability (h1), then 77.
-// With a device of compute capability 8.9 and the kernels:
-// T3, product: launch_sb_tile_field with every shape against the naive int64 product of the INT8
-// rows of dense_rows_int8, F poisoned with 0x7f before every run, every element equal, padding rows
-// 0, the replica after the last one untouched (a buffer one column wider); random 1031,
-// DenseSpinGlass{1031, 3} and G1 with R 1, 3, 63, 64, 65, 1031, and DenseSpinGlass{2000, 1} with
-// R 1024 (a large case for memcheck).
-// T3, fused step: launch_sb_tile_step with every shape, cur 0 and 1, on a random state (flags on
+// H, in every build and also without a GPU: the table of the configurations (11 entries, 0-2 the
+// shapes of F13-R1; TM and TK divide 128, powers of two; the hints in their ranges; every name is
+// the shape TMxTRxTK followed by w8, o<occupancy>, l<latency> and g<group> where the entry has
+// them; unique names); the checks of the launches (sb_tile_check_launch, sb_tile_check_step), the
+// grid (sb_tile_grid) and the order of the blocks (sb_tile_block: for every (X, T, G) of a small
+// table, a last group shorter than G and T folded on z included, every pair (row tile, replica
+// tile) is the image of exactly one linear index b < X T, the blocks b >= X T are invalid, G = 1 is
+// the order of F13-R1 and a small grouped case has the documented order); the preconditions
+// (a)-(h0) of run_sb_gpu_tile with their messages and order, also with tile_fused = false; without
+// a GPU (h); G1, G2 and G4 ignore tile_fused and tile_config. Without the Tile kernels
+// (SBMC_WITH_TILE not defined: the t4 presets) (h0) is the error of every valid run, then the test
+// exits with 77; with a device of another compute capability (h1), then 77. With a device of
+// compute capability 8.9 and the kernels: T3, product: launch_sb_tile_field against the naive int64
+// product of the INT8 rows of dense_rows_int8, F poisoned with 0x7f before every run, every element
+// equal, padding rows 0, the replica after the last one untouched (a buffer one column wider); with
+// the configurations 0-2: random 1031, DenseSpinGlass{1031, 3} and G1 with R 1, 3, 63, 64, 65,
+// 1031, and DenseSpinGlass{2000, 1} with R 1024 (a large case for memcheck); with the
+// configurations 3-10 (F13-R5): random 1031 (N_pad 1152) with R 1 and 65 (not a multiple of TR).
+// T3, fused step: launch_sb_tile_step, cur 0 and 1, on a random state (flags on
 // the odd replicas, x partly beyond the walls) with sentinels in the padding rows and in a column
 // after the last replica, against the step of the engine on the host (the exact field, then
 // sb_fp32_step_thread<true> of sb_fp32.hpp): e_acc, best and the signs equal, x and y bit for bit
-// in the strict presets, sentinels untouched in every preset; random 1031 with R 1, 3, 63, 64, 65
-// and G1 with R 1, 33.
+// in the strict presets, sentinels untouched in every preset; with the configurations 0-2 random
+// 1031 with R 1, 3, 63, 64, 65 and G1 with R 1, 33; with the configurations 3-10 random 1031 with
+// R 65 and G1 with R 33.
 // T3, solver: G3 against run_sb_gpu_int8, every field but threads and times: a check in the strict
 // presets, an "INFO G3 G2_EQUAL" line in the production presets (D5); variant (c) against G2: a
 // check in every preset. Cases: those of the T7 of G2 in test_sb_gpu (four_nodes, torus_4x6_pm1,
 // sparse_24_unit, G1 also with keep_final_state false, weighted 300, DenseSpinGlass{1031, 3} with
 // R 1, 16, 32, 33, 65 and DenseSpinGlass{2000, 1}), and DenseSpinGlass{1031, 3} with R 1031, M 20.
 // T7, strict presets only: G3 and (c) against run_sb_sequential on the same cases, bit for bit.
-// EQ, every preset: every forced shape against the automatic choice, on G1 R 33 and
-// DenseSpinGlass{1031, 3} R 65: (c) a check in every preset, G3 a check in the strict presets and
-// an "INFO G3 EQ_FORCED" line in the production presets.
+// EQ, every preset: every forced configuration against G2 (run_sb_gpu_int8), every field but
+// threads and times, on G1 R 33 and DenseSpinGlass{1031, 3} R 65, with candidates 1 and chosen the
+// forced index: (c) a check in every preset, G3 a check in the strict presets (bit for bit) and an
+// "INFO G3 EQ_FORCED" line in the production presets.
 // INV, every preset: the split of the replicas (G3 with shape 0 forced, so that the whole run and
 // its parts use the same kernel also in the production presets); the report (an "INFO G3 CHOSEN"
 // line per case); memory with R = 2^30 (InvalidArgument without allocating); an invalid device;
@@ -293,20 +300,86 @@ void part_h_table() {
   for (int k = 0; k < kSbTileConfigCount; ++k) {
     const auto& c = kSbTileConfigs[k];
     const auto pow2 = [](int v) { return v > 0 && (v & (v - 1)) == 0; };
-    const std::string name =
+    std::string name =
         std::to_string(c.rows) + "x" + std::to_string(c.replicas) + "x" + std::to_string(c.depth);
+    name += c.warps == 8 ? "w8" : "";
+    name += c.occupancy > 0 ? "o" + std::to_string(c.occupancy) : "";
+    name += c.latency > 0 ? "l" + std::to_string(c.latency) : "";
+    name += c.group > 1 ? "g" + std::to_string(c.group) : "";
     const bool row_ok = pow2(c.rows) && pow2(c.replicas) && pow2(c.depth) && 128 % c.rows == 0 &&
-                        128 % c.depth == 0 && name == c.name;
+                        128 % c.depth == 0 && c.occupancy >= 0 && c.occupancy <= 32 &&
+                        (c.warps == 4 || c.warps == 8) && c.latency >= 0 && c.latency <= 10 &&
+                        pow2(c.group) && name == c.name;
     for (int other = 0; other < k; ++other) {
       ok = ok && std::string(kSbTileConfigs[other].name) != c.name;
     }
     ok = ok && row_ok;
     detail += (detail.empty() ? "" : ", ") + std::string(c.name);
   }
-  report(kH, "SHAPES",
-         ok && kSbTileConfigCount >= 2 && kSbTileConfigCount <= 3 &&
-             std::string(kSbTileConfigs[0].name) == "64x64x32",
-         std::to_string(kSbTileConfigCount) + " shapes: " + detail);
+  const bool f13r1 = std::string(kSbTileConfigs[0].name) == "64x64x32" &&
+                     std::string(kSbTileConfigs[1].name) == "64x32x32" &&
+                     std::string(kSbTileConfigs[2].name) == "32x32x32";
+  report(kH, "SHAPES", ok && kSbTileConfigCount == 11 && f13r1,
+         std::to_string(kSbTileConfigCount) + " configurations: " + detail);
+}
+
+// The order of the blocks: sb_tile_block on the grids of a small table.
+void part_h_block_order() {
+  using sbmc::gpu::detail::sb_tile_block;
+  bool ok = true;
+  std::string detail;
+  struct Case {
+    long long rows;
+    long long tiles;
+    int group;
+  };
+  // X row tiles, T replica tiles (70001 > 65535: folded on z), G (3 and 9 rows: a last group
+  // shorter than G).
+  const Case cases[] = {{1, 1, 1},     {3, 2, 2},   {7, 5, 1}, {7, 5, 2},
+                        {7, 5, 8},     {9, 3, 4},   {9, 3, 8}, {9, 70001, 1},
+                        {9, 70001, 8}, {16, 33, 8}, {3, 1, 8}, {1, 70001, 2}};
+  for (const Case& c : cases) {
+    const long long y = c.tiles < 65535 ? c.tiles : 65535;
+    const long long z = (c.tiles + y - 1) / y;
+    std::vector<unsigned char> seen(static_cast<std::size_t>(c.rows * c.tiles), 0);
+    long long invalid = 0;
+    bool case_ok = true;
+    for (long long bz = 0; bz < z; ++bz) {
+      for (long long by = 0; by < y; ++by) {
+        for (long long bx = 0; bx < c.rows; ++bx) {
+          const long long b = bx + c.rows * (by + y * bz);
+          const auto m = sb_tile_block(b, c.rows, c.tiles, c.group);
+          if (!m.valid) {
+            ++invalid;
+            case_ok = case_ok && b >= c.rows * c.tiles;
+            continue;
+          }
+          case_ok = case_ok && m.row >= 0 && m.row < c.rows && m.tile >= 0 && m.tile < c.tiles;
+          if (c.group == 1) {  // the order of F13-R1
+            case_ok = case_ok && m.row == bx && m.tile == by + y * bz;
+          }
+          if (case_ok) {
+            ++seen[static_cast<std::size_t>(m.row * c.tiles + m.tile)];
+          }
+        }
+      }
+    }
+    case_ok = case_ok && invalid == c.rows * y * z - c.rows * c.tiles &&
+              std::all_of(seen.begin(), seen.end(), [](unsigned char v) { return v == 1; });
+    ok = ok && case_ok;
+    if (!case_ok) {
+      detail += " X=" + std::to_string(c.rows) + " T=" + std::to_string(c.tiles) +
+                " G=" + std::to_string(c.group);
+    }
+  }
+  // X 3, T 2, G 2: the group of rows 0-1, row fastest, then the group of row 2.
+  const long long expected[6][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {2, 0}, {2, 1}};
+  for (long long b = 0; b < 6; ++b) {
+    const auto m = sb_tile_block(b, 3, 2, 2);
+    ok = ok && m.valid && m.row == expected[b][0] && m.tile == expected[b][1];
+  }
+  report(kH, "BLOCK_ORDER", ok,
+         ok ? std::to_string(std::size(cases)) + " grids, every pair once" : "failed:" + detail);
 }
 
 void part_h_launch_checks() {
@@ -351,8 +424,9 @@ void part_h_launch_checks() {
       "launch_sb_tile_step: n = 129 is outside [1, n_pad = 128]");
   d.n = 100;
   expect_invalid(
-      kH, "LAUNCH_PRE step config", [&] { sb_tile_check_step(5, d); },
-      "launch_sb_tile_step: config = 5 is outside [0, " + std::to_string(kSbTileConfigCount) + ")");
+      kH, "LAUNCH_PRE step config", [&] { sb_tile_check_step(kSbTileConfigCount + 2, d); },
+      "launch_sb_tile_step: config = " + std::to_string(kSbTileConfigCount + 2) +
+          " is outside [0, " + std::to_string(kSbTileConfigCount) + ")");
 
   // The grid: row tiles on x, replica tiles on y and z (y at most 65535), T = ceil(R / TR).
   using sbmc::gpu::detail::sb_tile_grid;
@@ -667,7 +741,21 @@ std::string field_difference(const std::vector<std::int32_t>& f,
   return {};
 }
 
-void t3_field(const std::string& name, const Instance& inst, const std::vector<int>& replicas) {
+// The configurations 0-2 (the shapes of F13-R1, all the cases) and 3-10 (F13-R5, the light cases).
+std::vector<int> configs_f13r1() {
+  return {0, 1, 2};
+}
+
+std::vector<int> configs_f13r5() {
+  std::vector<int> configs;
+  for (int k = 3; k < kSbTileConfigCount; ++k) {
+    configs.push_back(k);
+  }
+  return configs;
+}
+
+void t3_field(const std::string& name, const Instance& inst, const std::vector<int>& replicas,
+              const std::vector<int>& configs) {
   const std::int64_t n = spins(inst);
   const std::int64_t n_pad = sbmc::gpu::sb_fp32_padded(n);
   std::vector<std::int8_t> rows(static_cast<std::size_t>(n_pad * n_pad));
@@ -683,7 +771,7 @@ void t3_field(const std::string& name, const Instance& inst, const std::vector<i
       DeviceBuffer<std::int8_t> s_device(s.size());
       DeviceBuffer<std::int32_t> f_device(expected.size() + static_cast<std::size_t>(n_pad));
       sbmc::gpu::copy_to_device(s_device, std::span<const std::int8_t>(s));
-      for (int config = 0; config < kSbTileConfigCount; ++config) {
+      for (const int config : configs) {
         SBMC_CUDA_CHECK(cudaMemset(f_device.data(), 0x7f, f_device.bytes()));
         SBMC_CUDA_CHECK(cudaDeviceSynchronize());
         sbmc::gpu::detail::launch_sb_tile_field(config, j.data(), s_device.data(), f_device.data(),
@@ -829,7 +917,8 @@ std::string step_difference(const HostStep& expected, const HostStep& actual, st
   return {};
 }
 
-void t3_step(const std::string& name, const Instance& inst, const std::vector<int>& replicas) {
+void t3_step(const std::string& name, const Instance& inst, const std::vector<int>& replicas,
+             const std::vector<int>& configs) {
   const std::int64_t n = spins(inst);
   const std::int64_t n_pad = sbmc::gpu::sb_fp32_padded(n);
   std::vector<std::int8_t> rows(static_cast<std::size_t>(n_pad * n_pad));
@@ -847,7 +936,7 @@ void t3_step(const std::string& name, const Instance& inst, const std::vector<in
       guarded(kT3, key, [&] {
         const HostStep before = make_step_state(n, n_pad, r);
         const HostStep expected = expected_step(before, rows, n, n_pad, r, cur, pm, dt, c0, dt_a0);
-        for (int config = 0; config < kSbTileConfigCount; ++config) {
+        for (const int config : configs) {
           DeviceBuffer<float> x(before.x.size()), y(before.y.size());
           DeviceBuffer<std::int8_t> s0(before.s[0].size()), s1(before.s[1].size());
           DeviceBuffer<std::int8_t> best(before.best.size());
@@ -976,27 +1065,25 @@ void part_eq() {
       {"dense_1031_R65", {"dense_1031_R65", DenseSpinGlass{1031, 3}, params(65, 100, 1.25f), 3}},
   };
   for (const auto& [name, c] : cases) {
+    SbResult g2;
+    guarded(kEq, name + " G2",
+            [&] { g2 = sbmc::gpu::run_sb_gpu_int8(c.inst, c.p, {}, c.trace_steps); });
     for (const bool fused : {false, true}) {
       const std::string variant = fused ? "G3" : "(c)";
       guarded(kEq, name + " " + variant, [&] {
-        SbGpuReport automatic_report;
-        SbGpuOptions automatic = tile_options(fused);
-        automatic.report = &automatic_report;
-        const SbResult reference = run_tile(c.inst, c.p, automatic, c.trace_steps);
         for (int config = 0; config < kSbTileConfigCount; ++config) {
           SbGpuReport r;
           SbGpuOptions o = tile_options(fused, config);
           o.report = &r;
           const SbResult forced = run_tile(c.inst, c.p, o, c.trace_steps);
-          const std::string d = first_difference(reference, forced);
+          const std::string d = first_difference(g2, forced);
           const std::string key = name + " " + variant + " " + kSbTileConfigs[config].name;
           if (fused && !kStrict) {
-            std::printf("INFO G3 EQ_FORCED %s against %s: %s\n", key.c_str(),
-                        automatic_report.algorithm.c_str(), d.empty() ? "EQUAL" : "DIFFERENT");
+            std::printf("INFO G3 EQ_FORCED %s against G2: %s\n", key.c_str(),
+                        d.empty() ? "EQUAL" : "DIFFERENT");
           } else {
             report(kEq, key, d.empty() && r.chosen == config && r.candidates == 1,
-                   d.empty() ? "equal to the automatic choice " + automatic_report.algorithm
-                             : "first difference: " + d);
+                   d.empty() ? "bit for bit with G2" : "first difference: " + d);
           }
         }
       });
@@ -1262,6 +1349,7 @@ int main() {
               kWithTile ? "with the Tile kernels" : "without the Tile kernels", devices);
   guarded(kH, "PART_H", [devices] {
     part_h_table();
+    part_h_block_order();
     part_h_launch_checks();
     part_h_preconditions(devices);
   });
@@ -1287,12 +1375,16 @@ int main() {
     SBMC_CUDA_CHECK(cudaSetDevice(0));
     SBMC_CUDA_CHECK(cudaFree(nullptr));  // the context, before the measures of free memory
     const std::vector<int> replicas = {1, 3, 63, 64, 65, 1031};
-    t3_field("random_1031", random_pm1_graph(1031), replicas);
-    t3_field("dense_1031_3", DenseSpinGlass{1031, 3}, replicas);
-    t3_field("G1", gset_g1(), replicas);
-    t3_field("dense_2000_1", DenseSpinGlass{2000, 1}, {1024});
-    t3_step("random_1031", random_pm1_graph(1031), {1, 3, 63, 64, 65});
-    t3_step("G1", gset_g1(), {1, 33});
+    const Graph random = random_pm1_graph(1031);
+    t3_field("random_1031", random, replicas, configs_f13r1());
+    t3_field("dense_1031_3", DenseSpinGlass{1031, 3}, replicas, configs_f13r1());
+    t3_field("G1", gset_g1(), replicas, configs_f13r1());
+    t3_field("dense_2000_1", DenseSpinGlass{2000, 1}, {1024}, configs_f13r1());
+    t3_field("random_1031", random, {1, 65}, configs_f13r5());
+    t3_step("random_1031", random, {1, 3, 63, 64, 65}, configs_f13r1());
+    t3_step("G1", gset_g1(), {1, 33}, configs_f13r1());
+    t3_step("random_1031", random, {65}, configs_f13r5());
+    t3_step("G1", gset_g1(), {33}, configs_f13r5());
     part_t3_t7();
     if (!kStrict) {
       std::printf("INFO G3 G2_EQUAL_COUNT: %d/%d\n", g_info_g2_equal, g_info_g2_total);

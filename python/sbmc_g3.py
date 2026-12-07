@@ -1,27 +1,34 @@
 #!/usr/bin/env python3
-"""Phase 13 (F13-R2): G3 and G3c against G2 as a function of R, with Nsight Compute profiles.
+"""Phase 13 (F13-R2, F13-R5): G3 and G3c against G2 as a function of R, with Nsight Compute
+profiles.
 
 Usage:
   python3 python/sbmc_g3.py analyze --steps CSV --configs CSV --micro CSV --algorithms TXT
-                                    --ncu CSV --out DIR
+                                    --ncu CSV --out DIR [--prefix P] [--baseline CSV]
 
 --steps and --configs are results schema 2 files of sbmc_run; the series come from run_tag, and
-variant must agree with it: f13r2_g2 (variant g2), f13r2_g3c (g3c, the Tile product with the update
-kernels of the engine) and f13r2_g3 (g3, the fused step) in --steps; f13r2_cfg_<shape> (g3, the
-tile shape forced with --tile-config, shape 64x64x32, 64x32x32 or 32x32x32) in --configs. Groups
-are formed as in sbmc_g4.py (F12-R3): a group is (instance, n, series, replicas); dt, c0 and steps
-are equal in a group and between the compared groups of the same instance and R; threads is a
-positive integer in every row but is not compared (the host team of the final check). Every
-(instance, R) of --steps has the three series. nnz tells the dense instances: nnz = n (n - 1) / 2.
+variant must agree with it: <P>_g2 (variant g2), <P>_g3c (g3c, the Tile product with the update
+kernels of the engine) and <P>_g3 (g3, the fused step) in --steps; <P>_cfg_<name> (g3, the
+configuration forced with --tile-config) in --configs, where <name> is one of TILE_CONFIGS, the 11
+entries of kSbTileConfigs (src/gpu/sb_tile.hpp, F13-R5; the first three are the shapes of F13-R2).
+P is --prefix (letters and digits, default f13r2: the campaign f13r2; f13r5 for the campaign of
+F13-R5). The configurations compared are the forced ones present in --configs (at least one), in
+the order of the table; every (instance, R) of --configs has all of them. Groups are formed as in
+sbmc_g4.py (F12-R3): a group is (instance, n, series, replicas); dt, c0 and steps are equal in a
+group and between the compared groups of the same instance and R; threads is a positive integer in
+every row but is not compared (the host team of the final check). Every (instance, R) of --steps
+has the three series. nnz tells the dense instances: nnz = n (n - 1) / 2.
 --micro is the micro schema 1 file of sbmc_bench bandwidth and compute of the same campaign: the
 roofs dram_read and l2_read (GB/s) and imma (GOPS), read with read_rows and roofs_of of
 sbmc_micro.py; a missing roof is an error. --algorithms has the lines
 "<tag> <instance> R=<R> sbmc_run: <g3|g3c> call=<k> replicas=<R> product=<p> candidates=<c>
 chosen=<i> tuning_ms=<t> algorithm=<shape>" of every g3 and g3c invocation (warm-ups first, then
 the recorded repetitions): the variant of the line is the one of the tag, the product agrees with
-it (tile_fused for g3, tile_int8 for g3c), a forced shape is the chosen one (with candidates 1),
-algorithm is the shape of index chosen, and every g3 and g3c group has a report for each of its
-repetitions.
+it (tile_fused for g3, tile_int8 for g3c), a forced configuration is the chosen one (with
+candidates 1), algorithm is the name of index chosen in TILE_CONFIGS, and every g3 and g3c group
+has a report for each of its repetitions.
+--baseline (optional) is the g3_steps_summary.csv of an earlier campaign (results/f13/r2 for
+f13r5): one GAIN line per instance of --steps that is also in the baseline (with the same n).
 
 Traffic model per step (bytes_model), with P = N_pad = n rounded up to a multiple of 128 (as the
 engine) and Q = P R:
@@ -29,17 +36,17 @@ engine) and Q = P R:
                update reads F, x, y and the signs (13 Q) and writes x, y and the signs (9 Q):
                1 + 4 + 13 + 9 = 27 bytes per element (as in sbmc_g4.py; G3c has the product of
                G3 and the update kernels of G2);
-  g3         = P^2 + 22 Q (also the forced shapes): the fused kernel reads J (P^2) and, for the
-               product, the signs s[cur] (1 byte per element); its epilogue reads x and y (8),
-               s[cur] (1), s[1 - cur] and best (2) and writes x, y, s[1 - cur] and best (10); F is
-               never written: 1 + 8 + 1 + 2 + 10 = 22 bytes per element;
+  g3         = P^2 + 22 Q (also the forced configurations): the fused kernel reads J (P^2) and,
+               for the product, the signs s[cur] (1 byte per element); its epilogue reads x and
+               y (8), s[cur] (1), s[1 - cur] and best (2) and writes x, y, s[1 - cur] and best
+               (10); F is never written: 1 + 8 + 1 + 2 + 10 = 22 bytes per element;
   g4b1, g4b2 (profiles only) = the models of sbmc_g4.py.
 The energy reductions are neglected. Work: 2 n^2 R operations; gops = work / t_step; intensity =
 work / bytes_model. The reads of the step (reads_model) are bytes_model without its written part:
   g2 and g3c = P^2 + 14 Q: J, then the signs (1) of the product and F, x, y and the signs (13) of
                the update; F (4) and x, y and the signs (9) are written, 13 Q;
-  g3         = P^2 + 12 Q (also the forced shapes): J, the signs (1) and x, y (8), s[cur] (1),
-               s[1 - cur] and best (2); x, y, s[1 - cur] and best are written, 10 Q;
+  g3         = P^2 + 12 Q (also the forced configurations): J, the signs (1) and x, y (8),
+               s[cur] (1), s[1 - cur] and best (2); x, y, s[1 - cur] and best are written, 10 Q;
   g4b1       = P^2 / 8 + 14.125 Q and g4b2 = P^2 / 4 + 4 P + 14.125 Q: bytes_model of sbmc_g4.py
                (P^2 / 8 + 27.25 Q and P^2 / 4 + 4 P + 27.25 Q) without the 13.125 Q written.
 
@@ -59,7 +66,8 @@ or Tbyte; sectors in sector, Ksector, Msector or Gsector; percentages in %; with
 the base units (nsecond, byte, sector, %). Numbers may carry thousands separators (","). Kernel
 names may be bare or demangled: the base name is the last component of the qualified name, without
 template arguments and parameters. A profile is (series, instance, replicas), with series g2, g3c,
-g3, g4b1 or g4b2 and an instance of --steps (for n). Its launches of step m = 1 are those after the
+g3, g4b1, g4b2 or cfg_<name> (g3 with a forced configuration of TILE_CONFIGS, the model of g3) and
+an instance of --steps (for n). Its launches of step m = 1 are those after the
 first balance_kernel up to the second balance_kernel included (with --steps 2: the product and the
 update of m = 1 and their balance); a profile with fewer than two balance_kernel launches is an
 error. Roles: step = step_kernel and sb_tile_step_kernel; product = sb_tile_field_kernel, the
@@ -73,10 +81,10 @@ Outputs in DIR:
                         t_step of the series (empty for g2);
   g3_fusion.csv         instance, n, R, t_g2, t_g3c, t_g3 (medians, us), fusion = t_g3c / t_g3,
                         tile_product = t_g2 / t_g3c, total = t_g2 / t_g3;
-  g3_configs.csv        instance, n, replicas, t_64x64x32_us, t_64x32x32_us, t_32x32x32_us
-                        (medians of the forced shapes), fastest (the smallest index on ties), auto
-                        (the shape chosen in the recorded repetitions of f13r2_g3, or "mixed"),
-                        match (1 when auto is the fastest);
+  g3_configs.csv        instance, n, replicas, t_<name>_us for every configuration compared (in
+                        the order of the table; medians of the forced runs), fastest (the smallest
+                        index on ties), auto (the configuration chosen in the recorded repetitions
+                        of <P>_g3, or "mixed"), match (1 when auto is the fastest);
   g3_ncu.csv            series, instance, replicas, role (product, step, other: only the roles
                         with launches; then step_total), launches, time_us (sum of
                         gpu__time_duration), dram_read_bytes, dram_write_bytes, l2_read_bytes (empty
@@ -93,19 +101,25 @@ Outputs in DIR:
                         --ncu whose name contains "tile" (the metrics of the Tile Statistics
                         section, when collected) for the launches of step m = 1 of the kernels
                         sb_tile_* (only the header when there are none);
-  plots/steps_vs_r.png, ratio_vs_r.png, fusion_vs_r.png, roofline.png, configs_vs_r.png,
-  ncu_bytes.png (per profile the bars L2 read, reads_model and DRAM read + write; without the L2
-  column DRAM read + write and bytes_model) (Agg backend);
-  analysis.txt          at most 18 lines: ROOFS; STEP per instance (g2, g3c and g3 at R 1, 64 and
+  plots/steps_vs_r.png, ratio_vs_r.png, fusion_vs_r.png, roofline.png, configs_vs_r.png
+  (per instance the forced configurations without a hint, the color for the tile shape and a dashed
+  line for 8 warps of a shape that also has 4, then, when present, t of 64x64x128w8 / t of each of
+  its hinted variants), ncu_bytes.png (per profile the bars L2 read, reads_model and DRAM read +
+  write; without the L2 column DRAM read + write and bytes_model) (Agg backend);
+  analysis.txt          at most 22 lines: ROOFS; STEP per instance (g2, g3c and g3 at R 1, 64 and
                         2048 with ratio_g2); CROSS per instance (the R where g3 is faster than g2,
                         r_cross = the first R of the grid from which g2 is faster or equal at that
                         R and at every larger one, monotone); FUSION (per instance, the ranges
                         of fusion and tile_product with the R where they are reached);
                         FRACTION (R 2048 on the dense instance with the largest n: gops / imma
-                        of g2, g3c and g3); NCU per series (per profile: time of step m = 1,
-                        reread_l2, dram_l2 = dram_read_bytes / l2_read_bytes, sm_pct of the
-                        kernel with the largest time; reread without the L2 column); CONFIGS (match,
-                        fastest and auto per band of R).
+                        of g2, g3c and g3); GAIN per instance with --baseline (t of the baseline /
+                        t of --steps for g2, g3c and g3 at R 1, 64 and 2048; g2 measures the noise
+                        between the campaigns); NCU per series g2, g3c, g3, g4b1 and g4b2 (per
+                        profile: time of step m = 1, reread_l2, dram_l2 = dram_read_bytes /
+                        l2_read_bytes, sm_pct of the kernel with the largest time; reread without
+                        the L2 column); NCU cfg per instance and R (the same values per forced
+                        configuration, the main kernel named only when it is not
+                        sb_tile_step_kernel); CONFIGS (match, fastest and auto per band of R).
 Exit status: 0 success; 1 missing or inconsistent data (with file and line), NumPy or matplotlib
 missing; 2 error of the command line. No PASS/FAIL threshold on the performance.
 """
@@ -124,22 +138,23 @@ import sbmc_g4  # noqa: E402
 import sbmc_micro  # noqa: E402
 from sbmc_g1 import DataError, numeric, quartiles, write_csv  # noqa: E402
 
-TILE_CONFIGS = ("64x64x32", "64x32x32", "32x32x32")  # kSbTileConfigs, src/gpu/sb_tile.hpp
+# kSbTileConfigs (src/gpu/sb_tile.hpp): the names in the order of the table (F13-R5).
+TILE_CONFIGS = ("64x64x32", "64x32x32", "32x32x32", "64x64x64w8", "64x64x128w8", "128x64x64w8",
+                "128x64x128w8", "64x64x128w8o2", "64x64x32w8", "64x64x128w8l8", "64x64x128w8g8")
+CONFIG_NAME = re.compile(r"(\d+x\d+x\d+)(w8)?((?:o\d+)?(?:l\d+)?(?:g\d+)?)")
 PAD = sbmc_g4.PAD
 SERIES = ("g2", "g3c", "g3")
 TILE_SERIES = ("g3c", "g3")
-STEP_TAGS = {"f13r2_g2": ("g2", "g2"), "f13r2_g3c": ("g3c", "g3c"), "f13r2_g3": ("g3", "g3")}
-CONFIG_TAGS = {f"f13r2_cfg_{name}": (f"cfg_{name}", "g3") for name in TILE_CONFIGS}
+PREFIX = re.compile(r"[A-Za-z0-9]+")
 PRODUCTS = {"g3": "tile_fused", "g3c": "tile_int8"}  # per variant
 ROOF_NAMES = ("dram_read", "l2_read", "imma")
 REPORT_R = (1, 64, 2048)
-MAX_LINES = 18
+MAX_LINES = 22
+BASELINE_FIELDS = ("instance", "n", "series", "replicas", "t_step_us")
 STEP_FIELDS = ["instance", "n", "series", "replicas", "reps", "t_step_us", "t_step_q1_us",
                "t_step_q3_us", "gops", "bytes_model", "intensity", "ratio_g2"]
 FUSION_FIELDS = ["instance", "n", "R", "t_g2", "t_g3c", "t_g3", "fusion", "tile_product",
                  "total"]
-CONFIG_FIELDS = ["instance", "n", "replicas", *(f"t_{c}_us" for c in TILE_CONFIGS), "fastest",
-                 "auto", "match"]
 NCU_FIELDS = ["series", "instance", "replicas", "role", "launches", "time_us", "dram_read_bytes",
               "dram_write_bytes", "l2_read_bytes", "sm_pct", "dram_pct", "reread", "reads_model",
               "reread_l2"]
@@ -165,18 +180,36 @@ UNITS = {"time": {"nsecond": 1e-3, "usecond": 1.0, "msecond": 1e3, "second": 1e6
          "sectors": {"sector": 1.0, "Ksector": 1e3, "Msector": 1e6, "Gsector": 1e9},
          "pct": {"%": 1.0}}
 BASE_UNITS = {"time": "nsecond", "bytes": "byte", "sectors": "sector", "pct": "%"}
-NCU_SERIES = ("g2", "g3c", "g3", "g4b1", "g4b2")
+NCU_BASE_SERIES = ("g2", "g3c", "g3", "g4b1", "g4b2")
+NCU_SERIES = (*NCU_BASE_SERIES, *(f"cfg_{name}" for name in TILE_CONFIGS))
 STEP_KERNELS = {"step_kernel", "sb_tile_step_kernel"}
 PRODUCT_KERNELS = {"sb_tile_field_kernel", "pack_kernel", "warp_rows_kernel", "tile_kernel"}
 OTHER_KERNELS = {"init_kernel", "balance_kernel", "copy_best_kernel", "check_load_kernel",
                  "check_energy_kernel"}
 ROLES = ("product", "step", "other")
 
-# Plots: categorical slots in a fixed order (series, then shapes), markers as a second encoding.
+# Plots: categorical slots in a fixed order (series, then tile shapes), markers as a second
+# encoding. The tile shapes (TM x TR x TK) of TILE_CONFIGS take the slots in the order of the table;
+# the hints (warps, occupancy, latency, group) are not colors (see plots).
 COLORS = {"g2": "#257de0", "g3c": "#f47230", "g3": "#00b894", "g4b1": "#6a4ce2",
           "g4b2": "#ee7fac"}
-SHAPE_COLORS = dict(zip(TILE_CONFIGS, ("#257de0", "#f47230", "#00b894")))
+SHAPE_COLORS = dict(zip(dict.fromkeys(CONFIG_NAME.fullmatch(c).group(1) for c in TILE_CONFIGS),
+                        ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17",
+                         "#6a4ce2", "#ec4647")))
+HINT_STYLES = {"o": ("o", "-"), "l": ("s", "--"), "g": ("^", ":")}  # occupancy, latency, group
 MARKERS = {"g2": "o", "g3c": "s", "g3": "^", "g4b1": "D", "g4b2": "v"}
+
+
+def tags_of(prefix):
+    """The run_tag of every series of --steps and of --configs: {tag: (series, variant)}."""
+    steps = {f"{prefix}_{series}": (series, series) for series in SERIES}
+    configs = {f"{prefix}_cfg_{name}": (f"cfg_{name}", "g3") for name in TILE_CONFIGS}
+    return steps, configs
+
+
+def config_fields(shapes):
+    return ["instance", "n", "replicas", *(f"t_{c}_us" for c in shapes), "fastest", "auto",
+            "match"]
 
 
 def bytes_model(series, n, r):
@@ -258,9 +291,9 @@ def crossover(steps, name, n, series):
     return wins, cross, 1 if wins == grid[:len(wins)] else 0
 
 
-def read_reports(path, steps_groups, config_groups):
-    """{(series, instance, R): [chosen shapes]} of the g3 and g3c reports, checked."""
-    tags = {**STEP_TAGS, **CONFIG_TAGS}
+def read_reports(path, steps_groups, config_groups, tags):
+    """{(series, instance, R): [chosen configurations]} of the g3 and g3c reports, checked; tags
+    is {run_tag: (series, variant)} of --steps and --configs."""
     tile = {(s, i, r): entries for groups in (steps_groups, config_groups)
             for (i, _, s, r), entries in groups.items() if s != "g2"}
     reports = defaultdict(list)
@@ -292,7 +325,7 @@ def read_reports(path, steps_groups, config_groups):
             raise DataError(f"{where}: chosen {chosen} and algorithm {shape} disagree")
         if series.startswith("cfg_") and (shape != series[4:] or candidates != 1):
             raise DataError(f"{where}: chosen {shape} (candidates {candidates}) differs from "
-                            f"the forced shape {series[4:]}")
+                            f"the forced configuration {series[4:]}")
         reports[key].append(shape)
     for key, entries in tile.items():
         if len(reports.get(key, [])) < len(entries):
@@ -302,24 +335,78 @@ def read_reports(path, steps_groups, config_groups):
 
 
 def summarize_configs(path, config_groups, steps_groups, reports):
+    """The rows of g3_configs.csv and the configurations compared: those present in --configs,
+    in the order of TILE_CONFIGS."""
+    present = {series[4:] for (_, _, series, _) in config_groups}
+    shapes = [config for config in TILE_CONFIGS if config in present]
+    if not shapes:
+        raise DataError(f"{path}:1: no forced configuration")
     times = {key: quartiles([row["t_step_us"] for _, row in entries])[0]
              for key, entries in config_groups.items()}
     rows = []
     for name, n, r in sorted({(i, m, r) for (i, m, _, r) in config_groups}):
         row = dict(instance=name, n=n, replicas=r)
-        for config in TILE_CONFIGS:
+        for config in shapes:
             key = (name, n, f"cfg_{config}", r)
             if key not in times:
-                raise DataError(f"{path}:1: missing shape {config} for {name} R={r}")
+                raise DataError(f"{path}:1: missing configuration {config} for {name} R={r}")
             row[f"t_{config}_us"] = times[key]
             sbmc_g4.paired(config_groups, key, steps_groups, (name, n, "g3", r))
-        fastest = min(TILE_CONFIGS, key=lambda c: (row[f"t_{c}_us"], TILE_CONFIGS.index(c)))
+        fastest = min(shapes, key=lambda c: (row[f"t_{c}_us"], TILE_CONFIGS.index(c)))
         reps = len(steps_groups[(name, n, "g3", r)])
         chosen = set(reports[("g3", name, r)][-reps:])
         auto = chosen.pop() if len(chosen) == 1 else "mixed"
         row.update(fastest=fastest, auto=auto, match=1 if auto == fastest else 0)
         rows.append(row)
-    return rows
+    return rows, shapes
+
+
+def read_baseline(path):
+    """{(instance, series, R): (n, t_step_us)} of a g3_steps_summary.csv (series g2, g3c, g3)."""
+    try:
+        with path.open(encoding="utf-8", newline="") as source:
+            reader = csv.DictReader(source, strict=True)
+            missing = [f for f in BASELINE_FIELDS if f not in (reader.fieldnames or [])]
+            if missing:
+                raise DataError(f"{path}:1: missing column {missing[0]!r} of "
+                                "g3_steps_summary.csv")
+            records = [(f"{path}:{reader.line_num}", row) for row in reader]
+    except (OSError, UnicodeError, csv.Error) as exc:
+        raise DataError(f"{path}:1: {exc}") from exc
+    baseline = {}
+    for where, row in records:
+        if row["series"] not in SERIES or not row["instance"]:
+            raise DataError(f"{where}: series {row['series']!r} is not one of "
+                            f"{', '.join(SERIES)}, or empty instance")
+        n = numeric(row, "n", where, integer=True, positive=True)
+        r = numeric(row, "replicas", where, integer=True, positive=True)
+        key = (row["instance"], row["series"], r)
+        if key in baseline:
+            raise DataError(f"{where}: a second row for {' '.join(map(str, key))}")
+        baseline[key] = (n, numeric(row, "t_step_us", where, positive=True))
+    return baseline
+
+
+def gain_lines(path, steps, baseline):
+    """GAIN per instance of steps that is also in the baseline: t of the baseline / t of steps."""
+    lines = []
+    for name, n in sorted({(row["instance"], row["n"]) for row in steps.values()}):
+        sizes = {m for (i, _, _), (m, _) in baseline.items() if i == name}
+        if not sizes:
+            continue
+        if sizes != {n}:
+            raise DataError(f"{path}:1: instance {name} has n {sorted(sizes)} in the baseline, "
+                            f"{n} in --steps")
+        parts = []
+        for r in REPORT_R:
+            items = []
+            for series in SERIES:
+                row, old = steps.get((name, n, series, r)), baseline.get((name, series, r))
+                value = f"x{old[1] / row['t_step_us']:.3g}" if row and old else "n/a"
+                items.append(f"{series}={value}")
+            parts.append(f"R={r} " + " ".join(items))
+        lines.append(f"GAIN {name} N={n} (baseline / this campaign): " + "; ".join(parts))
+    return lines
 
 
 def read_roofs(path):
@@ -523,7 +610,16 @@ def bands(rows, field):
     return sbmc_g4.bands([dict(fastest=row[field], replicas=row["replicas"]) for row in rows])
 
 
-def analysis_lines(steps, fusion, configs, roofs, ncu_main, dense):
+def ncu_values(total):
+    """reread_l2 and dram_l2 of a step_total, or reread without the L2 column."""
+    if total["reread_l2"] == "":
+        return f"reread={total['reread']:.3g}"
+    dram_l2 = (total["dram_read_bytes"] / total["l2_read_bytes"] if total["l2_read_bytes"]
+               else float("nan"))
+    return f"reread_l2={total['reread_l2']:.3g} dram_l2={dram_l2:.3g}"
+
+
+def analysis_lines(steps, fusion, configs, roofs, ncu_main, dense, gains=()):
     lines = ["ROOFS " + " ".join(roof_text(roofs, name) for name in ROOF_NAMES)]
     instances = sorted({(row["instance"], row["n"]) for row in steps.values()})
     for name, n in instances:
@@ -560,22 +656,29 @@ def analysis_lines(steps, fusion, configs, roofs, ncu_main, dense):
             items.append(f"{series}/imma=" + (f"{row['gops'] / roofs['imma'].value:.4g}"
                                               if row else "n/a"))
         lines.append(f"FRACTION {name} R=2048: " + " ".join(items))
-    for series in NCU_SERIES:
+    lines += gains
+    for series in NCU_BASE_SERIES:
         keys = sorted(key for key in ncu_main if key[0] == series)
         for name in sorted({key[1] for key in keys}):
             parts = []
             for key in (k for k in keys if k[1] == name):
                 kernel, sm_pct, total = ncu_main[key]
                 sm = f"{sm_pct:.3g}%" if sm_pct != "" else "n/a"
-                if total["reread_l2"] == "":
-                    reread = f"reread={total['reread']:.3g}"
-                else:
-                    dram_l2 = (total["dram_read_bytes"] / total["l2_read_bytes"]
-                               if total["l2_read_bytes"] else float("nan"))
-                    reread = f"reread_l2={total['reread_l2']:.3g} dram_l2={dram_l2:.3g}"
-                parts.append(f"R={key[2]} step={total['time_us']:.6g} us {reread} sm={sm} "
-                             f"{kernel}")
+                parts.append(f"R={key[2]} step={total['time_us']:.6g} us {ncu_values(total)} "
+                             f"sm={sm} {kernel}")
             lines.append(f"NCU {series} {name}: " + "; ".join(parts))
+    forced = {(key[1], key[2]) for key in ncu_main if key[0].startswith("cfg_")}
+    for name, r in sorted(forced):  # F13-R5: one line per instance and R
+        parts = []
+        for config in TILE_CONFIGS:
+            if (f"cfg_{config}", name, r) not in ncu_main:
+                continue
+            kernel, sm_pct, total = ncu_main[(f"cfg_{config}", name, r)]
+            sm = f"{sm_pct:.3g}%" if sm_pct != "" else "n/a"
+            main = "" if kernel == "sb_tile_step_kernel" else f" {kernel}"
+            parts.append(f"{config} step={total['time_us']:.6g} us {ncu_values(total)} sm={sm}"
+                         f"{main}")
+        lines.append(f"NCU cfg {name} R={r}: " + "; ".join(parts))
     for name in sorted({row["instance"] for row in configs}):
         rows = [row for row in configs if row["instance"] == name]
         lines.append(f"CONFIGS {name}: match {sum(row['match'] for row in rows)}/{len(rows)} R; "
@@ -585,7 +688,7 @@ def analysis_lines(steps, fusion, configs, roofs, ncu_main, dense):
     return lines
 
 
-def plots(out, steps, fusion, configs, roofs, ncu_rows, dense):
+def plots(out, steps, fusion, configs, shapes, roofs, ncu_rows, dense):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -660,20 +763,42 @@ def plots(out, steps, fusion, configs, roofs, ncu_rows, dense):
     ax.set(xlabel="Arithmetic intensity (op/byte)", ylabel="Throughput (Gop/s)")
     finish(fig, ax, "roofline.png")
 
+    # Per instance: the configurations without a hint (color: tile shape; dashed: 8 warps of a
+    # shape that also has 4) and auto; then t of each hinted variant against its base (F13-R5).
     names = sorted({(row["instance"], row["n"]) for row in configs})
-    fig, axes = plt.subplots(1, max(1, len(names)), figsize=(5.5 * max(1, len(names)), 4.2),
-                             squeeze=False)
-    for ax, (name, n) in zip(axes[0], names):
+    parts = {c: CONFIG_NAME.fullmatch(c).groups() for c in shapes}
+    plain = [c for c in shapes if not parts[c][2]]
+    hinted = [c for c in shapes if parts[c][2] and "".join(parts[c][:2]) in shapes]
+    columns = 2 if hinted else 1
+    fig, axes = plt.subplots(max(1, len(names)), columns,
+                             figsize=(5.5 * columns, 4.2 * max(1, len(names))), squeeze=False)
+    for row_axes, (name, n) in zip(axes, names):
         rows = [row for row in configs if (row["instance"], row["n"]) == (name, n)]
-        for config in TILE_CONFIGS:
-            ax.loglog([row["replicas"] for row in rows], [row[f"t_{config}_us"] for row in rows],
-                      color=SHAPE_COLORS[config], marker="o", markersize=4, linewidth=1.5,
-                      label=f"{config} (forced)")
-        x, y = series_points(name, n, "g3")
-        ax.loglog(x, y, color="#191919", linestyle="--", marker="x", markersize=5,
+        x = [row["replicas"] for row in rows]
+        ax = row_axes[0]
+        for config in plain:
+            shape, warps, _ = parts[config]
+            dashed = warps and any(parts[c][0] == shape and not parts[c][1] for c in plain)
+            ax.loglog(x, [row[f"t_{config}_us"] for row in rows], color=SHAPE_COLORS[shape],
+                      linestyle="--" if dashed else "-", marker="o", markersize=4,
+                      linewidth=1.5, label=f"{config} (forced)")
+        auto_x, auto_y = series_points(name, n, "g3")
+        ax.loglog(auto_x, auto_y, color="#191919", linestyle="--", marker="x", markersize=5,
                   linewidth=1, label="auto (g3)")
-        ax.set(title=f"{name} (N={n})", xlabel="Replicas R", ylabel="Step time (us)")
-    finish(fig, list(axes[0]), "configs_vs_r.png")
+        ax.set(title=f"{name} (N={n}): forced configurations", xlabel="Replicas R",
+               ylabel="Step time (us)")
+        if hinted:
+            ax = row_axes[1]
+            for config in hinted:
+                base = "".join(parts[config][:2])
+                marker, linestyle = HINT_STYLES.get(parts[config][2][0], ("D", "-."))
+                ax.semilogx(x, [row[f"t_{base}_us"] / row[f"t_{config}_us"] for row in rows],
+                            color="#191919", marker=marker, linestyle=linestyle, markersize=5,
+                            linewidth=1.2, label=f"{config} vs {base}")
+            ax.axhline(1.0, color="#9c9c9c", linewidth=1)
+            ax.set(title=f"{name} (N={n}): hints", xlabel="Replicas R",
+                   ylabel="t of the base / t of the variant (> 1: faster)")
+    finish(fig, [ax for row_axes in axes for ax in row_axes], "configs_vs_r.png")
 
     totals = [row for row in ncu_rows if row["role"] == "step_total"]
     fig, ax = plt.subplots(figsize=(max(6.4, 0.8 * len(totals) + 2), 4.8))
@@ -708,7 +833,7 @@ def plots(out, steps, fusion, configs, roofs, ncu_rows, dense):
         ax.set_ylim(bottom=min(values) / 2)  # every bar visible on the log axis
     ax.set_xticks([p + width * (1 if l2 else 0.5) for p in x])
     ax.set_xticklabels([f"{row['series']}\nR={row['replicas']}" for row in totals],
-                       fontsize="small")
+                       fontsize="small", rotation=90 if len(totals) > 12 else 0)
     if l2:
         ax.set(ylabel="Bytes of step m = 1",
                title="Nsight Compute: L2 reads of one step against reads_model "
@@ -724,27 +849,37 @@ def main():
     analyze = parser.add_subparsers(dest="command", required=True).add_parser("analyze")
     for flag in ("steps", "configs", "micro", "algorithms", "ncu", "out"):
         analyze.add_argument(f"--{flag}", required=True, type=Path)
+    analyze.add_argument("--prefix", default="f13r2",
+                         help="prefix of the run tags (letters and digits, default f13r2)")
+    analyze.add_argument("--baseline", type=Path,
+                         help="g3_steps_summary.csv of an earlier campaign (GAIN lines)")
     args = parser.parse_args()
+    if not PREFIX.fullmatch(args.prefix):
+        analyze.error(f"--prefix {args.prefix!r}: letters and digits only")
+    step_tags, config_tags = tags_of(args.prefix)
     try:
-        steps_groups = sbmc_g4.grouped(args.steps, STEP_TAGS)
-        config_groups = sbmc_g4.grouped(args.configs, CONFIG_TAGS)
+        steps_groups = sbmc_g4.grouped(args.steps, step_tags)
+        config_groups = sbmc_g4.grouped(args.configs, config_tags)
         dense = dense_instances(args.steps, steps_groups)
         roofs = read_roofs(args.micro)
         steps = summarize_steps(args.steps, steps_groups)
-        reports = read_reports(args.algorithms, steps_groups, config_groups)
+        reports = read_reports(args.algorithms, steps_groups, config_groups,
+                               {**step_tags, **config_tags})
         fusion = fusion_rows(steps_groups, steps)
-        configs = summarize_configs(args.configs, config_groups, steps_groups, reports)
+        configs, shapes = summarize_configs(args.configs, config_groups, steps_groups, reports)
         ncu_rows, tile_rows, ncu_main = summarize_ncu(args.ncu, steps)
+        gains = ([] if args.baseline is None
+                 else gain_lines(args.baseline, steps, read_baseline(args.baseline)))
         (args.out / "plots").mkdir(parents=True, exist_ok=True)
-        plots(args.out / "plots", steps, fusion, configs, roofs, ncu_rows, dense)
+        plots(args.out / "plots", steps, fusion, configs, shapes, roofs, ncu_rows, dense)
         write_csv(args.out / "g3_steps_summary.csv", STEP_FIELDS, list(steps.values()))
         write_csv(args.out / "g3_fusion.csv", FUSION_FIELDS, fusion)
-        write_csv(args.out / "g3_configs.csv", CONFIG_FIELDS, configs)
+        write_csv(args.out / "g3_configs.csv", config_fields(shapes), configs)
         write_csv(args.out / "g3_ncu.csv", NCU_FIELDS, ncu_rows)
         write_csv(args.out / "g3_ncu_tile.csv", TILE_FIELDS, tile_rows)
         (args.out / "analysis.txt").write_text(
-            "\n".join(analysis_lines(steps, fusion, configs, roofs, ncu_main, dense)) + "\n",
-            encoding="utf-8")
+            "\n".join(analysis_lines(steps, fusion, configs, roofs, ncu_main, dense, gains))
+            + "\n", encoding="utf-8")
     except (DataError, sbmc_micro.DataError, OSError, ImportError) as exc:
         print(f"sbmc_g3: {exc}", file=sys.stderr)
         return 1

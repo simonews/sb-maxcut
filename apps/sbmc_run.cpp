@@ -16,7 +16,7 @@
 //            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry]
 //            [--lt-candidates K] [--gpu-check device|host] [--bit-encoding auto|1|2]
 //            [--bit-config auto|warp_rows|tile_small|tile_large]
-//            [--tile-config auto|64x64x32|64x32x32|32x32x32]
+//            [--tile-config auto|NAME]
 //            [--seed S] [--reps K] [--warmup K] [--target best-known|none|INTEGER]
 //            [--best-known FILE] [--out FILE] [--replica-out FILE] [--notes TEXT] [--tag TEXT]
 //            [--affinity p1|p|e|all]
@@ -1222,9 +1222,9 @@ int main(int argc, char** argv) {
                                                          std::string(kBitConfigs[2])}));
   CLI::Option* tile_config =
       app.add_option("--tile-config", options.tile_config,
-                     "g3 and g3c only: tile shape of the CUDA Tile kernels, auto (chosen by a "
-                     "measurement in the preparation) or forced: 64x64x32, 64x32x32 or 32x32x32 "
-                     "(the names of the CUDA build)")
+                     "g3 and g3c only: configuration of the CUDA Tile kernels (tile shape and "
+                     "hints), auto (chosen by a measurement in the preparation) or forced: a "
+                     "name of the CUDA build (kSbTileConfigs)")
           ->capture_default_str();
 #if SBMC_WITH_GPU
   tile_config->check(CLI::IsMember(tile_config_values()));

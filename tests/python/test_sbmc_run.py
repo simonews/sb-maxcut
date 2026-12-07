@@ -108,6 +108,7 @@ REP_LINE = re.compile(r"^rep (\d+): best_cut (-?\d+) mean_cut (-?\d+\.\d{3})"
                       r"(?: n_success (\d+)/(\d+))? t_solve_ms (\d+\.\d{3})"
                       r" t_run_ms (\d+\.\d{3}) t_check_ms (\d+\.\d{3})$")
 TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+SB_TILE_HPP = Path(__file__).resolve().parents[2] / "src" / "gpu" / "sb_tile.hpp"
 GIT_HASH = re.compile(r"^(?:[0-9a-f]{40}|unknown)$")
 THREE_DECIMALS = re.compile(r"^\d+\.\d{3}$")
 TRACE_HEADER = struct.Struct("<8sqiiiiiIIIQqq")
@@ -135,6 +136,17 @@ SA_BEST_SWEEP = [6, 0, 2, 1, 0, 3, 0, 1, 1, 3, 5, 7, 6, 1, 1, 1]
 TIMES = ["timestamp", "t_setup_ms", "t_solve_ms", "t_step_us", "t_prep_ms", "t_run_ms",
          "t_check_ms"]
 TIME_COLUMNS = ["t_setup_ms", "t_solve_ms", "t_step_us", "t_prep_ms", "t_run_ms", "t_check_ms"]
+
+
+def tile_config_names():
+    """The names of kSbTileConfigs (src/gpu/sb_tile.hpp), in the order of the table (F13-R5)."""
+    text = SB_TILE_HPP.read_text(encoding="utf-8")
+    table = text[text.index("kSbTileConfigs[kSbTileConfigCount] = {"):]
+    table = table[:table.index("};")]
+    names = re.findall(r'\{"([^"]+)",', table)
+    if len(names) < 3 or len(set(names)) != len(names):
+        raise AssertionError(f"tile configurations of {SB_TILE_HPP}: {names}")
+    return names
 
 
 class Report:
@@ -973,7 +985,16 @@ def main() -> int:
     # F13-R2: G3 and G3c. Their messages, in the order of the checks of sbmc_run: --algo, the CUDA
     # build, --tile-config without g3 or g3c; a value of --tile-config that is not a tile shape of
     # the CUDA build is an error of CLI11 (not checked without CUDA, where g3 and g3c are errors).
-    tile_values = "{auto,64x64x32,64x32x32,32x32x32}"
+    # F13-R5: the values come from the table of src/gpu/sb_tile.hpp; in the CUDA builds the help
+    # lists the same set.
+    names = tile_config_names()
+    tile_values = "{auto," + ",".join(names) + "}"
+    if args.cuda == "1":
+        result = run(["--help"])
+        report.check("--help: the values of --tile-config, the names of sb_tile.hpp",
+                     result.returncode == 0
+                     and f"--tile-config TEXT:{tile_values}" in result.stdout,
+                     f"exit {result.returncode}, {len(names)} names")
     for variant in ("g3", "g3c"):
         no_cuda = f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"
         sa_usage_cases += [
@@ -982,7 +1003,7 @@ def main() -> int:
             (f"{variant} with sa", four + sa + ["--variant", variant],
              f"--variant {variant} requires --algo dsb"),
             (f"{variant} with sa and --tile-config",
-             four + sa + ["--variant", variant, "--tile-config", "64x64x32"],
+             four + sa + ["--variant", variant, "--tile-config", names[0]],
              f"--variant {variant} requires --algo dsb"),
         ]
         for value in ("64x64", "AUTO", "64x64x32,"):
@@ -994,18 +1015,18 @@ def main() -> int:
             sa_usage_cases += [
                 (f"{variant} without CUDA", four + base + ["--variant", variant], no_cuda),
                 (f"{variant} without CUDA, --tile-config and --gpu-check",
-                 four + base + ["--variant", variant, "--tile-config", "32x32x32", "--gpu-check",
+                 four + base + ["--variant", variant, "--tile-config", names[-1], "--gpu-check",
                                 "host", "--threads", "2", "--device", "0"], no_cuda),
             ]
     for variant in ("c0", "c1", "g2", "g4"):
         no_cuda_gpu = args.cuda == "0" and variant in ("g2", "g4")
-        for value in ("auto", "64x32x32"):
+        for value in ("auto", names[1], names[-1]):
             sa_usage_cases.append((
                 f"--tile-config {value} with {variant}",
                 four + base + ["--variant", variant, "--tile-config", value],
                 f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)" if no_cuda_gpu
                 else "--tile-config requires --variant g3 or g3c"))
-    sa_usage_cases.append(("--tile-config with sa", four + sa + ["--tile-config", "32x32x32"],
+    sa_usage_cases.append(("--tile-config with sa", four + sa + ["--tile-config", names[2]],
                            "--tile-config requires --variant g3 or g3c"))
     if args.cuda == "1":
         sa_usage_cases.append(("--tile-config with g2, before --gpu-check",

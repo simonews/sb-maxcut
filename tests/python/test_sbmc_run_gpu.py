@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""F10-R2, F12-R2 and F13-R2: integration tests of sbmc_run G1, G2, G4, G3 and G3c; exit 77
-without a device.
+"""F10-R2, F12-R2, F13-R2 and F13-R5: integration tests of sbmc_run G1, G2, G4, G3 and G3c; exit
+77 without a device.
 
 G4 (F12-R2) takes every check of G2 (rows, metadata, teams, strict equality with C0 and C1, the
 device and check modes) and in every build gives the rows and replica files of G2 (all but
@@ -18,11 +18,13 @@ of g3 and g3c is skipped with one line that says why (the same with a device of 
 capability, precondition (h1)). With them, g3 and g3c take every check of G4 (rows, metadata,
 teams, the strict equality with C0 and C1, the device and check modes); g3c gives the rows and
 replica files of G2 in every build, g3 only with --strict-fp 1 (D5 of phase 13: the production
-build may contract the fused update differently); the forced tile shapes give the rows of the
+build may contract the fused update differently); the forced configurations give the rows of the
 automatic choice but the times (g3c in every build, g3 with --strict-fp 1), with candidates=1 and
 chosen = the forced index; product tile_fused for g3 and tile_int8 for g3c; one line
 "sbmc_run: g3 call=" or "sbmc_run: g3c call=" per call, warm-ups included, in the order of the
-calls.
+calls. F13-R5: the configurations are read from the table of src/gpu/sb_tile.hpp (tile shape and
+hints, 11 entries) and every one of them is forced, the grouped order and the hinted variants
+included; the automatic choice measures all of them.
 """
 from __future__ import annotations
 
@@ -49,13 +51,27 @@ CONFIGS = ("warp_rows", "tile_small", "tile_large")  # kSbBitsConfigs, src/gpu/s
 G4_REPORT = re.compile(r"sbmc_run: g4 call=(\d+) replicas=(\d+) product=(popc_b1|popc_b2) "
                        r"candidates=(\d+) chosen=(\d+) tuning_ms=(\d+\.\d{3}) algorithm=(\S+)")
 REPLICA_EQUAL = [c for c in REPLICA_COLUMNS if c not in ("timestamp", "variant")]
-TILE_CONFIGS = ("64x64x32", "64x32x32", "32x32x32")  # kSbTileConfigs, src/gpu/sb_tile.hpp
+SB_TILE_HPP = Path(__file__).resolve().parents[2] / "src" / "gpu" / "sb_tile.hpp"
 TILE_PRODUCTS = {"g3": "tile_fused", "g3c": "tile_int8"}
 TILE_REPORT = re.compile(r"sbmc_run: (g3|g3c) call=(\d+) replicas=(\d+) product=(\S+) "
                          r"candidates=(\d+) chosen=(\d+) tuning_ms=(\d+\.\d{3}) algorithm=(\S+)")
 NO_TILE = ("run_sb_gpu_tile: built without CUDA Tile kernels (sm_89 is not in "
            "CMAKE_CUDA_ARCHITECTURES)")
 OTHER_CAPABILITY = "run_sb_gpu_tile: CUDA Tile kernels are built for sm_89 only"
+
+
+def tile_config_names():
+    """The names of kSbTileConfigs (src/gpu/sb_tile.hpp), in the order of the table (F13-R5)."""
+    text = SB_TILE_HPP.read_text(encoding="utf-8")
+    table = text[text.index("kSbTileConfigs[kSbTileConfigCount] = {"):]
+    table = table[:table.index("};")]
+    names = tuple(re.findall(r'\{"([^"]+)",', table))
+    if len(names) < 3 or len(set(names)) != len(names):
+        raise AssertionError(f"tile configurations of {SB_TILE_HPP}: {names}")
+    return names
+
+
+TILE_CONFIGS = tile_config_names()
 
 
 def require(condition, detail):
@@ -172,7 +188,8 @@ def g4_checks(run, invoke, base, work):
 
 
 def tile_checks(run, invoke, base, work, strict):
-    """F13-R2: the forced tile shapes of g3 and g3c and their reports on stderr."""
+    """F13-R2: the forced configurations of g3 and g3c (all of kSbTileConfigs since F13-R5) and
+    their reports on stderr."""
     times = (*TIMES, "timestamp")
     common = base(GSET, 32)
     common[common.index("--warmup") + 1] = "1"
@@ -186,7 +203,7 @@ def tile_checks(run, invoke, base, work, strict):
             if variant == "g3c" or strict:
                 compare(rows, auto, [c for c in RESULTS_COLUMNS_2 if c not in times])
                 compare(per, auto_per, [c for c in REPLICA_COLUMNS if c != "timestamp"])
-        print(f"{variant} forced tile shapes: PASS")
+        print(f"{variant} forced configurations ({len(TILE_CONFIGS)}): PASS")
     # A dense instance: g3c equals g2 in every build, g3 with --strict-fp 1.
     dense = ["--dense", "300", "--instance-seed", "1", "--algo", "dsb", "--replicas", "33",
              "--steps", "100", "--dt", "0.5", "--warmup", "0", "--target", "0"]
@@ -418,7 +435,7 @@ def main(args):
     if tile:
         tile_checks(run, invoke, base, work, strict)
     else:
-        print(f"g3 and g3c forced tile shapes: SKIP ({reason})")
+        print(f"g3 and g3c forced configurations: SKIP ({reason})")
     print("RUN_GPU_VERDICT: PASS")
     return 0
 

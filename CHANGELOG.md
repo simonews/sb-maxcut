@@ -3,6 +3,62 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F13-R5] - 2026-12-07
+
+Phase 13, one targeted attempt at optimizing G3 (D11, option b): deeper tiles, compiler hints and
+a grouped order of the blocks, chosen by the tuning and measured in the campaign f13r5 against
+f13r2.
+
+### Added
+
+- `kSbTileConfigs` (`src/gpu/sb_tile.hpp`) has the fields `occupancy` (0: no hint), `warps` (4: no
+  hint, or 8), `latency` (0: no hint, or 1-10) and `group` (1: the order of F13-R1, or a power of
+  2), with static_asserts on every field and on distinct names, and eight more entries after the
+  three of F13-R1 (indices 0-2 unchanged): `64x64x64w8`, `64x64x128w8`, `128x64x64w8`,
+  `128x64x128w8`, `64x64x128w8o2` (occupancy 2), `64x64x32w8`, `64x64x128w8l8` (latency 8 on the
+  loads of J and of the signs in the K loop) and `64x64x128w8g8` (group 8). All of them use 8
+  worker warps: with 4, the step kernel of every 64x64x128 and 128-row variant used the stack.
+- `sb_tile_block` (constexpr, shared by the kernels and the host emulation): the linear block
+  index `b = x + X (y + Y z)` to (row tile, replica tile), in groups of G row tiles (the last one
+  may be shorter), the row varying fastest inside a group; G = 1 is the order of F13-R1. The
+  launch grid is unchanged.
+- `sbmc_g3.py analyze --prefix P` (default `f13r2`) and `--baseline CSV` (one GAIN line per
+  instance: t of the baseline / t of this campaign for g2, g3c and g3 at R 1, 64 and 2048); the
+  series `cfg_<name>` of Nsight Compute (the model of g3) with one `NCU cfg` line per instance
+  and R.
+- `scripts/laptop/f13r5.sh`: the campaign f13r5 (builds, equalities, memcheck of g3 and g3c,
+  racecheck per configuration, roofs, steps on dense_n8000_s1 and dense_n20000_s1, the 11 forced
+  configurations at R 1, 16, 256 and 2048, 28 profiles of Nsight Compute in two passes limited to
+  the window of step m = 1, the analysis against f13r2); estimated duration 70 minutes.
+
+### Changed
+
+- `sb_tile_field_kernel` and `sb_tile_step_kernel` are templates on the configuration index; they
+  read the tile shape, the hints and the group from the table, and the dispatch covers the table
+  through an integer sequence. The K loop (only the accumulator) and the epilogue are unchanged.
+  A hint whose value means "none" is not generated (value 0, warning 20368 suppressed for these
+  declarations only).
+- The tuning of g3 and g3c measures the 11 configurations; `--tile-config` accepts the 11 names
+  (help and usage list them from the table).
+- `test_sb_tile.cu`: the table check covers the 11 entries and the names, a host test of the block
+  order (12 grids, last group partial, replica tiles folded on z), exact T3 of the configurations
+  3-10 on random_1031 (R 1 and 65) and G1 (R 33), and EQ bit for bit with G2 for every forced
+  configuration of G3 and G3c. `test_sbmc_run.py` and `test_sbmc_run_gpu.py` read the names from
+  `src/gpu/sb_tile.hpp` (the GPU test forces all 11); `test_sbmc_g3.py` covers `--prefix`, a
+  partial table, the `cfg_` profiles and `--baseline`.
+- `sbmc_g3.py`: `g3_configs.csv` has a column `t_<name>_us` per configuration present in
+  `--configs`, in the order of the table; `analysis.txt` has at most 22 lines;
+  `configs_vs_r.png` shows the hinted variants against their base.
+
+### Notes
+
+- Every hint reaches the compiler (Tile IR and cuobjdump of the sm_89 build): warps 8 gives 256
+  threads per block and fewer registers and shared bytes; occupancy 2 limits the field kernel to
+  128 registers; latency 8 marks the two loads of the K loop and changes the unrolling. No Tile
+  kernel uses stack or local memory, and all fit in 99 KiB of shared memory.
+- With `--prefix f13r2` the analysis of results/f13/r2 gives the same outputs as before.
+- Tests unchanged: 38 CPU, 53 CUDA and 50 T4.
+
 ## [F13-R4] - 2026-12-07
 
 Phase 13, fix of the G3 analysis on the real data of the first F13-R2 campaign.
