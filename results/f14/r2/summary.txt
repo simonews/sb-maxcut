@@ -1,0 +1,47 @@
+F14R2 2026-12-11T18:40:27Z branch=fase-14 commit=f750c32 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 ncu=2026.2.1.0 estimate=80min NOTES=AC power; Windows power mode: Best performance
+MODES: PASS
+POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (39/39, skipped 0, warnings 0, 90 s)
+BUILD_cpu: PASS (39/39, skipped 0, warnings 0, 87 s)
+BUILD_cuda-strict: PASS (55/55, skipped 0, warnings 0, 262 s)
+BUILD_cuda: PASS (55/55, skipped 0, warnings 0, 230 s)
+CHOSEN_cuda-strict: G3B=128x64x64s3 G3BC=64x128x64s3 (dense_1031 R=1024)
+TEST_SB_WMMA_cuda-strict: PASS (H=50/50 T3=120/120 T7=28/28 EQ=80/80 INV=24/24; exit 0)
+CHOSEN_cuda: G3B=128x64x64s3 G3BC=64x128x64s3 (dense_1031 R=1024)
+INFO_G3B_G2: 14/14 EQUAL
+TEST_SB_WMMA_cuda: PASS (H=50/50 T3=106/106 T7=0/0 EQ=60/60 INV=24/24 (T7 only in the strict presets); exit 0)
+EQUAL_G3BC_G1: PASS (1 result, 1024 replicas; product wmma_int8)
+INFO_G3B_G1: EQUAL (1 result, 1024 replicas; product wmma_fused)
+EQUAL_G3BC_K2000: PASS (1 result, 1024 replicas; product wmma_int8)
+INFO_G3B_K2000: EQUAL (1 result, 1024 replicas; product wmma_fused)
+SANITIZER_memcheck_g3b_G1: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_g3b_dense1031: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_g3bc_G1: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_g3bc_dense1031: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_racecheck: 10/10 ATTACHED_CLEAN
+ROOFS: PASS (micro.csv 49 rows, check FAIL 0; exit bandwidth 0, compute 0)
+MEASURE: PASS (steps 216/216, configs 120/120; invocations 112, nonzero exits 0)
+ALGORITHMS: PASS (352/352 lines; R with mixed choices: f14r2_g3b/dense_n20000_s1/R=32 f14r2_g3bc/dense_n20000_s1/R=32)
+NCU: PASS (29/29 profiles (pass 2: launches b1 - 2 to b2 + 3); ncu 2026.2.1.0; TILE_SECTION: Tile; ncu_raw.csv 238 launches)
+ROOFS dram_read=186.314 GB/s l2_read=585.143 GB/s imma=108862 GOPS at 2676.63 MHz
+STEP dense_n20000_s1 N=20000: R=1 g2=2376.01 us g3bc=2346.38 us (x1.01) g3b=2360.75 us (x1.01); R=64 g2=2849.43 us g3bc=2723.82 us (x1.05) g3b=2718.32 us (x1.05); R=2048 g2=27050.1 us g3bc=69639.1 us (x0.388) g3b=66737.8 us (x0.405)
+STEP dense_n8000_s1 N=8000: R=1 g2=390.119 us g3bc=389.262 us (x1) g3b=385.111 us (x1.01); R=64 g2=471.403 us g3bc=506.121 us (x0.931) g3b=524.856 us (x0.898); R=2048 g2=5325.87 us g3bc=10243.4 us (x0.52) g3b=9257.41 us (x0.575)
+CROSS dense_n20000_s1 N=20000: g3b r_faster=1;2;4;8;16;64 r_cross=128 monotone=0
+CROSS dense_n8000_s1 N=8000: g3b r_faster=1;2;4;8 r_cross=16 monotone=1
+FUSION dense_n20000_s1 fusion 0.994 (R=1)..1.05 (R=1024); dense_n8000_s1 fusion 0.964 (R=64)..1.11 (R=2048)
+FRACTION dense_n20000_s1 R=2048: g2/imma=0.5564 g3bc/imma=0.2161 g3b/imma=0.2255
+TILE dense_n20000_s1: R=1 noise_g2=0.9761 vs_tile_product=1.21 vs_tile_fused=1.655; R=64 noise_g2=0.9245 vs_tile_product=1.241 vs_tile_fused=1.596; R=2048 noise_g2=1 vs_tile_product=1.326 vs_tile_fused=2.021
+TILE dense_n8000_s1: R=1 noise_g2=0.9967 vs_tile_product=1.718 vs_tile_fused=2.41; R=64 noise_g2=0.9896 vs_tile_product=1.427 vs_tile_fused=1.68; R=2048 noise_g2=0.9983 vs_tile_product=1.624 vs_tile_fused=2.381
+LAYOUT 64x64x64s3: 0.9385 (R=1)..0.9547 (R=16)
+LAYOUT 64x64x128s2: 0.9893 (R=16)..1.131 (R=1)
+LAYOUT 128x64x64s3: 0.8977 (R=16)..0.9485 (R=2048)
+LAYOUT 64x128x64s3: 0.9069 (R=2048)..1.037 (R=1)
+LAYOUT 128x16x128s3: 0.9384 (R=1)..1.059 (R=16)
+NCU g2 dense_n20000_s1: R=1 step=2244.26 us reread_l2=1.01 dram_l2=0.338 sm=27.1% cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align4; R=64 step=2385.66 us reread_l2=1.5 dram_l2=0.227 sm=20.3% cutlass_80_tensorop_i16832gemm_s8_128x64_128x3_tn_align16; R=2048 step=25837.3 us reread_l2=10.6 dram_l2=0.127 sm=78.9% cutlass_80_tensorop_i16832gemm_s8_256x128_64x3_tn_align16
+NCU g3bc dense_n20000_s1: R=1 step=2221.82 us reread_l2=1.54 dram_l2=0.217 sm=20.9% wmma_kernel; R=64 step=2587.01 us reread_l2=3.87 dram_l2=0.09 sm=20.8% wmma_kernel; R=2048 step=66432.7 us reread_l2=30.4 dram_l2=0.082 sm=27.6% wmma_kernel
+NCU g3b dense_n20000_s1: R=1 step=2209.34 us reread_l2=2.02 dram_l2=0.165 sm=10.5% wmma_kernel; R=64 step=2568 us reread_l2=3.93 dram_l2=0.0857 sm=21% wmma_kernel; R=2048 step=64114.1 us reread_l2=33 dram_l2=0.0794 sm=27.2% wmma_kernel
+NCU cfg dense_n20000_s1 R=1: 64x64x64s3 step=3536.8 us reread_l2=1.56 dram_l2=0.215 sm=13.8%; 64x64x128s2 step=2234.24 us reread_l2=1.54 dram_l2=0.217 sm=23.7%; 128x64x64s3 step=3582.24 us reread_l2=1.55 dram_l2=0.22 sm=12.8%; 64x128x64s3 step=3632.54 us reread_l2=1.52 dram_l2=0.219 sm=25.1%; 128x16x128s3 step=2241.41 us reread_l2=1.53 dram_l2=0.218 sm=14.9%; 64x64x64s3p step=3789.47 us reread_l2=2.06 dram_l2=0.164 sm=13.3%; 64x64x128s2p step=2263.68 us reread_l2=2.04 dram_l2=0.164 sm=22.8%; 128x64x64s3p step=3811.1 us reread_l2=2.04 dram_l2=0.167 sm=14.8%; 64x128x64s3p step=3751.39 us reread_l2=2.04 dram_l2=0.167 sm=26.8%; 128x16x128s3p step=2229.57 us reread_l2=2.02 dram_l2=0.165 sm=13.9%
+NCU cfg dense_n20000_s1 R=2048: 64x64x64s3 step=120660 us reread_l2=43.8 dram_l2=0.114 sm=16.3%; 64x64x128s2 step=78963.6 us reread_l2=43.8 dram_l2=0.114 sm=24.4%; 128x64x64s3 step=121149 us reread_l2=33 dram_l2=0.152 sm=13.7%; 64x128x64s3 step=63836.6 us reread_l2=33 dram_l2=0.0791 sm=27.2%; 128x16x128s3 step=290326 us reread_l2=98.1 dram_l2=0.199 sm=12%; 64x64x64s3p step=127229 us reread_l2=58.3 dram_l2=0.0861 sm=14.3%; 64x64x128s2p step=80580.4 us reread_l2=58.2 dram_l2=0.0865 sm=21.9%; 128x64x64s3p step=127748 us reread_l2=43.9 dram_l2=0.115 sm=11.9%; 64x128x64s3p step=70383.7 us reread_l2=43.8 dram_l2=0.06 sm=22.9%; 128x16x128s3p step=294225 us reread_l2=131 dram_l2=0.149 sm=10.6%
+CONFIGS dense_n20000_s1: match 3/4 R; fastest 64x64x128s2p R=1, 128x16x128s3p R=16, 64x128x64s3 R=256-2048; auto 128x16x128s3p R=1-16, 64x128x64s3 R=256-2048
+GIT_STATUS: PASS (44 entries, all in results/f14/r2/)
+F14R2_VERDICT: PASS (total 1557 s, estimate 4800 s; full logs: /home/simone/sbmc_logs/f14r2/)

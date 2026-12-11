@@ -1,0 +1,6 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda/apps/sbmc_run --algo dsb --variant g3b --no-telemetry --warmup 0 --instance data/gset/G1 --replicas 33 --steps 50 --dt 0.5
+========= COMPUTE-SANITIZER
+sbmc_run: g3b call=1 replicas=33 product=wmma_fused candidates=10 chosen=6 tuning_ms=37.505 algorithm=64x64x128s2p
+rep 0: best_cut 11532 mean_cut 11460.121 t_solve_ms 188.517 t_run_ms 42.780 t_check_ms 6.923
+========= ERROR SUMMARY: 0 errors
+exit 0

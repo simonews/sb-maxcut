@@ -17,7 +17,8 @@
 # <build>/tests/gpu/): from phase 08 the GPU base, telemetry (fake nvidia-smi scripts in
 # <build>/tests/telemetry/) and layout benchmark; from phase 09 G1 (dSB FP32), phase 10 G2 (INT8),
 # phase 11 the device and host final checks, phase 12 G4 (the bit product) and phase 13 G3 (CUDA
-# Tile, the fused step and the Tile product alone). sbmc_bench is tested
+# Tile, the fused step and the Tile product alone). Phase 14 covers G3b/G3bc with both shared
+# layouts and the comparison with the Tile baseline in <build>/tests/g3b/. sbmc_bench is tested
 # from python/ with files in <build>/tests/bench/. Folder smoke/ contains CUDA smoke tests
 # (executables in <build>/tests/smoke/); scripts/ contains tool tests and checks (sync_from_zip.sh,
 # build information, RPATH and SASS of sbmc_bench). Tests unavailable on the current machine exit
@@ -266,6 +267,8 @@ sbmc_add_python_test(test_sbmc_g4 python
 # Nsight Compute, on synthetic files.
 sbmc_add_python_test(test_sbmc_g3 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3")
+sbmc_add_python_test(test_sbmc_g3b python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3b")
 if(SBMC_ENABLE_CUDA)
   sbmc_add_python_test(test_sbmc_run_gpu "gpu;apps" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
                        ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
@@ -466,6 +469,21 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_tile COMMAND test_sb_tile)
   set_tests_properties(test_sb_tile PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_tile>")
+
+  # Classic INT8 WMMA on sm_75 and newer: configuration and precondition checks, exact field,
+  # fused step, strict C0 trajectories, forced layouts, tuning and replica invariants.
+  # --race-config K samples both specializations for compute-sanitizer on the laptop.
+  add_executable(test_sb_wmma gpu/test_sb_wmma.cu)
+  set_target_properties(test_sb_wmma PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_wmma PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_wmma PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_wmma COMMAND test_sb_wmma)
+  set_tests_properties(test_sb_wmma PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_wmma>")
 
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.

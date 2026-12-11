@@ -3,6 +3,47 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F14-R2] - 2026-12-08
+
+### Added
+
+- Five WMMA panel layouts stage 16-byte K slices without the odd-fragment padding copy.
+- The laptop campaign measures both WMMA variants, all ten configurations and 29 Nsight
+  profiles. Its analysis compares G2 in the same run and G3/G3c in the F13-R5 baseline.
+
+### Changed
+
+- sbmc_run accepts g3b and g3bc with automatic or forced WMMA selection. Its call reports
+  name the chosen configuration. GPU tests cover both shared layouts and both update paths.
+
+### Notes
+
+- CTest counts are 39 for CPU, 55 for CUDA and 52 for T4. Both CPU presets passed locally.
+- CUDA builds, device tests, SASS equivalence, resource usage, hardware profiling and the
+  80-minute laptop estimate need verification on the target. clang-format 18 was not run.
+
+## [F14-R1] - 2026-12-07
+
+### Added
+
+- G3b and G3bc use the same classic CUDA INT8 WMMA product with INT32 accumulators.
+  G3b updates dSB in the product kernel. G3bc passes its field to the existing SIMT step.
+  Five shapes, common to sm_75 and sm_89, use up to 62,208 bytes of dynamic shared memory.
+- A GPU test covers the integer field, a step against the SIMT kernel, strict C0 trajectories,
+  G2 equivalence, tuning and replica invariants. The laptop script runs clean builds, memcheck
+  and a bounded racecheck sample of both kernels of each shape.
+
+### Changed
+
+- The common engine exposes the WMMA entry point and the public options for fusion and tuning.
+  The GPU library and test build include WMMA in all CUDA presets.
+
+### Notes
+
+- Registered test counts: CPU 38, CUDA 54, T4 51. CPU and CPU-strict passed all 38 tests here.
+  CUDA compilation, device tests, sanitizer findings and SASS resource usage await the laptop
+  toolchain. The ten-minute limit applies to the five filtered racecheck runs together.
+
 ## [F13-R5] - 2026-12-07
 
 Phase 13, one targeted attempt at optimizing G3 (D11, option b): deeper tiles, compiler hints and
