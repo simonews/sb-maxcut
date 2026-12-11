@@ -1,0 +1,308 @@
+test_sb_wmma: strict build, 1 device(s)
+H G3B 64x64x64s3: PASS (30720 bytes of shared memory)
+H G3B 64x64x128s2: PASS (36864 bytes of shared memory)
+H G3B 128x64x64s3: PASS (46080 bytes of shared memory)
+H G3B 64x128x64s3: PASS (46080 bytes of shared memory)
+H G3B 128x16x128s3: PASS (62208 bytes of shared memory)
+H G3B 64x64x64s3p: PASS (24576 bytes of shared memory)
+H G3B 64x64x128s2p: PASS (32768 bytes of shared memory)
+H G3B 128x64x64s3p: PASS (36864 bytes of shared memory)
+H G3B 64x128x64s3p: PASS (36864 bytes of shared memory)
+H G3B 128x16x128s3p: PASS (55296 bytes of shared memory)
+H G3B LAUNCH_PRE config -1: PASS (launch_sb_wmma_field: config = -1 is outside [0, 10))
+H G3B LAUNCH_PRE config K: PASS (launch_sb_wmma_field: config = 10 is outside [0, 10))
+H G3B LAUNCH_PRE n_pad 100: PASS (launch_sb_wmma_field: n_pad = 100 must be a positive multiple of 128 not above 2147483647)
+H G3B LAUNCH_PRE n_pad 0: PASS (launch_sb_wmma_field: n_pad = 0 must be a positive multiple of 128 not above 2147483647)
+H G3B LAUNCH_PRE n_pad 2^31: PASS (launch_sb_wmma_field: n_pad = 2147483648 must be a positive multiple of 128 not above 2147483647)
+H G3B LAUNCH_PRE replicas 0: PASS (launch_sb_wmma_field: replicas = 0 must be at least 1)
+H G3B LAUNCH_PRE valid: PASS (config K - 1, n_pad 1152, R 1031)
+H G3B LAUNCH_PRE step n 0: PASS (launch_sb_wmma_step: n = 0 is outside [1, n_pad = 128])
+H G3B LAUNCH_PRE step n 129: PASS (launch_sb_wmma_step: n = 129 is outside [1, n_pad = 128])
+H G3B LAUNCH_PRE step config: PASS (launch_sb_wmma_step: config = 12 is outside [0, 10))
+H G3B GRID: PASS (64x64x64s3 z 2; 64x64x128s2 z 2; 128x64x64s3 z 2; 64x128x64s3 z 2; 128x16x128s3 z 2; 64x64x64s3p z 2; 64x64x128s2p z 2; 128x64x64s3p z 2; 64x128x64s3p z 2; 128x16x128s3p z 2)
+H G3B PRE (a) algorithm 7: PASS (run_sb_gpu_wmma: algorithm 7 is neither ballistic (0) nor discrete (1))
+H G3B PRE (a) replicas 0: PASS (run_sb_gpu_wmma: replicas = 0 must be at least 1)
+H G3B PRE (a) steps 0: PASS (run_sb_gpu_wmma: steps = 0 must be at least 1)
+H G3B PRE (a) dt 0: PASS (run_sb_gpu_wmma: dt = 0.000000 must be finite and > 0)
+H G3B PRE (a) c0 -1: PASS (run_sb_gpu_wmma: c0 = -1.000000 must be finite and >= 0 (0: automatic))
+H G3B PRE (a) first_replica + replicas > 2^32: PASS (run_sb_gpu_wmma: first_replica + replicas = 4294967294 + 3 exceeds 2^32)
+H G3B PRE (a) trace_steps 51: PASS (run_sb_gpu_wmma: trace_steps = 51 is outside [0, steps = 50])
+H G3B PRE (b) ballistic: PASS (run_sb_gpu_wmma: only dSB (bSB on the GPU: phase 18))
+H G3B PRE (c) device -1: PASS (run_sb_gpu_wmma: device = -1 must be >= 0)
+H G3B PRE (c) check_threads -2: PASS (run_sb_gpu_wmma: check_threads = -2 must be >= 0 (0: the default number of OpenMP threads))
+H G3B PRE (c) lt_candidates 9: PASS (run_sb_gpu_wmma: lt_candidates = 9 is outside [1, 8])
+H G3B PRE (c) wmma_config -2: PASS (run_sb_gpu_wmma: wmma_config = -2 is outside [-1, 9])
+H G3B PRE (c) wmma_config K: PASS (run_sb_gpu_wmma: wmma_config = 10 is outside [-1, 9])
+H G3B PRE (c) wmma_config K with wmma_fused false: PASS (run_sb_gpu_wmma: wmma_config = 10 is outside [-1, 9])
+H G3B PRE order lt_candidates before wmma_config: PASS (run_sb_gpu_wmma: lt_candidates = 9 is outside [1, 8])
+H G3B PRE order (b) before (c): PASS (run_sb_gpu_wmma: only dSB (bSB on the GPU: phase 18))
+H G3B PRE (d) dense 32769: PASS (run_sb_gpu_wmma: n = 32769: the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts n <= 32768)
+H G3B PRE order (c) before (d): PASS (run_sb_gpu_wmma: wmma_config = 10 is outside [-1, 9])
+H G3B PRE (e) invalid edge: PASS (run_sb_gpu_wmma: total_weight: edge 0 (u = 1, v = 1, w = 1): expected 0 <= u < v < n = 3)
+H G3B PRE (f) weight 128: PASS (run_sb_gpu_wmma: edge 0 (u = 0, v = 1, w = 128): weights must fit in INT8 (|w| <= 127))
+H G3B PRE (f) weight -128 with wmma_fused false: PASS (run_sb_gpu_wmma: edge 0 (u = 0, v = 1, w = -128): weights must fit in INT8 (|w| <= 127))
+H G3B PRE order (e) before (f): PASS (run_sb_gpu_wmma: total_weight: edge 1 (u = 0, v = 0, w = 1): expected 0 <= u < v < n = 3)
+H G3B PRE (g) auto_c0 n 1: PASS (run_sb_gpu_wmma: auto_c0: n = 1: at least 2 spins are needed)
+H G3B PRE order (f) before (g): PASS (run_sb_gpu_wmma: edge 0 (u = 0, v = 1, w = 200): weights must fit in INT8 (|w| <= 127))
+H G3B PRE (h) device out of range: PASS (run_sb_gpu_wmma: device = 1 is outside [0, 1), the CUDA devices of the machine)
+H G3B unrelated product ignores WMMA options: PASS
+H G3B unrelated product ignores WMMA options: PASS
+H G3B unrelated product ignores WMMA options: PASS
+H G3B unrelated product ignores WMMA options: PASS
+test_sb_wmma: device 0 has compute capability 8.9
+T3 G3B field random_1031 upload: PASS (J of G2)
+T3 G3B field random_1031 R=1 64x64x64s3: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 64x64x128s2: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 128x64x64s3: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 64x128x64s3: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 128x16x128s3: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 64x64x64s3p: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 64x64x128s2p: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 128x64x64s3p: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 64x128x64s3p: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=1 128x16x128s3p: PASS (1152 elements checked, guards intact)
+T3 G3B field random_1031 R=15 64x64x64s3: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 64x64x128s2: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 128x64x64s3: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 64x128x64s3: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 128x16x128s3: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 64x64x64s3p: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 64x64x128s2p: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 128x64x64s3p: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 64x128x64s3p: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=15 128x16x128s3p: PASS (17280 elements checked, guards intact)
+T3 G3B field random_1031 R=16 64x64x64s3: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 64x64x128s2: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 128x64x64s3: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 64x128x64s3: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 128x16x128s3: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 64x64x64s3p: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 64x64x128s2p: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 128x64x64s3p: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 64x128x64s3p: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=16 128x16x128s3p: PASS (18432 elements checked, guards intact)
+T3 G3B field random_1031 R=17 64x64x64s3: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 64x64x128s2: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 128x64x64s3: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 64x128x64s3: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 128x16x128s3: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 64x64x64s3p: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 64x64x128s2p: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 128x64x64s3p: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 64x128x64s3p: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=17 128x16x128s3p: PASS (19584 elements checked, guards intact)
+T3 G3B field random_1031 R=65 64x64x64s3: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 64x64x128s2: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 128x64x64s3: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 64x128x64s3: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 128x16x128s3: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 64x64x64s3p: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 64x64x128s2p: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 128x64x64s3p: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 64x128x64s3p: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=65 128x16x128s3p: PASS (74880 elements checked, guards intact)
+T3 G3B field random_1031 R=130 64x64x64s3: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 64x64x128s2: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 128x64x64s3: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 64x128x64s3: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 128x16x128s3: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 64x64x64s3p: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 64x64x128s2p: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 128x64x64s3p: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 64x128x64s3p: PASS (149760 elements checked, guards intact)
+T3 G3B field random_1031 R=130 128x16x128s3p: PASS (149760 elements checked, guards intact)
+T3 G3B field G1 upload: PASS (J of G2)
+T3 G3B field G1 R=33 64x64x64s3: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 64x64x128s2: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 128x64x64s3: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 64x128x64s3: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 128x16x128s3: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 64x64x64s3p: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 64x64x128s2p: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 128x64x64s3p: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 64x128x64s3p: PASS (29568 elements checked, guards intact)
+T3 G3B field G1 R=33 128x16x128s3p: PASS (29568 elements checked, guards intact)
+T3 G3B SIMT 64x64x64s3 R=17 cur=0: PASS
+T3 G3B SIMT 64x64x128s2 R=17 cur=0: PASS
+T3 G3B SIMT 128x64x64s3 R=17 cur=0: PASS
+T3 G3B SIMT 64x128x64s3 R=17 cur=0: PASS
+T3 G3B SIMT 128x16x128s3 R=17 cur=0: PASS
+T3 G3B SIMT 64x64x64s3p R=17 cur=0: PASS
+T3 G3B SIMT 64x64x128s2p R=17 cur=0: PASS
+T3 G3B SIMT 128x64x64s3p R=17 cur=0: PASS
+T3 G3B SIMT 64x128x64s3p R=17 cur=0: PASS
+T3 G3B SIMT 128x16x128s3p R=17 cur=0: PASS
+T3 G3B SIMT 64x64x64s3 R=33 cur=1: PASS
+T3 G3B SIMT 64x64x128s2 R=33 cur=1: PASS
+T3 G3B SIMT 128x64x64s3 R=33 cur=1: PASS
+T3 G3B SIMT 64x128x64s3 R=33 cur=1: PASS
+T3 G3B SIMT 128x16x128s3 R=33 cur=1: PASS
+T3 G3B SIMT 64x64x64s3p R=33 cur=1: PASS
+T3 G3B SIMT 64x64x128s2p R=33 cur=1: PASS
+T3 G3B SIMT 128x64x64s3p R=33 cur=1: PASS
+T3 G3B SIMT 64x128x64s3p R=33 cur=1: PASS
+T3 G3B SIMT 128x16x128s3p R=33 cur=1: PASS
+T3 G3B solver four_nodes_R3 G3B=G2: PASS (64x64x128s2, bit for bit)
+T3 G3B solver four_nodes_R3 G3BC=G2: PASS (64x64x128s2p, bit for bit)
+T7 G3B four_nodes_R3 G3B: PASS (bit for bit with C0)
+T7 G3B four_nodes_R3 G3BC: PASS (bit for bit with C0)
+T3 G3B solver four_nodes_R1 G3B=G2: PASS (64x64x128s2p, bit for bit)
+T3 G3B solver four_nodes_R1 G3BC=G2: PASS (64x64x64s3, bit for bit)
+T7 G3B four_nodes_R1 G3B: PASS (bit for bit with C0)
+T7 G3B four_nodes_R1 G3BC: PASS (bit for bit with C0)
+T3 G3B solver torus_4x6_pm1 G3B=G2: PASS (128x16x128s3p, bit for bit)
+T3 G3B solver torus_4x6_pm1 G3BC=G2: PASS (64x64x128s2, bit for bit)
+T7 G3B torus_4x6_pm1 G3B: PASS (bit for bit with C0)
+T7 G3B torus_4x6_pm1 G3BC: PASS (bit for bit with C0)
+T3 G3B solver sparse_24_unit G3B=G2: PASS (128x16x128s3p, bit for bit)
+T3 G3B solver sparse_24_unit G3BC=G2: PASS (128x16x128s3p, bit for bit)
+T7 G3B sparse_24_unit G3B: PASS (bit for bit with C0)
+T7 G3B sparse_24_unit G3BC: PASS (bit for bit with C0)
+T3 G3B solver G1_R33 G3B=G2: PASS (64x64x128s2p, bit for bit)
+T3 G3B solver G1_R33 G3BC=G2: PASS (64x64x128s2p, bit for bit)
+T7 G3B G1_R33 G3B: PASS (bit for bit with C0)
+T7 G3B G1_R33 G3BC: PASS (bit for bit with C0)
+T3 G3B solver G1_no_final G3B=G2: PASS (64x64x128s2p, bit for bit)
+T3 G3B solver G1_no_final G3BC=G2: PASS (64x64x128s2p, bit for bit)
+T7 G3B G1_no_final G3B: PASS (bit for bit with C0)
+T7 G3B G1_no_final G3BC: PASS (bit for bit with C0)
+T3 G3B solver weighted_300_R33 G3B=G2: PASS (128x16x128s3p, bit for bit)
+T3 G3B solver weighted_300_R33 G3BC=G2: PASS (128x16x128s3p, bit for bit)
+T7 G3B weighted_300_R33 G3B: PASS (bit for bit with C0)
+T7 G3B weighted_300_R33 G3BC: PASS (bit for bit with C0)
+T3 G3B solver dense_1031_R1 G3B=G2: PASS (64x64x128s2, bit for bit)
+T3 G3B solver dense_1031_R1 G3BC=G2: PASS (64x64x128s2, bit for bit)
+T7 G3B dense_1031_R1 G3B: PASS (bit for bit with C0)
+T7 G3B dense_1031_R1 G3BC: PASS (bit for bit with C0)
+T3 G3B solver dense_1031_R16 G3B=G2: PASS (128x16x128s3p, bit for bit)
+T3 G3B solver dense_1031_R16 G3BC=G2: PASS (64x64x128s2, bit for bit)
+T7 G3B dense_1031_R16 G3B: PASS (bit for bit with C0)
+T7 G3B dense_1031_R16 G3BC: PASS (bit for bit with C0)
+T3 G3B solver dense_1031_R32 G3B=G2: PASS (128x16x128s3p, bit for bit)
+T3 G3B solver dense_1031_R32 G3BC=G2: PASS (64x64x128s2, bit for bit)
+T7 G3B dense_1031_R32 G3B: PASS (bit for bit with C0)
+T7 G3B dense_1031_R32 G3BC: PASS (bit for bit with C0)
+T3 G3B solver dense_1031_R33 G3B=G2: PASS (64x64x128s2p, bit for bit)
+T3 G3B solver dense_1031_R33 G3BC=G2: PASS (64x64x128s2, bit for bit)
+T7 G3B dense_1031_R33 G3B: PASS (bit for bit with C0)
+T7 G3B dense_1031_R33 G3BC: PASS (bit for bit with C0)
+T3 G3B solver dense_1031_R65 G3B=G2: PASS (64x128x64s3, bit for bit)
+T3 G3B solver dense_1031_R65 G3BC=G2: PASS (64x64x128s2, bit for bit)
+T7 G3B dense_1031_R65 G3B: PASS (bit for bit with C0)
+T7 G3B dense_1031_R65 G3BC: PASS (bit for bit with C0)
+T3 G3B solver dense_2000_R3 G3B=G2: PASS (128x16x128s3, bit for bit)
+T3 G3B solver dense_2000_R3 G3BC=G2: PASS (128x16x128s3p, bit for bit)
+T7 G3B dense_2000_R3 G3B: PASS (bit for bit with C0)
+T7 G3B dense_2000_R3 G3BC: PASS (bit for bit with C0)
+T3 G3B solver dense_1031_R1031 G3B=G2: PASS (128x64x64s3, bit for bit)
+T3 G3B solver dense_1031_R1031 G3BC=G2: PASS (128x64x64s3, bit for bit)
+T7 G3B dense_1031_R1031 G3B: PASS (bit for bit with C0)
+T7 G3B dense_1031_R1031 G3BC: PASS (bit for bit with C0)
+EQ G3B G1_R33 G3BC 64x64x64s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 64x64x64s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 64x64x128s2 forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 64x64x128s2: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 128x64x64s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 128x64x64s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 64x128x64s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 64x128x64s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 128x16x128s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 128x16x128s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 64x64x64s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 64x64x64s3p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 64x64x128s2p forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 64x64x128s2p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 128x64x64s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 128x64x64s3p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 64x128x64s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 64x128x64s3p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3BC 128x16x128s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3BC 128x16x128s3p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 64x64x64s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3B 64x64x64s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 64x64x128s2 forced vs automatic: PASS
+EQ G3B G1_R33 G3B 64x64x128s2: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 128x64x64s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3B 128x64x64s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 64x128x64s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3B 64x128x64s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 128x16x128s3 forced vs automatic: PASS
+EQ G3B G1_R33 G3B 128x16x128s3: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 64x64x64s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3B 64x64x64s3p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 64x64x128s2p forced vs automatic: PASS
+EQ G3B G1_R33 G3B 64x64x128s2p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 128x64x64s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3B 128x64x64s3p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 64x128x64s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3B 64x128x64s3p: PASS (bit for bit with G2)
+EQ G3B G1_R33 G3B 128x16x128s3p forced vs automatic: PASS
+EQ G3B G1_R33 G3B 128x16x128s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 64x64x64s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 64x64x64s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 64x64x128s2 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 64x64x128s2: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 128x64x64s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 128x64x64s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 64x128x64s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 64x128x64s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 128x16x128s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 128x16x128s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 64x64x64s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 64x64x64s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 64x64x128s2p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 64x64x128s2p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 128x64x64s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 128x64x64s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 64x128x64s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 64x128x64s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3BC 128x16x128s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3BC 128x16x128s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 64x64x64s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 64x64x64s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 64x64x128s2 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 64x64x128s2: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 128x64x64s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 128x64x64s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 64x128x64s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 64x128x64s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 128x16x128s3 forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 128x16x128s3: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 64x64x64s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 64x64x64s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 64x64x128s2p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 64x64x128s2p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 128x64x64s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 128x64x64s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 64x128x64s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 64x128x64s3p: PASS (bit for bit with G2)
+EQ G3B dense_1031_R65 G3B 128x16x128s3p forced vs automatic: PASS
+EQ G3B dense_1031_R65 G3B 128x16x128s3p: PASS (bit for bit with G2)
+INV G3B SPLIT G1 field R=33: PASS (R 33, shape 64x64x64s3)
+INV G3B SPLIT G1 R=33: PASS (R 33, shape 64x64x64s3)
+INV G3B SPLIT dense_1031 R=65: PASS (R 65, shape 64x64x64s3)
+INFO G3B CHOSEN dense_1031 R=1024 product=wmma_fused config=128x64x64s3 candidates=10 tuning_ms=9.103
+INV G3B REPORT G3B dense_1031 R=1024: PASS (wmma_fused 128x64x64s3)
+INFO G3BC CHOSEN dense_1031 R=1024 product=wmma_int8 config=64x128x64s3 candidates=10 tuning_ms=6.922
+INV G3B REPORT G3BC dense_1031 R=1024: PASS (wmma_int8 64x128x64s3)
+INV G3B REPORT forced: PASS (wmma_fused 128x16x128s3p candidates 1)
+INV G3B MEMORY G3B: PASS (run_sb_gpu_wmma: the run needs 15758434 MiB on device 0, 5070 MiB are free (N_pad = 1024, R = 1073741824, M = 10))
+INV G3B MEMORY G3BC: PASS (run_sb_gpu_wmma: the run needs 15758434 MiB on device 0, 5070 MiB are free (N_pad = 1024, R = 1073741824, M = 10))
+INV G3B DEVICE: PASS (run_sb_gpu_wmma: device = 1 is outside [0, 1), the CUDA devices of the machine)
+INV G3B CHECK_THREADS: PASS (threads 1 and 3, same results)
+INV G3B KEEP_FINAL_STATE: PASS
+INV G3B KEEP_FINAL_STATE: PASS
+INV G3B CHECK_MODES n=4 R=1: PASS
+INV G3B CHECK_MODES n=4 R=33: PASS
+INV G3B CHECK_MODES n=4 R=1024: PASS
+INV G3B CHECK_MODES n=800 R=1: PASS
+INV G3B CHECK_MODES n=800 R=33: PASS
+INV G3B CHECK_MODES n=800 R=1024: PASS
+INV G3B CHECK_MODES n=1031 R=1: PASS
+INV G3B CHECK_MODES n=1031 R=33: PASS
+INV G3B CHECK_MODES n=1031 R=1024: PASS
+INV G3B DEVICE_RESTORE: PASS (device 0, run on 0)
+INV G3B PREPARE_STEP G1_R33: PASS (automatic (64x64x128s2p) = forced)
+INV G3B PREPARE_STEP dense_1031_R65: PASS (automatic (64x128x64s3p) = forced)
+SB_WMMA_SUMMARY: H=50/50 T3=120/120 T7=28/28 EQ=80/80 INV=24/24
+SB_WMMA_VERDICT: PASS
