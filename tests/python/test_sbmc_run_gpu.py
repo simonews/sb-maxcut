@@ -432,6 +432,29 @@ def main(args):
             require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
             print(f"{variant} {name} check modes: PASS")
     g4_checks(run, invoke, base, work)
+    wmma_names = re.findall(r'\{"([^"]+)",', SB_TILE_HPP.with_name("sb_wmma.hpp").read_text())
+    common = base(GSET, 32)
+    common[common.index("--warmup") + 1] = "1"
+    reference, replicas, _ = run("wmma_reference", common, "g2", ["--no-telemetry"])
+    for variant, product in (("g3b", "wmma_fused"), ("g3bc", "wmma_int8")):
+        for config in ("auto", wmma_names[0], wmma_names[5]):
+            rows, per, proc = run(f"{variant}_{config}", common, variant,
+                                  ["--wmma-config", config, "--no-telemetry"])
+            reports = [line for line in proc.stderr.splitlines()
+                       if line.startswith(f"sbmc_run: {variant} call=")]
+            require(len(reports) == 3, str(reports))
+            for call, line in enumerate(reports, 1):
+                match = re.fullmatch(rf"sbmc_run: {variant} call={call} replicas=32 "
+                                     rf"product={product} candidates=(\d+) chosen=(\d+) "
+                                     r"tuning_ms=\d+\.\d{3} algorithm=(\S+)", line)
+                require(match is not None, line)
+                count, index, shape = match.groups()
+                require(wmma_names[int(index)] == shape, line)
+                require(int(count) == (len(wmma_names) if config == "auto" else 1), line)
+                require(config == "auto" or config == shape, line)
+            if variant == "g3bc" or strict:
+                compare(rows, reference, EQUAL_FIELDS)
+                compare(per, replicas, REPLICA_EQUAL)
     if tile:
         tile_checks(run, invoke, base, work, strict)
     else:

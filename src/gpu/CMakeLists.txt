@@ -1,4 +1,6 @@
-# GPU code (phase 08), built only with SBMC_ENABLE_CUDA.
+# GPU code, built only with SBMC_ENABLE_CUDA. G3b and G3bc use the staged INT8 WMMA
+# kernels of sb_wmma.cu on sm_75 or newer. The host chooses the shape and shared layout
+# in sb_wmma_host.cpp for either the fused step (G3b) or the field alone (G3bc).
 #
 # sbmc_gpu (alias sbmc::gpu): the base of the GPU variants and, from phase 09, the variants
 # themselves. check.hpp and check.cpp, the error checks SBMC_CUDA_CHECK, SBMC_CUBLAS_CHECK,

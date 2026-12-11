@@ -1,10 +1,11 @@
-// Common host engine of G1, G2 and G4 (sbmc/sb_gpu.hpp, src/gpu/sb_fp32.hpp): the
+// Common host engine of G1, G2, G3/G3c, G3b/G3bc and G4: the
 // preconditions, the field product (FP32, INT8 or bits; the product owns J, built in panels and
 // uploaded), the loop of the steps with the kernels of sb_fp32.cu, the copies of the results and
 // the final check with OpenMP (this file is compiled as C++ with the OpenMP flags; the kernels are
 // in sb_fp32.cu). run_engine<Product> is generic in the product (phase 12, MD4): G1 and G2 are
 // defined here, G4 in sb_bits.hpp and sb_bits_host.cpp, G3 (phase 13) in sb_tile.hpp and
-// sb_tile_host.cpp. Phase 13 (MD2, MD3): a product may also provide a fused step (concept
+// sb_tile_host.cpp. G3b uses a fused WMMA step and G3bc supplies its field to the engine
+// (sb_wmma.hpp, sb_wmma_host.cpp). A product may also provide a fused step (concept
 // FusedStepProduct below: prepare_step and step), which replaces the product and the step kernel
 // in the loop of the steps only, and the checks (h0) before (h) and (h1) after it (check_build and
 // check_device). They are detected at compile time; G1, G2 and G4 provide none of them, so their

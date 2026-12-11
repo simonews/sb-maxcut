@@ -49,6 +49,10 @@
 // diverge: there the comparison is informative. Variant (c) of section 12.7 (tile_fused = false)
 // uses the Tile product with the step kernel of the engine: the same exact F and the same
 // kernels as G2, hence the bits of G2 in every preset.
+//
+// G3b and G3bc (phase 14) use classic INT8 WMMA on sm_75 and newer. Each CTA stages J rows
+// and replica signs in shared memory. Five row-padded configurations and five 16-byte panel
+// configurations feed the same INT32 accumulator. G3b fuses the update, G3bc emits the field.
 #pragma once
 
 #include <string>
@@ -204,13 +208,24 @@ SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params,
 SbResult run_sb_gpu_tile(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);  // G3
 
-// G3b (fused) and G3bc (field only): exact INT8 WMMA field, the result and times of G2.
-// Both reproduce C0 bit for bit in strict builds. G3bc reproduces G2 in all presets;
-// the comparison of the fused update against G2 in production is informative.
-// InvalidArgument, prefix "run_sb_gpu_wmma: ". In order: (a)-(g) as G2, with (c)
-// additionally checking -1 <= wmma_config < K; (f) checks INT8 weights, then the INT32 bound.
-// (h) as G2; (h1) device capability >= 7.5; (i) device bytes as G2. On success the optional
-// report gives the forced or measured configuration, candidates, chosen index and tuning time.
+// G3b/G3bc: the G2 contract for timings, replica independence, optional final state, host
+// threads, final checks and device restoration. The INT8 product accumulates the exact field in
+// INT32. The G3b epilogue reduces the energy, preserves the best signs, updates x/y and writes
+// the next signs. G3bc stores the field for the engine update and equals G2 in every preset.
+// Both match C0 in strict builds. Production G3b comparisons with G2 are informative.
+// The row-padded layout stages TK + 16 bytes per line. The panel layout groups all lines of
+// each 16-byte K slice together. With wmma_config = -1, prep times three launches after one
+// warm-up for each configuration. The lowest time wins, with ties going to the lowest index.
+// G3bc times the field and G3b times the fused step on initial state, then restores that state.
+// A nonnegative index forces the named configuration. The report is written only on success.
+// Preconditions in order (InvalidArgument, prefix "run_sb_gpu_wmma: "):
+//   (a) sequential parameter and trace checks; (b) discrete algorithm;
+//   (c) nonnegative device and check_threads, lt_candidates in [1, 8], wmma_config in [-1, K);
+//   (d) n <= 32768 for DenseSpinGlass; (e) total_weight(inst), once;
+//   (f) graph weights fit in [-127, 127], then the maximum absolute row sum fits in INT32;
+//   (g) explicit positive c0 or auto_c0; (h) at least one CUDA device and a valid device index;
+//   (h1) device compute capability >= 7.5; (i) the bytes required by sb_int8_device_bytes fit
+//   in free device memory. CUDA failures throw GpuError and final discrepancies raise Error.
 SbResult run_sb_gpu_wmma(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
 

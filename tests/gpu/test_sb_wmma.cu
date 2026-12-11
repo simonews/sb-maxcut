@@ -238,15 +238,22 @@ std::string invalid_message(const Call& call) {
 // --- H -------------------------------------------------------------------------------------------
 
 void part_h_table() {
-  constexpr int expected_bytes[] = {30720, 36864, 46080, 46080, 62208};
+  constexpr int expected_bytes[] = {30720, 36864, 46080, 46080, 62208,
+                                    24576, 32768, 36864, 36864, 55296};
+  constexpr const char* names[] = {"64x64x64s3",   "64x64x128s2",  "128x64x64s3",  "64x128x64s3",
+                                   "128x16x128s3", "64x64x64s3p",  "64x64x128s2p", "128x64x64s3p",
+                                   "64x128x64s3p", "128x16x128s3p"};
   static_assert(std::size(expected_bytes) == kSbWmmaConfigCount);
+  static_assert(std::size(names) == kSbWmmaConfigCount);
   for (int k = 0; k < kSbWmmaConfigCount; ++k) {
     const auto& c = kSbWmmaConfigs[k];
     const std::string name = std::to_string(c.rows) + "x" + std::to_string(c.replicas) + "x" +
-                             std::to_string(c.depth) + "s" + std::to_string(c.stages);
+                             std::to_string(c.depth) + "s" + std::to_string(c.stages) +
+                             (k >= 5 ? "p" : "");
     report(kH, name,
-           sbmc::gpu::detail::sb_wmma_configs_valid() && name == c.name &&
-               c.shared_bytes() == expected_bytes[k] && c.shared_bytes() <= 65536,
+           sbmc::gpu::detail::sb_wmma_configs_valid() && name == names[k] && name == c.name &&
+               c.panels == (k >= 5) && c.shared_bytes() == expected_bytes[k] &&
+               c.shared_bytes() <= 65536,
            std::to_string(c.shared_bytes()) + " bytes of shared memory");
   }
 }

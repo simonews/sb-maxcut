@@ -24,20 +24,26 @@ struct SbWmmaConfig {
   int row_warps;
   int replica_warps;
   int stages;
+  bool panels;
 
   constexpr int shared_bytes() const {
-    const int operands = stages * (rows + replicas) * (depth + 16);
+    const int operands = stages * (rows + replicas) * (panels ? depth : depth + 16);
     const int epilogue = (rows + 4) * replicas * 4;
     return operands > epilogue ? operands : epilogue;
   }
 };
 
 inline constexpr SbWmmaConfig kSbWmmaConfigs[] = {
-    {"64x64x64s3", 64, 64, 64, 2, 2, 3},      // 0
-    {"64x64x128s2", 64, 64, 128, 2, 2, 2},    // 1
-    {"128x64x64s3", 128, 64, 64, 4, 2, 3},    // 2
-    {"64x128x64s3", 64, 128, 64, 2, 4, 3},    // 3
-    {"128x16x128s3", 128, 16, 128, 4, 1, 3},  // 4
+    {"64x64x64s3", 64, 64, 64, 2, 2, 3, false},      // 0
+    {"64x64x128s2", 64, 64, 128, 2, 2, 2, false},    // 1
+    {"128x64x64s3", 128, 64, 64, 4, 2, 3, false},    // 2
+    {"64x128x64s3", 64, 128, 64, 2, 4, 3, false},    // 3
+    {"128x16x128s3", 128, 16, 128, 4, 1, 3, false},  // 4
+    {"64x64x64s3p", 64, 64, 64, 2, 2, 3, true},      // 5
+    {"64x64x128s2p", 64, 64, 128, 2, 2, 2, true},    // 6
+    {"128x64x64s3p", 128, 64, 64, 4, 2, 3, true},    // 7
+    {"64x128x64s3p", 64, 128, 64, 2, 4, 3, true},    // 8
+    {"128x16x128s3p", 128, 16, 128, 4, 1, 3, true},  // 9
 };
 inline constexpr int kSbWmmaConfigCount = sizeof(kSbWmmaConfigs) / sizeof(SbWmmaConfig);
 
@@ -50,7 +56,7 @@ constexpr bool sb_wmma_configs_valid() {
         c.replicas <= 0 || c.row_warps <= 0 || c.replica_warps <= 0 ||
         c.rows % (16 * c.row_warps) || c.replicas % (16 * c.replica_warps) ||
         c.row_warps * c.replica_warps > 32 || (c.stages != 2 && c.stages != 3) ||
-        c.shared_bytes() > 65536) {
+        (c.panels && (c.rows + c.replicas) * 16 % 32 != 0) || c.shared_bytes() > 65536) {
       return false;
     }
     for (int j = 0; j < k; ++j) {

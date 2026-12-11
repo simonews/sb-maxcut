@@ -14,15 +14,26 @@ namespace {
 
 namespace wmma = nvcuda::wmma;
 
-template <int TM, int TR, int TK>
+template <int TM, int TR, int TK, bool Panels>
 __device__ __forceinline__ void copy_stage(signed char* dst, const signed char* j,
                                            const signed char* s, long long row, long long rep,
                                            long long k, long long pitch, int replicas) {
   constexpr int chunks = TK / 16;
   for (int v = threadIdx.x; v < (TM + TR) * chunks; v += blockDim.x) {
-    const int line = v / chunks;
-    const int col = 16 * (v % chunks);
-    auto* out = dst + line * (TK + 16) + col;
+    int line, col;
+    signed char* out;
+    if constexpr (Panels) {
+      // Adjacent lanes read a 32-byte sector. Eight pairs span eight shared rows
+      // in each of two panels, distributing the destinations over eight bank groups.
+      line = (v / (8 * chunks)) * 8 + (v / 2) % 8;
+      const int chunk = (v / 16) % (chunks / 2) * 2 + v % 2;
+      col = 16 * chunk;
+      out = dst + (chunk * (TM + TR) + line) * 16;
+    } else {
+      line = v / chunks;
+      col = 16 * (v % chunks);
+      out = dst + line * (TK + 16) + col;
+    }
     if (line < TM) {
       __pipeline_memcpy_async(out, j + (row + line) * pitch + k + col, 16);
     } else if (rep + (line - TM) < replicas) {
@@ -88,8 +99,9 @@ __global__ void wmma_kernel(const signed char* j, const signed char* s, SbInt8De
   constexpr int wr = kSbWmmaConfigs[K].replica_warps;
   constexpr int mfrags = TM / (16 * wm);
   constexpr int rfrags = TR / (16 * wr);
-  constexpr int stride = TK + 16;
-  constexpr int stage_bytes = (TM + TR) * stride;
+  constexpr bool panels = kSbWmmaConfigs[K].panels;
+  constexpr int stride = panels ? 16 : TK + 16;
+  constexpr int stage_bytes = (TM + TR) * (panels ? TK : stride);
   const long long row = static_cast<long long>(blockIdx.x) * TM;
   const long long rep = (blockIdx.y + static_cast<long long>(gridDim.y) * blockIdx.z) * TR;
   if (rep >= d.replicas) {
@@ -113,7 +125,8 @@ __global__ void wmma_kernel(const signed char* j, const signed char* s, SbInt8De
 #pragma unroll
   for (int t = 0; t < stages - 1; ++t) {
     if (t < tiles) {
-      copy_stage<TM, TR, TK>(ring + t * stage_bytes, j, s, row, rep, t * TK, d.n_pad, d.replicas);
+      copy_stage<TM, TR, TK, panels>(ring + t * stage_bytes, j, s, row, rep, t * TK, d.n_pad,
+                                     d.replicas);
     }
     __pipeline_commit();
   }
@@ -122,8 +135,8 @@ __global__ void wmma_kernel(const signed char* j, const signed char* s, SbInt8De
     __syncthreads();
     const int next = t + stages - 1;
     if (next < tiles) {
-      copy_stage<TM, TR, TK>(ring + (next % stages) * stage_bytes, j, s, row, rep,
-                             static_cast<long long>(next) * TK, d.n_pad, d.replicas);
+      copy_stage<TM, TR, TK, panels>(ring + (next % stages) * stage_bytes, j, s, row, rep,
+                                     static_cast<long long>(next) * TK, d.n_pad, d.replicas);
     }
     // Empty groups in the drain keep wait_prior valid even when tiles < stages.
     __pipeline_commit();
@@ -132,7 +145,7 @@ __global__ void wmma_kernel(const signed char* j, const signed char* s, SbInt8De
     for (int k = 0; k < TK; k += 16) {
       // Odd K fragments start 16 bytes past a 32-byte boundary. Move their 16-byte
       // vectors into the trailing slot of each line for the aligned WMMA base pointer.
-      const bool odd = k % 32 != 0;
+      const bool odd = !panels && k % 32 != 0;
       if (odd) {
         for (int line = threadIdx.x; line < TM + TR; line += blockDim.x) {
           auto* ptr = stage + line * stride;
@@ -140,7 +153,7 @@ __global__ void wmma_kernel(const signed char* j, const signed char* s, SbInt8De
         }
         __syncthreads();
       }
-      const int offset = odd ? TK : k;
+      const int offset = panels ? k * (TM + TR) : (odd ? TK : k);
       wmma::fragment<wmma::matrix_a, 16, 16, 16, signed char, wmma::row_major> a[mfrags];
       wmma::fragment<wmma::matrix_b, 16, 16, 16, signed char, wmma::col_major> b[rfrags];
 #pragma unroll

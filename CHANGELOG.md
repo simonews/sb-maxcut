@@ -3,6 +3,25 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F14-R2] - 2026-12-08
+
+### Added
+
+- Five WMMA panel layouts stage 16-byte K slices without the odd-fragment padding copy.
+- The laptop campaign measures both WMMA variants, all ten configurations and 29 Nsight
+  profiles. Its analysis compares G2 in the same run and G3/G3c in the F13-R5 baseline.
+
+### Changed
+
+- sbmc_run accepts g3b and g3bc with automatic or forced WMMA selection. Its call reports
+  name the chosen configuration. GPU tests cover both shared layouts and both update paths.
+
+### Notes
+
+- CTest counts are 39 for CPU, 55 for CUDA and 52 for T4. Both CPU presets passed locally.
+- CUDA builds, device tests, SASS equivalence, resource usage, hardware profiling and the
+  80-minute laptop estimate need verification on the target. clang-format 18 was not run.
+
 ## [F14-R1] - 2026-12-07
 
 ### Added
