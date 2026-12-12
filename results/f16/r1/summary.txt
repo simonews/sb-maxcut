@@ -1,0 +1,18 @@
+F16R1 estimate=30-50min 2026-12-12T13:36:11Z branch=fase-16 commit=87e3a25 gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 MPI=4.1.6 NOTES=AC power, Windows Best performance
+POWER: PASS (Current Power Limit 95.00 W, minimum 55 W)
+BUILD_cpu-strict: PASS (41/41, skipped 0, warnings 0, 99 s)
+BUILD_cpu: PASS (41/41, skipped 0, warnings 0, 93 s)
+BUILD_cuda-strict: PASS (59/59, skipped 0, warnings 0, 271 s)
+BUILD_cuda: PASS (59/59, skipped 0, warnings 0, 238 s)
+BUILD_cuda-mpi: PASS (63/63, skipped 0, warnings 0, 252 s)
+TEST_DENSE_GEN: PASS (H=9/9 D=7/7 P=1/1; exit 0)
+INFO DENSE_GEN n=20000 device_ms=10.2266 host_ms=154.775 speedup=15.1346
+TEST_M1_NP1: PASS (H=3/3 T9=72/72 ERR=0/0; exit 0)
+TEST_M1_NP2: PASS (H=3/3 T9=72/72 ERR=2/2; exit 0)
+TEST_M1_NP3: PASS (H=3/3 T9=72/72 ERR=2/2; exit 0)
+SANITIZER_DENSE_GEN: ATTACHED_CLEAN (exit 0, zero-error reports 1/1)
+SANITIZER_M1_NP2: ATTACHED_CLEAN (exit 0, zero-error reports 2/2)
+M1_G22: EQUAL_G22 (3072 replicas agree for np1 and np2)
+M1_dense8000: EQUAL_dense8000 (6144 replicas agree for np1 and np2)
+GIT_STATUS: PASS (15 entries, all in results/f16/r1/)
+F16R1_VERDICT: PASS (total 998 s; full logs: /home/simone/sbmc_logs/f16r1/)
