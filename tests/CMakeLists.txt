@@ -521,6 +521,26 @@ if(SBMC_ENABLE_CUDA)
       set_tests_properties(test_m1_np${_sbmc_np} PROPERTIES
                            LABELS "gpu;mpi" SKIP_RETURN_CODE 77 PROCESSORS "${_sbmc_np}")
     endforeach()
+    add_executable(test_m2 multi/test_m2.cpp)
+    set_target_properties(test_m2 PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                             "${CMAKE_CURRENT_BINARY_DIR}/multi")
+    target_compile_definitions(test_m2 PRIVATE "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\"")
+    target_link_libraries(test_m2 PRIVATE sbmc::flags sbmc::multi sbmc::cuda_rpath)
+    function(sbmc_m2_test name np exchange)
+      add_test(NAME "${name}"
+        COMMAND "${MPIEXEC_EXECUTABLE}" "${MPIEXEC_NUMPROC_FLAG}" "${np}"
+                ${SBMC_MPIEXEC_PREFLAGS} "$<TARGET_FILE:test_m2>" ${MPIEXEC_POSTFLAGS}
+                --exchange "${exchange}")
+      set_tests_properties("${name}" PROPERTIES LABELS "gpu;mpi" SKIP_RETURN_CODE 77
+                            PROCESSORS "${np}")
+    endfunction()
+    foreach(_sbmc_np IN ITEMS 1 2 3)
+      sbmc_m2_test(test_m2_np${_sbmc_np} "${_sbmc_np}" mpi)
+    endforeach()
+    if(SBMC_ENABLE_NCCL)
+      sbmc_m2_test(test_m2_nccl_np1 1 nccl)
+    endif()
+    list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_m2>")
     string(JOIN " " _sbmc_mpi_preflags ${SBMC_MPIEXEC_PREFLAGS})
     string(JOIN " " _sbmc_mpi_postflags ${MPIEXEC_POSTFLAGS})
     sbmc_add_python_test(test_sbmc_multi "gpu;mpi;apps"

@@ -1,0 +1,713 @@
+// M2 distributes padded rows of G2. The bound on the absolute row sums makes every partial
+// INT32 field exact, including all beta=1 accumulations. Every rank balances the same global
+// energy, so the existing deferred best-sign copy works without exchanging flags.
+#include "multi/m2.hpp"
+
+#include <omp.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <exception>
+#include <limits>
+#include <numeric>
+#include <optional>
+#include <utility>
+
+#include <sbmc/gpu_info.hpp>
+
+#include "gpu/dense_gen.hpp"
+#include "gpu/sb_int8.hpp"
+
+namespace sbmc::multi {
+namespace {
+
+using Clock = std::chrono::steady_clock;
+using detail::mpi_check;
+using detail::phase;
+using gpu::DeviceBuffer;
+using gpu::detail::SbInt8Device;
+constexpr std::int64_t kMiB = 1 << 20;
+constexpr std::int64_t kReplicaIndexLimit = std::int64_t{1} << 32;
+
+double milliseconds(Clock::time_point from, Clock::time_point to) {
+  return std::chrono::duration<double, std::milli>(to - from).count();
+}
+
+[[noreturn]] void invalid(const std::string& reason) {
+  throw InvalidArgument("run_m2: " + reason);
+}
+
+bool finite_positive(float v) {
+  return std::isfinite(v) && v > 0.0f;
+}
+
+std::string edge_text(std::size_t index, const Edge& e) {
+  return "edge " + std::to_string(index) + " (u = " + std::to_string(e.u) +
+         ", v = " + std::to_string(e.v) + ", w = " + std::to_string(e.w) + ")";
+}
+
+// The checks of check_params of sb_sequential.cpp, same conditions, same order, same text.
+void check_params(const SbParams& p, int trace_steps) {
+  if (p.algorithm != SbAlgorithm::ballistic && p.algorithm != SbAlgorithm::discrete) {
+    invalid("algorithm " + std::to_string(static_cast<int>(p.algorithm)) +
+            " is neither ballistic (0) nor discrete (1)");
+  }
+  if (p.replicas < 1) {
+    invalid("replicas = " + std::to_string(p.replicas) + " must be at least 1");
+  }
+  if (p.steps < 1) {
+    invalid("steps = " + std::to_string(p.steps) + " must be at least 1");
+  }
+  if (!finite_positive(p.dt)) {
+    invalid("dt = " + std::to_string(p.dt) + " must be finite and > 0");
+  }
+  if (!finite_positive(p.a0)) {
+    invalid("a0 = " + std::to_string(p.a0) + " must be finite and > 0");
+  }
+  if (!std::isfinite(p.c0) || p.c0 < 0.0f) {
+    invalid("c0 = " + std::to_string(p.c0) + " must be finite and >= 0 (0: automatic)");
+  }
+  if (p.eval_every < 0) {
+    invalid("eval_every = " + std::to_string(p.eval_every) + " must be >= 0");
+  }
+  if (p.first_replica < 0) {
+    invalid("first_replica = " + std::to_string(p.first_replica) + " is negative");
+  }
+  if (p.first_replica > kReplicaIndexLimit - p.replicas) {
+    invalid("first_replica + replicas = " + std::to_string(p.first_replica) + " + " +
+            std::to_string(p.replicas) + " exceeds 2^32");
+  }
+  if (trace_steps < 0 || trace_steps > p.steps) {
+    invalid("trace_steps = " + std::to_string(trace_steps) +
+            " is outside [0, steps = " + std::to_string(p.steps) + "]");
+  }
+}
+
+using MatmulDesc = gpu::Descriptor<cublasLtMatmulDesc_t, cublasLtMatmulDescDestroy>;
+using Layout = gpu::Descriptor<cublasLtMatrixLayout_t, cublasLtMatrixLayoutDestroy>;
+using Preference = gpu::Descriptor<cublasLtMatmulPreference_t, cublasLtMatmulPreferenceDestroy>;
+
+template <class T>
+std::string attribute(const cublasLtMatmulAlgo_t& algo, cublasLtMatmulAlgoConfigAttributes_t attr) {
+  T value{};
+  std::size_t written = 0;
+  if (cublasLtMatmulAlgoConfigGetAttribute(&algo, attr, &value, sizeof(value), &written) !=
+          CUBLAS_STATUS_SUCCESS ||
+      written != sizeof(value)) {
+    return "?";
+  }
+  return std::to_string(value);
+}
+
+std::string describe(const cublasLtMatmulAlgo_t& algo) {
+  return "id=" + attribute<std::int32_t>(algo, CUBLASLT_ALGO_CONFIG_ID) +
+         " tile=" + attribute<std::uint32_t>(algo, CUBLASLT_ALGO_CONFIG_TILE_ID) +
+         " splitk=" + attribute<std::int32_t>(algo, CUBLASLT_ALGO_CONFIG_SPLITK_NUM) +
+         " stages=" + attribute<std::uint32_t>(algo, CUBLASLT_ALGO_CONFIG_STAGES_ID);
+}
+
+}  // namespace
+
+M2Layout m2_layout(std::int64_t n, int size, int rank) {
+  if (n < 1 || n > INT32_MAX || size < 1 || rank < 0 || rank >= size) {
+    invalid("invalid row layout");
+  }
+  const auto unit = gpu::kSbFp32PadMultiple * size;
+  const auto padded = (n + unit - 1) / unit * unit;
+  if (padded > INT32_MAX) {
+    invalid("N_pad = " + std::to_string(padded) + " exceeds 2^31 - 1");
+  }
+  const auto rows = padded / size;
+  return {padded, rows, rank * rows, std::clamp<std::int64_t>(n - rank * rows, 0, rows)};
+}
+
+namespace detail {
+
+M2Plan m2_plan(const Context& ctx, const Instance& inst, const SbParams& params,
+               const M2Options& options, int trace_steps) {
+  check_params(params, trace_steps);
+  if (params.algorithm != SbAlgorithm::discrete) {
+    invalid("only dSB (bSB on the GPU: phase 18)");
+  }
+  const auto& g = options.gpu;
+  if (g.check_threads < 0) {
+    invalid("check_threads = " + std::to_string(g.check_threads) +
+            " must be >= 0 (0: the default number of OpenMP threads)");
+  }
+  if (g.lt_candidates < 1 || g.lt_candidates > 8) {
+    invalid("lt_candidates = " + std::to_string(g.lt_candidates) + " is outside [1, 8]");
+  }
+  const auto checked = [](auto call) {
+    try {
+      return call();
+    } catch (const InvalidArgument& error) {
+      invalid(error.what());
+    }
+  };
+  const auto total = checked([&] { return total_weight(inst); });
+  if (const auto* graph = std::get_if<Graph>(&inst)) {
+    for (std::size_t k = 0; k < graph->edges.size(); ++k) {
+      const auto& e = graph->edges[k];
+      if (e.w < -127 || e.w > 127) {
+        invalid(edge_text(k, e) + ": weights must fit in INT8 (|w| <= 127)");
+      }
+    }
+    const auto norm = gpu::coupling_row_norm_max(inst);
+    if (norm > INT32_MAX) {
+      invalid("L = max_i sum_j |J_ij| = " + std::to_string(norm) +
+              " exceeds 2^31 - 1: the INT32 product would not be exact");
+    }
+  }
+  const auto c0 = params.c0 > 0 ? params.c0 : checked([&] { return auto_c0(inst); });
+  if (trace_steps != 0) {
+    invalid("trace_steps must be 0: M2 does not gather traces");
+  }
+  if (g.report) {
+    invalid("options.gpu.report must be null: M2 gathers rank reports");
+  }
+  if (options.fail_rank < -1 || options.fail_rank >= ctx.size) {
+    invalid("fail_rank must be in [-1, size)");
+  }
+  return {m2_layout(num_spins(inst), ctx.size, ctx.rank), total, c0};
+}
+
+struct BlockField::Impl {
+  gpu::CublasLtHandle handle;
+  DeviceBuffer<unsigned char> workspace{gpu::kSbInt8WorkspaceBytes};
+  std::int64_t rows, stride, count;
+  MatmulDesc desc;
+  Layout a, b, c;
+  std::vector<cublasLtMatmulHeuristicResult_t> algorithms;
+  std::vector<std::string> descriptions;
+};
+
+BlockField::BlockField(M2Layout layout, int replicas, int max_candidates)
+    : impl_(std::make_unique<Impl>()) {
+  auto& d = *impl_;
+  d.rows = layout.rows;
+  d.stride = layout.padded;
+  d.count = layout.rows * replicas;
+  const auto handle = d.handle.get();
+  const auto n_pad = d.rows;
+  SBMC_CUBLAS_CHECK(cublasLtMatmulDescCreate(d.desc.out(), CUBLAS_COMPUTE_32I, CUDA_R_32I));
+  const auto op_a = static_cast<std::int32_t>(CUBLAS_OP_T);
+  const auto op_b = static_cast<std::int32_t>(CUBLAS_OP_N);
+  SBMC_CUBLAS_CHECK(cublasLtMatmulDescSetAttribute(d.desc.get(), CUBLASLT_MATMUL_DESC_TRANSA, &op_a,
+                                                   sizeof(op_a)));
+  SBMC_CUBLAS_CHECK(cublasLtMatmulDescSetAttribute(d.desc.get(), CUBLASLT_MATMUL_DESC_TRANSB, &op_b,
+                                                   sizeof(op_b)));
+  const auto n = static_cast<std::uint64_t>(n_pad);
+  const auto r = static_cast<std::uint64_t>(replicas);
+  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.a.out(), CUDA_R_8I, n, n, d.stride));
+  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.b.out(), CUDA_R_8I, n, r, n_pad));
+  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.c.out(), CUDA_R_32I, n, r, n_pad));
+  Preference preference;
+  SBMC_CUBLAS_CHECK(cublasLtMatmulPreferenceCreate(preference.out()));
+  const auto max_workspace = static_cast<std::uint64_t>(gpu::kSbInt8WorkspaceBytes);
+  SBMC_CUBLAS_CHECK(cublasLtMatmulPreferenceSetAttribute(preference.get(),
+                                                         CUBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES,
+                                                         &max_workspace, sizeof(max_workspace)));
+  // Offsets J + h*N_loc and S + h*N_loc*R guarantee 128-byte alignment, not 256.
+  const std::uint32_t alignment = 128;
+  for (auto attr :
+       {CUBLASLT_MATMUL_PREF_MIN_ALIGNMENT_A_BYTES, CUBLASLT_MATMUL_PREF_MIN_ALIGNMENT_B_BYTES}) {
+    SBMC_CUBLAS_CHECK(cublasLtMatmulPreferenceSetAttribute(preference.get(), attr, &alignment,
+                                                           sizeof(alignment)));
+  }
+  std::array<cublasLtMatmulHeuristicResult_t, 8> results{};
+  int returned = 0;
+  SBMC_CUBLAS_CHECK(cublasLtMatmulAlgoGetHeuristic(handle, d.desc.get(), d.a.get(), d.b.get(),
+                                                   d.c.get(), d.c.get(), preference.get(),
+                                                   max_candidates, results.data(), &returned));
+  for (int k = 0; k < returned; ++k) {
+    const auto& candidate = results[static_cast<std::size_t>(k)];
+    if (candidate.state == CUBLAS_STATUS_SUCCESS &&
+        candidate.workspaceSize <= gpu::kSbInt8WorkspaceBytes) {
+      d.algorithms.push_back(candidate);
+      d.descriptions.push_back(describe(candidate.algo));
+    }
+  }
+  if (d.algorithms.empty()) {
+    throw GpuError("cuBLASLt", static_cast<int>(CUBLAS_STATUS_NOT_SUPPORTED),
+                   "CUBLAS_STATUS_NOT_SUPPORTED", "no usable algorithm within 32 MiB",
+                   "cublasLtMatmulAlgoGetHeuristic", __FILE__, __LINE__);
+  }
+}
+
+BlockField::~BlockField() = default;
+
+int BlockField::candidates() const noexcept {
+  return static_cast<int>(impl_->algorithms.size());
+}
+
+void BlockField::run(int k, const std::int8_t* j, const std::int8_t* s, std::int32_t* f,
+                     cudaStream_t stream) const {
+  const auto& d = *impl_;
+  const auto& algo = d.algorithms.at(k).algo;
+  const std::int32_t alpha = 1;
+  for (std::int64_t col = 0; col < d.stride; col += d.rows, s += d.count) {
+    const std::int32_t beta = col != 0;
+    SBMC_CUBLAS_CHECK(cublasLtMatmul(d.handle.get(), d.desc.get(), &alpha, j + col, d.a.get(), s,
+                                     d.b.get(), &beta, f, d.c.get(), f, d.c.get(), &algo,
+                                     d.workspace.data(), d.workspace.bytes(), stream));
+  }
+}
+
+gpu::SbGpuReport BlockField::tune(const std::int8_t* j, const std::int8_t* s, std::int32_t* f,
+                                  cudaStream_t stream) const {
+  const auto start = Clock::now();
+  gpu::EventTimer timer;
+  int chosen = 0;
+  double best = std::numeric_limits<double>::infinity();
+  for (int k = 0; k < candidates(); ++k) {
+    run(k, j, s, f, stream);
+    for (int rep = 0; rep < 3; ++rep) {
+      timer.start(stream);
+      run(k, j, s, f, stream);
+      timer.stop(stream);
+      const auto cost = timer.elapsed_ms();
+      if (cost < best) {
+        best = cost;
+        chosen = k;
+      }
+    }
+  }
+  return {"lt_int8_blocks", impl_->descriptions[chosen], candidates(), chosen,
+          milliseconds(start, Clock::now())};
+}
+
+}  // namespace detail
+
+namespace {
+
+void check_memory(const Context& ctx, M2Layout l, const SbParams& p, const Exchange& ex) {
+  if (ctx.device < 0 || ctx.device >= gpu_device_count()) {
+    throw Error("no CUDA device (or no usable driver)");
+  }
+  SBMC_CUDA_CHECK(cudaSetDevice(ctx.device));
+  std::size_t free = 0, capacity = 0;
+  SBMC_CUDA_CHECK(cudaMemGetInfo(&free, &capacity));
+  // J, S[2], x/y/F/best, three energies, best step, flag, pressure, staging and margin.
+  std::size_t needed = gpu::kSbInt8WorkspaceBytes + 64 * kMiB;
+  const auto add = [&](std::size_t count, std::size_t bytes) {
+    std::size_t term = 0;
+    if (__builtin_mul_overflow(count, bytes, &term) ||
+        __builtin_add_overflow(needed, term, &needed)) {
+      throw Error("memory requirement overflows size_t");
+    }
+  };
+  add(l.rows, l.padded);
+  add(l.padded * p.replicas, 2);
+  add(l.rows * p.replicas, 13);
+  add(p.replicas, 29);
+  add(p.steps, 4);
+  add(ex.pinned_bytes(), 1);
+  if (needed > free) {
+    throw Error("the run needs " + std::to_string(needed) + " bytes on device " +
+                std::to_string(ctx.device) + ", " + std::to_string(free) + " are free");
+  }
+}
+
+struct State {
+  gpu::Stream stream;
+  DeviceBuffer<std::int8_t> j, signs[2], best;
+  DeviceBuffer<float> x, y, pressure;
+  DeviceBuffer<std::int32_t> field;
+  DeviceBuffer<long long> acc, energy, final;
+  DeviceBuffer<int> step;
+  DeviceBuffer<unsigned char> flag;
+  detail::BlockField product;
+  std::vector<gpu::EventTimer> events;
+  SbInt8Device d;
+
+  State(M2Layout l, const SbParams& p, int candidates)
+      : j(l.rows * l.padded),
+        signs{DeviceBuffer<std::int8_t>(l.padded * p.replicas),
+              DeviceBuffer<std::int8_t>(l.padded * p.replicas)},
+        best(l.rows * p.replicas),
+        x(best.size()),
+        y(best.size()),
+        pressure(p.steps),
+        field(best.size()),
+        acc(p.replicas),
+        energy(p.replicas),
+        final(p.replicas),
+        step(p.replicas),
+        flag(p.replicas),
+        product(l, p.replicas, candidates),
+        events(static_cast<std::size_t>(p.steps) + 1) {
+    const auto at = l.first * p.replicas;
+    d = {l.real,        l.rows,         p.replicas,
+         x.data(),      y.data(),       {signs[0].data() + at, signs[1].data() + at},
+         field.data(),  best.data(),    acc.data(),
+         energy.data(), final.data(),   step.data(),
+         flag.data(),   pressure.data()};
+  }
+
+  void init(const Instance& inst, M2Layout l, const SbParams& p, int device) {
+    const auto st = stream.get();
+    if (const auto* dense = std::get_if<DenseSpinGlass>(&inst)) {
+      gpu::generate_dense_j_int8(*dense, l.first, l.first + l.rows, l.padded, j.data(), st);
+    } else {
+      const auto rows = std::min(l.rows, 64 * kMiB / l.padded);
+      if (!rows) {
+        throw Error("one graph row exceeds the 64 MiB panel limit");
+      }
+      gpu::PinnedBuffer<std::int8_t> panel(rows * l.padded);
+      for (std::int64_t i = 0; i < l.rows; i += rows) {
+        const auto n = std::min(rows, l.rows - i);
+        dense_rows_int8(inst, l.first + i, l.first + i + n, l.padded, panel.span());
+        SBMC_CUDA_CHECK(cudaMemcpyAsync(j.data() + i * l.padded, panel.data(), n * l.padded,
+                                        cudaMemcpyHostToDevice, st));
+        SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
+      }
+    }
+    const auto schedule = pressure_schedule(p.a0, p.steps);
+    gpu::copy_to_device_async(pressure, std::span<const float>(schedule), stream);
+    for (auto& s : signs) {
+      SBMC_CUDA_CHECK(cudaMemsetAsync(s.data(), 0, s.bytes(), st));
+    }
+    int sms = 0;
+    SBMC_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, device));
+    detail::launch_m2_init(d, p.seed, p.first_replica, l.first, sms, st);
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
+  }
+
+  void run(Exchange& ex, const SbParams& p, float c0, int chosen) {
+    const auto st = stream.get();
+    const float dt_a0 = p.dt * p.a0;
+    for (int m = 0;; ++m) {
+      const bool last = m == p.steps;
+      const int cur = m % 2;
+      product.run(chosen, j.data(), signs[cur].data(), d.f, st);
+      if (d.n) {
+        gpu::detail::launch_sb_fp32_step(d, cur, m, p.dt, c0, dt_a0, !last, st);
+      }
+      events[m].start(st);
+      if (last) {
+        ex.sum(d.e_acc, p.replicas, st, false);
+      } else {
+        ex.step(d.e_acc, p.replicas, signs[1 - cur].data(), best.size(), st);
+      }
+      events[m].stop(st);
+      gpu::detail::launch_sb_fp32_balance(d, m, last, st);
+      if (last) {
+        if (d.n) {
+          gpu::detail::launch_sb_fp32_copy_best(d, cur, st);
+        }
+        break;
+      }
+    }
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
+  }
+
+  void check_device(const Context& ctx, Exchange& ex, int k, int chosen) {
+    const auto st = stream.get();
+    phase(ctx, [&] {
+      if (d.n) {
+        gpu::detail::launch_sb_fp32_check_load(d, k, st);
+      }
+    });
+    phase(ctx, [&] { ex.gather(signs[k].data(), best.size(), st); });
+    phase(ctx, [&] {
+      product.run(chosen, j.data(), signs[k].data(), d.f, st);
+      if (d.n) {
+        gpu::detail::launch_sb_fp32_check_energy(d, k, st);
+      }
+    });
+    phase(ctx, [&] { ex.sum(d.e_acc, d.replicas, st, true); });
+  }
+};
+
+// One replica at a time lands directly in the final row order. Split even that window
+// when necessary so that counts and byte offsets fit MPI 3.1 int arguments.
+template <class T>
+void gather_rows(const Context& ctx, M2Layout l, std::int64_t n, int replicas,
+                 const std::vector<T>& local, std::vector<T>& global, MPI_Datatype type,
+                 std::vector<int>& counts, std::vector<int>& offsets) {
+  constexpr std::int64_t width = INT_MAX / sizeof(T);
+  for (std::int64_t begin = 0; begin < n; begin += width) {
+    const auto end = std::min(n, begin + width);
+    for (int h = 0; h < ctx.size; ++h) {
+      const auto lo = std::max(begin, h * l.rows);
+      const auto hi = std::min(end, (h + 1) * l.rows);
+      counts[h] = hi > lo ? static_cast<int>(hi - lo) : 0;
+      offsets[h] = hi > lo ? static_cast<int>(lo - begin) : 0;
+    }
+    const int count = counts[ctx.rank];
+    const auto skip = std::max<std::int64_t>(0, begin - l.first);
+    for (int r = 0; r < replicas; ++r) {
+      const auto* src = count ? local.data() + r * l.rows + skip : nullptr;
+      auto* dst = ctx.rank == 0 ? global.data() + r * n + begin : nullptr;
+      mpi_check(
+          MPI_Gatherv(src, count, type, dst, counts.data(), offsets.data(), type, 0, ctx.comm),
+          "MPI_Gatherv rows");
+    }
+  }
+}
+
+struct Host {
+  std::vector<long long> energy, final, check;
+  std::vector<int> step, counts, offsets;
+  std::vector<Spin> best;
+  std::vector<float> x, y;
+
+  void download(State& s, bool device, bool state) {
+    const auto copy = [&](auto& target, const auto& source) {
+      target.resize(source.size());
+      gpu::copy_to_host_async(std::span(target), source, s.stream);
+    };
+    copy(energy, s.energy);
+    copy(final, s.final);
+    copy(step, s.step);
+    if (device) {
+      copy(check, s.acc);
+    }
+    copy(best, s.best);
+    if (state) {
+      copy(x, s.x);
+      copy(y, s.y);
+    }
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(s.stream.get()));
+    for (auto& e : check) {
+      e = -e / 2;
+    }
+  }
+
+  void collect_best(const Context& ctx, M2Layout l, std::int64_t n, int r, SbResult& out) {
+    phase(ctx, [&] {
+      counts.resize(ctx.size);
+      offsets.resize(ctx.size);
+      if (ctx.rank == 0) {
+        out.best_spins.resize(n * r);
+      }
+    });
+    gather_rows(ctx, l, n, r, best, out.best_spins, MPI_INT8_T, counts, offsets);
+  }
+
+  void collect_state(const Context& ctx, M2Layout l, std::int64_t n, int r, SbResult& out) {
+    phase(ctx, [&] {
+      if (ctx.rank == 0) {
+        out.final_x.resize(n * r);
+        out.final_y.resize(n * r);
+      }
+    });
+    gather_rows(ctx, l, n, r, x, out.final_x, MPI_FLOAT, counts, offsets);
+    gather_rows(ctx, l, n, r, y, out.final_y, MPI_FLOAT, counts, offsets);
+  }
+};
+
+// Root checks the direct cuts in parallel. Rethrow outside the parallel region, in replica
+// order. A device mismatch takes priority, even if a direct cut would also disagree.
+std::string check_root(const Instance& inst, const Host& h, SbResult& out, int threads) {
+  const int r = out.replicas;
+  std::vector<std::int64_t> cuts(r);
+  out.per_replica.resize(r);
+  for (int i = 0; i < r; ++i) {
+    cuts[i] = (out.total_weight - h.energy[i]) / 2;
+    out.per_replica[i] = {h.energy[i], cuts[i], h.step[i], (out.total_weight - h.final[i]) / 2};
+  }
+  std::vector<int> selected;
+  if (!h.check.empty()) {
+    selected = gpu::detail::host_check_replicas(cuts);
+  } else {
+    selected.resize(r);
+    std::iota(selected.begin(), selected.end(), 0);
+  }
+  std::vector<std::int64_t> direct(r);
+  std::vector<std::exception_ptr> errors(r);
+  const int count = static_cast<int>(selected.size());
+  const int team = std::min(count, threads ? threads : omp_get_max_threads());
+#pragma omp parallel num_threads(team)
+  {
+#pragma omp single
+    out.threads = omp_get_num_threads();
+#pragma omp for schedule(static)
+    for (int k = 0; k < count; ++k) {
+      const int i = selected[k];
+      try {
+        direct[i] =
+            cut_direct(inst, std::span<const Spin>(out.best_spins.data() + i * out.n, out.n));
+      } catch (...) {
+        errors[i] = std::current_exception();
+      }
+    }
+  }
+  for (int i : selected) {
+    if (errors[i]) {
+      std::rethrow_exception(errors[i]);
+    }
+    if (direct[i] != cuts[i]) {
+      return "replica " + std::to_string(i) + ": the direct cut gives " +
+             std::to_string(direct[i]) + ", (W - best_energy) / 2 gives " + std::to_string(cuts[i]);
+    }
+  }
+  return {};
+}
+
+void reports(const Context& ctx, const gpu::SbGpuReport& report, SolveTimes times, double comm,
+             M1Result& output) {
+  std::array<char, 512> text{};
+  std::vector<char> names;
+  std::vector<double> values;
+  std::vector<int> integers;
+  phase(ctx, [&] {
+    const auto name = gpu_device_info(ctx.device).name;
+    std::snprintf(text.data(), 256, "%s", name.c_str());
+    std::snprintf(text.data() + 256, 256, "%s", report.algorithm.c_str());
+    if (ctx.rank == 0) {
+      names.resize(text.size() * ctx.size);
+      values.resize(std::size_t{5} * ctx.size);
+      integers.resize(std::size_t{3} * ctx.size);
+      output.ranks.resize(ctx.size);
+    }
+  });
+  const double local[] = {times.prep_ms, times.run_ms, times.check_ms, comm, report.tuning_ms};
+  const int fields[] = {ctx.device, report.candidates, report.chosen};
+  mpi_check(MPI_Gather(fields, 3, MPI_INT, integers.data(), 3, MPI_INT, 0, ctx.comm),
+            "MPI_Gather device and algorithm");
+  mpi_check(MPI_Gather(text.data(), 512, MPI_CHAR, names.data(), 512, MPI_CHAR, 0, ctx.comm),
+            "MPI_Gather names");
+  mpi_check(MPI_Gather(local, 5, MPI_DOUBLE, values.data(), 5, MPI_DOUBLE, 0, ctx.comm),
+            "MPI_Gather reports");
+  phase(ctx, [&] {
+    auto& out = output.result;
+    for (std::size_t h = 0; h < output.ranks.size(); ++h) {
+      auto& rank = output.ranks[h];
+      const auto* v = values.data() + h * 5;
+      const auto* ids = integers.data() + h * 3;
+      const auto* label = names.data() + h * 512;
+      rank.rank = static_cast<int>(h);
+      rank.gpu_name = label;
+      rank.device = ids[0];
+      rank.replicas = out.replicas;
+      rank.first_replica = out.first_replica;
+      rank.times = {v[0], v[1], v[2]};
+      rank.comm_ms = v[3];
+      rank.threads = h == 0 ? out.threads : 0;
+      rank.report = {report.product, label + 256, ids[1], ids[2], v[4]};
+      out.times.prep_ms = std::max(out.times.prep_ms, v[0]);
+      out.times.run_ms = std::max(out.times.run_ms, v[1]);
+      out.times.check_ms = std::max(out.times.check_ms, v[2]);
+      output.comm_ms = std::max(output.comm_ms, v[3]);
+    }
+  });
+}
+
+}  // namespace
+
+M1Result run_m2(const Context& ctx, Exchange& ex, const Instance& inst, const SbParams& params,
+                const M2Options& options, int trace_steps) {
+  const auto validation = Clock::now();
+  detail::M2Plan plan{};
+  std::array<char, 1024> failure{};
+  try {
+    plan = detail::m2_plan(ctx, inst, params, options, trace_steps);
+  } catch (const InvalidArgument&) {
+    throw;  // Identical on all ranks, before any collective.
+  } catch (const std::exception& error) {
+    // A host allocation in the row norm calculation can fail on just one rank.
+    std::snprintf(failure.data(), failure.size(), "validation: %s", error.what());
+  }
+  detail::agree(ctx, failure);
+  const auto l = plan.layout;
+  const auto n = num_spins(inst);
+  const auto r = params.replicas;
+  const bool device = options.gpu.check == gpu::SbGpuCheck::device;
+  const bool state = options.gather_final_state && options.gpu.keep_final_state;
+  mpi_check(MPI_Barrier(ctx.comm), "MPI_Barrier");
+  const auto start = Clock::now();
+  std::optional<State> storage;
+  phase(ctx, [&] {
+    check_memory(ctx, l, params, ex);
+    storage.emplace(l, params, options.gpu.lt_candidates);
+    storage->init(inst, l, params, ctx.device);
+  });
+  auto& s = *storage;
+  const auto st = s.stream.get();
+  gpu::SbGpuReport report;
+  phase(ctx, [&] { ex.gather(s.signs[0].data(), s.best.size(), st); });
+  phase(ctx, [&] {
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
+    report = s.product.tune(s.j.data(), s.signs[0].data(), s.d.f, st);
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
+  });
+  const auto t1 = Clock::now();
+  try {
+    s.run(ex, params, plan.c0, report.chosen);
+  } catch (const std::exception& error) {
+    // The only abort in the library. A peer may already be waiting for this rank in a
+    // different collective. Adding a status reduction at each step would serialize NCCL.
+    std::fprintf(stderr, "run_m2: rank %d: %s\n", ctx.rank, error.what());
+    std::fflush(stderr);
+    MPI_Abort(ctx.comm, 1);
+    throw;
+  }
+  const auto t2 = Clock::now();
+  double comm = 0;
+  Host host;
+  if (device) {
+    s.check_device(ctx, ex, 1 - params.steps % 2, report.chosen);
+  }
+  phase(ctx, [&] {
+    for (const auto& timer : s.events) {
+      comm += timer.elapsed_ms();
+    }
+    host.download(s, device, state);
+  });
+  // All ranks hold the same reduced energies. Broadcast the first discrepancy before
+  // gathering any rows so that every rank reports the same internal error.
+  if (device) {
+    auto k = gpu::detail::first_energy_mismatch(host.energy, host.check);
+    mpi_check(MPI_Bcast(&k, 1, MPI_INT64_T, 0, ctx.comm), "MPI_Bcast device check");
+    if (k >= 0) {
+      throw Error("run_m2: internal error: replica " + std::to_string(k) +
+                  ": the device check gives energy " + std::to_string(host.check[k]) +
+                  ", best_energy is " + std::to_string(host.energy[k]));
+    }
+  }
+  M1Result output;
+  auto& out = output.result;
+  // Best signs are check inputs even when the caller discards them. Defer the optional
+  // state and report gathers until the check and the injected failure phase both succeed.
+  host.collect_best(ctx, l, n, r, out);
+  std::array<char, 1024> mismatch{};
+  phase(ctx, [&] {
+    if (ctx.rank == 0) {
+      out.n = n;
+      out.replicas = r;
+      out.first_replica = params.first_replica;
+      out.steps = params.steps;
+      out.c0 = plan.c0;
+      out.total_weight = plan.total;
+      const auto reason = check_root(inst, host, out, options.gpu.check_threads);
+      std::snprintf(mismatch.data(), mismatch.size(), "%s", reason.c_str());
+      if (!options.gather_spins) {
+        std::vector<Spin>().swap(out.best_spins);
+      }
+    }
+  });
+  mpi_check(MPI_Bcast(mismatch.data(), static_cast<int>(mismatch.size()), MPI_CHAR, 0, ctx.comm),
+            "MPI_Bcast check");
+  if (mismatch[0]) {
+    throw Error(std::string("run_m2: internal error: ") + mismatch.data());
+  }
+  phase(ctx, [&] {
+    if (ctx.rank == options.fail_rank) {
+      throw Error("injected failure");
+    }
+  });
+  if (state) {
+    host.collect_state(ctx, l, n, r, out);
+  }
+  const SolveTimes times{milliseconds(validation, t1), milliseconds(t1, t2),
+                         milliseconds(t2, Clock::now())};
+  reports(ctx, report, times, comm, output);
+  if (ctx.rank == 0) {
+    output.solve_ms = milliseconds(start, Clock::now());
+  }
+  return output;
+}
+
+}  // namespace sbmc::multi

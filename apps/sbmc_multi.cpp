@@ -2,9 +2,15 @@
 // GPU, launched with mpiexec. Mode m1 (F16-C1) is the replica decomposition of section 13.2 of the
 // reference document: every rank runs one of the GPU variants g1, g2 (default), g4 or g5 on the
 // whole instance with a contiguous range of the global replicas (sbmc::multi::run_m1), and rank 0
-// gathers the results. Mode m2 (row decomposition) comes with F16-C2.
+// gathers the results. Mode m2 (section 13.3) partitions the rows of G2, keeps every replica
+// and exchanges signs and energy sums via MPI or NCCL. The exchange is reused across calls.
+// NCCL is the default when built and requires distinct GPUs. Otherwise MPI is the default.
+// For m2, variant is m2-<exchange>, t_comm_ms is the largest run-only exchange time, and
+// rank lines start with "sbmc_multi: m2" and end in "exchange=<name> rows=<n_loc> comm_ms=<t>".
+// A failure inside the M2 step loop aborts the communicator (see run_m2).
 //
-//   mpiexec -n P sbmc_multi --mode m1 (--instance FILE | --dense N --instance-seed S |
+//   mpiexec -n P sbmc_multi --mode m1|m2 [--exchange mpi|nccl]
+//            (--instance FILE | --dense N --instance-seed S |
 //            --sparse N --density P --instance-seed S) --algo dsb --replicas R --steps M
 //            --dt auto|X [--dt-factor F] [--c0 auto|lambda|X] [--a0 X] [--variant g1|g2|g4|g5]
 //            [--lt-candidates K] [--bit-encoding auto|1|2] [--bit-config auto|NAME]
@@ -59,7 +65,7 @@
 #include <sbmc/sparse.hpp>
 #include <sbmc/spectrum.hpp>
 
-#include "multi/multi.hpp"
+#include "multi/m2.hpp"
 
 namespace {
 
@@ -69,6 +75,7 @@ constexpr std::array<std::string_view, 3> kBitConfigs = {"warp_rows", "tile_smal
 
 struct Options {
   std::string mode, instance_file, name;
+  std::string exchange = SBMC_WITH_NCCL ? "nccl" : "mpi";
   std::int64_t dense_n = 0, sparse_n = 0;
   std::uint64_t instance_seed = 0, threshold = 0;
   std::string density, algo;
@@ -387,10 +394,15 @@ bool same_output_file(const std::string& first, const std::string& second) {
 }
 
 std::string version_text() {
+#if SBMC_WITH_NCCL
+  constexpr auto nccl = SBMC_NCCL_VERSION;
+#else
+  constexpr auto nccl = "none";
+#endif
   return "sbmc_multi git_hash=" + std::string(sbmc::build_info::git_hash) +
          " dirty=" + std::to_string(sbmc::build_info::dirty) +
          " compiler=" + std::string(sbmc::build_info::compiler) +
-         " build_type=" + std::string(sbmc::build_info::build_type);
+         " build_type=" + std::string(sbmc::build_info::build_type) + " nccl=" + nccl;
 }
 
 class OptionError : public sbmc::Error {
@@ -410,15 +422,12 @@ void parse(CLI::App& app, Options& o, int argc, char** argv) {
     return has_line_break(value) ? "line breaks are not allowed (one CSV row per line)" : "";
   };
   app.set_version_flag("--version", version_text());
-  app.add_option("--mode", o.mode, "Multi-GPU mode: m1 (replica decomposition)")
+  app.add_option("--mode", o.mode, "m1: split replicas, m2: split rows (g2 only)")
       ->required()
-      ->check([](const std::string& mode) -> std::string {
-        if (mode == "m2") {
-          return "m2 is not available yet";
-        }
-        return mode == "m1" ? "" : "expected m1";
-      })
+      ->check(CLI::IsMember({"m1", "m2"}))
       ->callback_priority(CLI::CallbackPriority::First);
+  auto* exchange = app.add_option("--exchange", o.exchange, "Sign and energy exchange (m2 only)")
+                       ->check(CLI::IsMember({"mpi", "nccl"}));
   auto* file = app.add_option("--instance", o.instance_file, "Instance in rudy format");
   auto* dense = app.add_option("--dense", o.dense_n, "DenseSpinGlass with N spins")
                     ->transform(decimal)
@@ -462,8 +471,7 @@ void parse(CLI::App& app, Options& o, int argc, char** argv) {
                          "' (0 is not accepted: in the library c0 = 0 means automatic)";
       });
   app.add_option("--a0", o.a0, "Pressure coefficient")->check(float_value());
-  app.add_option("--variant", o.variant, "GPU variant (default: g2)")
-      ->check(CLI::IsMember({"g1", "g2", "g4", "g5"}));
+  app.add_option("--variant", o.variant, "GPU variant (default: g2)");
   auto* lt = app.add_option("--lt-candidates", o.lt_candidates, "cuBLASLt candidates (g2 only)")
                  ->transform(decimal);
   auto* encoding = app.add_option("--bit-encoding", o.bit_encoding, "G4 coupling encoding")
@@ -497,6 +505,12 @@ void parse(CLI::App& app, Options& o, int argc, char** argv) {
   app.add_option("--tag", o.tag, "Run tag in each result row")->check(no_line_break);
   app.parse(argc, argv);
 
+  require(o.mode != "m2" || o.variant == "g2", "--mode m2 supports --variant g2 only");
+  require(o.variant == "g1" || o.variant == "g2" || o.variant == "g4" || o.variant == "g5",
+          "--variant must be g1, g2, g4 or g5");
+  require(!exchange->count() || o.mode == "m2", "--exchange requires --mode m2");
+  require(o.mode != "m2" || o.exchange != "nccl" || SBMC_WITH_NCCL,
+          "--exchange nccl requires a build with NCCL");
   require(file->count() || dense->count() || sparse->count(),
           "an instance is required: use --instance, --dense or --sparse");
   require(!instance_seed->count() || dense->count() || sparse->count(),
@@ -613,15 +627,21 @@ struct RunInfo {
 };
 
 void print_reports(const multi::Context& ctx, std::int64_t call, const multi::M1Result& outcome,
-                   const std::vector<int>& local_ranks) {
+                   const std::vector<int>& local_ranks, const Options& o) {
   for (const auto& r : outcome.ranks) {
-    std::cerr << "sbmc_multi: m1 call=" << call << " rank=" << r.rank << " size=" << ctx.size
-              << " local_rank=" << local_ranks[r.rank] << " device=" << r.device
-              << " gpu=" << r.gpu_name << " replicas=" << r.replicas
+    std::cerr << "sbmc_multi: " << o.mode << " call=" << call << " rank=" << r.rank
+              << " size=" << ctx.size << " local_rank=" << local_ranks[r.rank]
+              << " device=" << r.device << " gpu=" << r.gpu_name << " replicas=" << r.replicas
               << " first_replica=" << r.first_replica << " product=" << r.report.product
               << " algorithm=" << r.report.algorithm << " tuning_ms=" << fixed3(r.report.tuning_ms)
               << " t_prep_ms=" << fixed3(r.times.prep_ms) << " t_run_ms=" << fixed3(r.times.run_ms)
-              << " t_check_ms=" << fixed3(r.times.check_ms) << '\n';
+              << " t_check_ms=" << fixed3(r.times.check_ms);
+    if (o.mode == "m2") {
+      const auto layout = multi::m2_layout(outcome.result.n, ctx.size, r.rank);
+      std::cerr << " exchange=" << o.exchange << " rows=" << layout.real
+                << " comm_ms=" << fixed3(r.comm_ms);
+    }
+    std::cerr << '\n';
   }
 }
 
@@ -752,6 +772,15 @@ void run(const multi::Context& ctx, const Options& o) {
     inst = read_instance(o);
     n = sbmc::num_spins(inst);
   });
+  std::unique_ptr<multi::Exchange> exchange;
+  if (o.mode == "m2") {
+    const auto layout = multi::m2_layout(n, ctx.size, ctx.rank);
+    if (o.replicas < 1) {
+      throw sbmc::InvalidArgument("run_m2: replicas = " + std::to_string(o.replicas) +
+                                  " must be at least 1");
+    }
+    exchange = multi::make_exchange(ctx, o.exchange, o.replicas, layout.rows * o.replicas);
+  }
   RunInfo info;
   if (o.dt == "auto" || o.c0 == "lambda") {
     std::array<double, 2> bounds{};
@@ -794,10 +823,12 @@ void run(const multi::Context& ctx, const Options& o) {
     options.gpu.spmm_alg = o.spmm_alg.back() - '1';
   }
 
+  multi::M2Options rows;
+  rows.gpu = options.gpu;
   std::vector<int> local_ranks;
   root_phase(ctx, [&] {
     info.name = instance_name(o);
-    info.variant = "m1-" + o.variant;
+    info.variant = exchange ? "m2-" + std::string(exchange->name()) : "m1-" + o.variant;
     info.environment = process_environment();
     info.omp_places = environment_variable("OMP_PLACES");
     info.omp_proc_bind = environment_variable("OMP_PROC_BIND");
@@ -821,13 +852,14 @@ void run(const multi::Context& ctx, const Options& o) {
       }
     });
     params.first_replica = rep < 0 ? 0 : static_cast<std::int64_t>(rep) * o.replicas;
-    const auto outcome = multi::run_m1(ctx, inst, params, options);
+    const auto outcome = exchange ? multi::run_m2(ctx, *exchange, inst, params, rows)
+                                  : multi::run_m1(ctx, inst, params, options);
     ++call;
     root_phase(ctx, [&] {
       if (call == 1) {
         info.gpu = sbmc::gpu_device_info(ctx.device);
       }
-      print_reports(ctx, call, outcome, local_ranks);
+      print_reports(ctx, call, outcome, local_ranks, o);
       if (rep >= 0) {
         emit_result(o, info, params, rep, utc_timestamp(time), outcome);
       }

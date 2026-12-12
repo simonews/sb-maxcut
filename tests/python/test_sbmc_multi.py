@@ -67,7 +67,8 @@ def test(args):
         print("SBMC_MULTI_VERDICT: SKIP (no CUDA device)")
         return 77
     completed(probe)
-    for name in ("multi.csv", "multi_replicas.csv", "run.csv", "run_replicas.csv"):
+    for name in ("m2.csv", "m2_replicas.csv",
+                 "multi.csv", "multi_replicas.csv", "run.csv", "run_replicas.csv"):
         (out / name).unlink(missing_ok=True)
     batch = common + ["--replicas", "33", "--reps", "2", "--warmup", "1", "--target", "0"]
     m1 = mpi + ["--mode", "m1"]
@@ -94,11 +95,43 @@ def test(args):
         for key in ("rep", "replica", "best_cut", "best_step", "final_cut"):
             assert a[key] == b[key], (key, a, b)
 
-    rejected(invoke(mpi + ["--mode", "m2"]), 2, "not available yet")
+    m2 = mpi + ["--mode", "m2"]
+    result = invoke(m2 + ["--exchange", "mpi"] + batch + ["--out", str(out / "m2.csv"),
+                                                          "--replica-out",
+                                                          str(out / "m2_replicas.csv")])
+    completed(result)
+    rows = read_rows(out / "m2.csv", RESULTS_COLUMNS_2)
+    assert len(rows) == 2, rows
+    reports = re.findall(r"^sbmc_multi: m2 call=(\d+) rank=(\d+) size=2 .* replicas=33 "
+                         r"first_replica=(\d+) product=lt_int8_blocks .* exchange=mpi "
+                         r"rows=(\d+) comm_ms=(\S+)$", result.stderr, re.M)
+    assert len(reports) == 6, result.stderr
+    for i, (call, rank, first, count, ms) in enumerate(reports):
+        assert (int(call), int(rank), int(first)) == (1 + i // 2, i % 2, 33 if i >= 4 else 0)
+        assert int(count) == (512 if rank == "0" else 288)
+        assert math.isfinite(float(ms)) and float(ms) >= 0
+    for k, row in enumerate(rows):
+        assert (row["variant"], row["ranks"], row["replicas"]) == ("m2-mpi", "2", "33")
+        assert int(row["rep"]) == k and int(row["first_replica"]) == k * 33
+        assert float(row["t_comm_ms"]) == max(float(r[-1]) for r in reports[2*k+2:2*k+4])
+    replicas = read_rows(out / "m2_replicas.csv", REPLICA_COLUMNS)
+    assert len(replicas) == 66
+    for a, b in zip(replicas, single):
+        assert a["variant"] == "m2-mpi"
+        for key in REPLICA_COLUMNS:
+            if key not in ("variant", "timestamp"):
+                assert a[key] == b[key], (key, a, b)
+    version = invoke([str(args.multi.resolve()), "--version"])
+    completed(version)
+    assert re.search(r"\bnccl=(none|\d+\.\d+\.\d+)\b", version.stdout), version.stdout
+    if "nccl=none" in version.stdout:
+        rejected(invoke(m2 + batch + ["--exchange", "nccl"]), 2, "requires a build with NCCL")
+    rejected(invoke(m1 + batch + ["--exchange", "mpi"]), 2, "--exchange requires --mode m2")
     invalid_variant = batch.copy()
     invalid_variant[invalid_variant.index("--variant") + 1] = "g3"
     rejected(invoke(m1 + invalid_variant), 2, "--variant")
     invalid_variant[invalid_variant.index("--variant") + 1] = "g4"
+    rejected(invoke(m2 + invalid_variant), 2, "--mode m2 supports --variant g2 only")
     rejected(invoke(m1 + invalid_variant + ["--lt-candidates", "2"]), 2,
              "--lt-candidates requires --variant g2")
     rejected(invoke(m1 + common + ["--replicas", "1"]), 1,

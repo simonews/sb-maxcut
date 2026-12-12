@@ -60,6 +60,7 @@ struct RankReport {
   SolveTimes times;
   gpu::SbGpuReport report;
   int threads;
+  double comm_ms = 0;  // M2 exchanges during run; zero for M1.
 };
 
 struct M1Result {

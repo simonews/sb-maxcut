@@ -388,6 +388,7 @@ M1Result run_m1(const Context& ctx, const Instance& inst, const SbParams& params
     rank.report.candidates = ints[3];
     rank.report.chosen = ints[4];
     rank.report.tuning_ms = ms[3];
+    rank.comm_ms = 0;  // M1 exchanges nothing during the steps.
     rank.first_replica = firsts[k];
     rank.times = {ms[0], ms[1], ms[2]};
     rank.gpu_name.assign(text);

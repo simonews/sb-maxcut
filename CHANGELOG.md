@@ -3,6 +3,31 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F16-R2] - 2026-12-12
+
+### Added
+
+- M2 splits padded rows of G2 across MPI ranks, accumulates INT8 block products in INT32
+  and exchanges signs and energy sums using staged MPI or in-place NCCL collectives.
+- Toolkit venv setup for nvidia-nccl-cu13, M2 layout, field, T9 and recovery tests, and
+  laptop validation with memcheck and replica comparisons against G2.
+
+### Changed
+
+- sbmc_multi accepts --mode m2 and --exchange, reports NCCL availability and records the
+  maximum per-rank exchange time during the steps and final evaluation in t_comm_ms.
+- The MPI extension can link NCCL from the toolkit venv. M1 and the CSV schemas are unchanged.
+
+### Notes
+
+- Expected test counts: CPU 41, CUDA 59, T4 56, CUDA/T4 with MPI 66/63, with MPI and NCCL 67/64.
+- CPU and CPU-strict passed. Host emulation used real MPI with stand-ins for GPU operations.
+  CUDA and NCCL compilation, GPU execution, Compute Sanitizer and clang-format 18 remain
+  for integration. The laptop uses NCCL with one rank and staged MPI with up to three ranks.
+- Review by cldArchitect before the commit: clang-format 18 on six C++ files (layout only).
+  Built with Open MPI 4.1.6 and NCCL 2.28.9 from nvidia-nccl-cu13: 41, 59, 56, 66, 63, 67 and
+  64 tests, no warnings; the M2 init kernel has no stack or local memory.
+
 ## [F16-R1] - 2026-12-12
 
 ### Added
