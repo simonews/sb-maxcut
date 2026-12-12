@@ -81,3 +81,12 @@ if(WIN32)
     sbmc_copy_runtime_dlls(${_sbmc_app})
   endforeach()
 endif()
+
+if(SBMC_ENABLE_MPI)
+  add_executable(sbmc_multi sbmc_multi.cpp)
+  set_target_properties(sbmc_multi PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                              "${CMAKE_CURRENT_BINARY_DIR}")
+  add_dependencies(sbmc_multi sbmc_build_info)
+  target_include_directories(sbmc_multi PRIVATE "${PROJECT_BINARY_DIR}/generated")
+  target_link_libraries(sbmc_multi PRIVATE sbmc::flags sbmc::multi sbmc::cli11 sbmc::cuda_rpath)
+endif()

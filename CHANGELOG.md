@@ -3,6 +3,30 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F16-R1] - 2026-12-12
+
+### Added
+
+- Opt-in MPI with sbmc_multi and M1, which distributes globally indexed replicas across ranks
+  and gathers results and GPU reports on rank zero.
+- Asynchronous dense INT8 matrix generation on the GPU with the same Philox words as the host.
+- T9, generator and CLI tests, and a laptop script for single-GPU MPI validation and memcheck.
+
+### Changed
+
+- CUDA builds include the dense generator. MPI applications use the existing result schemas.
+
+### Notes
+
+- Registered tests: 41 CPU, 59 CUDA, 56 T4, 63 CUDA with MPI, and 60 T4 with MPI.
+- CUDA builds, device execution, Compute Sanitizer and clang-format 18 await integration.
+- Review by cldArchitect before the commit: the library target is `sbmc_multi_lib` (alias
+  `sbmc::multi`), since the executable is `sbmc_multi` and CMake rejects two targets with one
+  name (error of the F16-C1 specification, which named both `sbmc_multi`); `tts99_ms` stays
+  empty in the rows of sbmc_multi, as in sbmc_run; header comments for sbmc_multi, M1 and the
+  generator; clang-format 18. Built with Open MPI 4.1.6: 41, 59, 56, 63 and 60 tests, no
+  warnings.
+
 ## [F15-R2b] - 2026-12-12
 
 ### Fixed

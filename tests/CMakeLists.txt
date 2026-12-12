@@ -500,6 +500,40 @@ if(SBMC_ENABLE_CUDA)
   set_tests_properties(test_sb_sparse PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_sparse>")
 
+  add_executable(test_dense_gen gpu/test_dense_gen.cu)
+  set_target_properties(test_dense_gen PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                 "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_link_libraries(test_dense_gen PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu)
+  add_test(NAME test_dense_gen COMMAND test_dense_gen)
+  set_tests_properties(test_dense_gen PROPERTIES LABELS gpu SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_dense_gen>")
+
+  if(SBMC_ENABLE_MPI)
+    add_executable(test_m1 multi/test_m1.cpp)
+    set_target_properties(test_m1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                             "${CMAKE_CURRENT_BINARY_DIR}/multi")
+    target_compile_definitions(test_m1 PRIVATE "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\"")
+    target_link_libraries(test_m1 PRIVATE sbmc::flags sbmc::multi sbmc::cuda_rpath)
+    foreach(_sbmc_np IN ITEMS 1 2 3)
+      add_test(NAME test_m1_np${_sbmc_np}
+        COMMAND "${MPIEXEC_EXECUTABLE}" "${MPIEXEC_NUMPROC_FLAG}" "${_sbmc_np}"
+                ${SBMC_MPIEXEC_PREFLAGS} "$<TARGET_FILE:test_m1>" ${MPIEXEC_POSTFLAGS})
+      set_tests_properties(test_m1_np${_sbmc_np} PROPERTIES
+                           LABELS "gpu;mpi" SKIP_RETURN_CODE 77 PROCESSORS "${_sbmc_np}")
+    endforeach()
+    string(JOIN " " _sbmc_mpi_preflags ${SBMC_MPIEXEC_PREFLAGS})
+    string(JOIN " " _sbmc_mpi_postflags ${MPIEXEC_POSTFLAGS})
+    sbmc_add_python_test(test_sbmc_multi "gpu;mpi;apps"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+      ARGS "--multi" "$<TARGET_FILE:sbmc_multi>" "--run" "$<TARGET_FILE:sbmc_run>"
+           "--mpiexec" "${MPIEXEC_EXECUTABLE}" "--np-flag=${MPIEXEC_NUMPROC_FLAG}"
+           "--preflags=${_sbmc_mpi_preflags}" "--postflags=${_sbmc_mpi_postflags}"
+           "--gset" "${PROJECT_SOURCE_DIR}/data/gset/G1"
+           "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/multi")
+    set_tests_properties(test_sbmc_multi PROPERTIES PROCESSORS 2)
+    list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_m1>" "$<TARGET_FILE:sbmc_multi>")
+  endif()
+
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.
   add_executable(test_gpu_telemetry gpu/test_gpu_telemetry.cpp)
