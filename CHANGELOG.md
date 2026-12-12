@@ -3,6 +3,24 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F16-R3] - 2026-12-12
+
+### Added
+
+- Kaggle session for two T4 GPUs with M1 and M2 checks, NCCL transport reporting,
+  optional all_gather_perf, E11 measurements, telemetry and a laptop smoke mode.
+- E11 analysis and CPU regression test for scaling, communication, capacity and telemetry.
+  Incomplete comparisons are reported without discarding other measurements.
+
+### Notes
+
+- Expected test counts: CPU 42, CUDA 60, T4 57, CUDA/T4 with MPI and NCCL 68/65.
+- CPU and CPU-strict passed. Session checks used simulated commands and real Python analysis.
+  Real CUDA builds, GPU smoke, Kaggle, NCCL, nccl-tests and memcheck remain unverified.
+- Review by cldArchitect before the commit: the session workspace (second clone, toolkit and
+  build trees) moved from the output folder to a temporary folder, since /kaggle/working is
+  limited to 20 GB and archived; 42, 60, 57, 68 and 65 tests registered.
+
 ## [F16-R2] - 2026-12-12
 
 ### Added

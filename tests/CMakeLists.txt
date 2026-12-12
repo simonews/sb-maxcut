@@ -272,6 +272,8 @@ sbmc_add_python_test(test_sbmc_g3b python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3b")
 sbmc_add_python_test(test_sbmc_g5 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g5")
+sbmc_add_python_test(test_sbmc_e11 cpu
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e11")
 if(SBMC_ENABLE_CUDA)
   sbmc_add_python_test(test_sbmc_run_gpu "gpu;apps" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
                        ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
