@@ -479,31 +479,40 @@ void fields(const Instance& inst, int r) {
 
 void trajectories() {
   struct Case {
+    std::string name;
     Instance inst;
     int r, m;
   };
+  // F15-R1b: INT8 weights only (weighted_isolated_13.rudy has |w| = 2^31 - 1, rejected by (f2)).
+  // weighted_131 has |w| in [1, 127]; diluted_1031_p0.002 has isolated nodes (empty CSR rows).
   const std::vector<Case> cases = {
-      {gset_g1(), 33, 200},
-      {sbmc::diluted_spin_glass(1031, 7, sbmc::density_threshold(.05)), 17, 300},
-      {rudy("four_nodes.rudy"), 3, 20},
-      {rudy("weighted_isolated_13.rudy"), 5, 50}};
+      {"G1", gset_g1(), 33, 200},
+      {"diluted_1031_p0.05", sbmc::diluted_spin_glass(1031, 7, sbmc::density_threshold(.05)), 17,
+       300},
+      {"four_nodes", rudy("four_nodes.rudy"), 3, 20},
+      {"weighted_131", weighted_graph(131), 5, 50},
+      {"diluted_1031_p0.002", sbmc::diluted_spin_glass(1031, 7, sbmc::density_threshold(.002)), 5,
+       50}};
   SbGpuOptions o;
   o.keep_final_state = true;
   int same = 0, total = 0;
   for (const auto& c : cases) {
     for (int r : {c.r, 130}) {
-      auto p = params(r, c.m, .5f);
-      const auto got = run_sb_gpu_sparse(c.inst, p, o, 3);
-      const auto g2 = run_sb_gpu_int8(c.inst, p, o, 3);
-      const auto diff = first_difference(g2, got);
-      same += diff.empty();
-      ++total;
-      report(kEq, "G2 R=" + std::to_string(r), !kStrict || diff.empty(), diff);
-      if (kStrict && r == c.r) {
-        const auto c0 = sbmc::run_sb_sequential(c.inst, p, 3);
-        auto delta = first_difference(c0, got);
-        report(kT7, "C0 R=" + std::to_string(r), delta.empty(), delta);
-      }
+      const std::string key = c.name + " R=" + std::to_string(r);
+      guarded(kEq, "G2 " + key, [&] {
+        auto p = params(r, c.m, .5f);
+        const auto got = run_sb_gpu_sparse(c.inst, p, o, 3);
+        const auto g2 = run_sb_gpu_int8(c.inst, p, o, 3);
+        const auto diff = first_difference(g2, got);
+        same += diff.empty();
+        ++total;
+        report(kEq, "G2 " + key, !kStrict || diff.empty(), diff);
+        if (kStrict && r == c.r) {
+          const auto c0 = sbmc::run_sb_sequential(c.inst, p, 3);
+          auto delta = first_difference(c0, got);
+          report(kT7, "C0 " + key, delta.empty(), delta);
+        }
+      });
     }
   }
   std::printf("INFO G5_G2: %d/%d EQUAL\n", same, total);

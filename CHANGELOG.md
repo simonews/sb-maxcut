@@ -3,6 +3,16 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F15-R1b] - 2026-12-12
+
+### Fixed
+
+- The G5 trajectory tests used `weighted_isolated_13.rudy`, whose weights reach 2^31 - 1 and are
+  rejected by the INT8 precondition of G5 (and G2); the exception also skipped the remaining EQ,
+  T7 and INV checks. The case is replaced by a graph with |w| in [1, 127] and a diluted graph
+  with isolated nodes, and each case runs in its own guard. Error of the F15-C1 specification,
+  corrected by cldArchitect.
+
 ## [F15-R1] - 2026-12-12
 
 ### Added
