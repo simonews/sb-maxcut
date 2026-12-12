@@ -219,13 +219,18 @@ def check_tts(work):
     selected, summary = [], []
     config = g5.sc.config_id("dsb", 20, f=0.5, c0="sigma")
     for name in names:
-        for method, v, ident in (("dsb", "g2", config), ("sa", "c2", "sa_demo")):
-            selected.append(dict(tuning_instance=name, method=method, config_id=ident, steps=20,
-                                 f=0.5, c0_rule="sigma", target=1000))
+        for method, v, ident, level in (("dsb", "g2", config, 1000), ("sa", "c2", "sa_demo", 995)):
+            selected.append(dict(tuning_instance=name, method=method, level_permille=level,
+                                 config_id=ident, steps=20, f=0.5, c0_rule="sigma", target=1000))
             for f, p in zip(g5.e2.LEVELS, (0.25, 0.5, 0.75)):
                 summary.append(dict(instance=name, method=method, variant=v, config_id=ident,
                                     level_permille=f, target=1000, p_s=p, tts99_ms=30,
                                     tts99_lo_ms=20, tts99_hi_ms=60))
+        # F15-R2b: an SA configuration not chosen in E2, faster at 990 and without success at 1000.
+        for f, p, t in zip(g5.e2.LEVELS, (0.0, 0.5, 0.9), ("", 40, 12)):
+            summary.append(dict(instance=name, method="sa", variant="c2", config_id="sa_fast",
+                                level_permille=f, target=1000, p_s=p, tts99_ms=t,
+                                tts99_lo_ms=t and t / 2, tts99_hi_ms=t and t * 2))
     row_csv(e2 / "instances.csv", g5.sc.INSTANCE_COLUMNS,
             [dict(instance=name, target=1000) for name in names])
     row_csv(e2 / "selected.csv", g5.e2.SELECTED_COLUMNS, selected)
@@ -244,6 +249,10 @@ def check_tts(work):
         assert int(row["equal_cuts"]) == int(row["instance"] == "DemoA")
         assert math.isclose(float(row["speedup"]), 20.5 / 10.5)
         assert math.isclose(float(row["ratio_sa_g5"]), 30 / float(row["tts99_ms_g5"]))
+        assert (row["dsb_level"], row["sa_level"]) == ("1000", "995")
+        best_id, best_ms = ("sa_fast", 12) if row["level_permille"] == "990" else ("sa_demo", 30)
+        assert row["sa_best_config_id"] == best_id
+        assert math.isclose(float(row["ratio_sa_best_g5"]), best_ms / float(row["tts99_ms_g5"]))
     assert (work / "tts/plots/tts_g5.png").is_file()
     shutil.copyfile(work / "g2.toml", work / "original_g2.toml")
     tts_config(work, "g2", names)

@@ -21,6 +21,11 @@ uses E2's instances, selections and summary to compare the same target at all th
 levels. It writes g5_tts.csv and plots/tts_g5.png. Wilson bounds on P_s are transformed
 to TTS99 using median batch time; SA/G5 uses the conservative ratio interval. The
 bootstrap also resamples the measured batches. Undefined TTS and ratios use 'none'.
+F15-R2b: E2 chose each method's configuration at one level (dsb_level, sa_level). A row
+compares like with like only at dsb_level, against the best SA configuration of E2 at that
+level (sa_best_*, ratio_sa_best_g5; the minimum TTS99 over the SA grid, earliest row on
+ties). The columns *_sa keep the SA configuration chosen in E2 at every level. The plot
+shows each instance at its dsb_level: G2, G5 and the best SA.
 
 Checks cover schemas, series and instance names, complete groups, algorithm calls,
 skips, ceilings, profiling windows, campaign identity and E2 references. Invalid
@@ -79,7 +84,10 @@ TTS_FIELDS = ("instance", "level_permille", "config_id", "steps", "target", "equ
                 ("successes", "replicas_total", "p_s", "p_s_lo", "p_s_hi", "t_batch_ms",
                  "tts99_ms", "tts99_lo_ms", "tts99_hi_ms", "tts99_boot_lo_ms", "tts99_boot_hi_ms")),
               "p_s_sa", "tts99_ms_sa", "tts99_lo_ms_sa", "tts99_hi_ms_sa",
-              "ratio_sa_g5", "ratio_sa_g5_lo", "ratio_sa_g5_hi")
+              "ratio_sa_g5", "ratio_sa_g5_lo", "ratio_sa_g5_hi",
+              "dsb_level", "sa_level", "sa_best_config_id", "p_s_sa_best", "tts99_ms_sa_best",
+              "tts99_lo_ms_sa_best", "tts99_hi_ms_sa_best", "ratio_sa_best_g5",
+              "ratio_sa_best_g5_lo", "ratio_sa_best_g5_hi")
 
 
 def model_bytes(series, n, replicas, edges):
@@ -505,6 +513,7 @@ def e2_references(path, instances):
         if key[0] in instances:
             selected[key].append((where, row))
     wanted = {}
+    levels = {}
     for name in instances:
         if name not in targets:
             raise DataError(f"{path}: missing E2 instance {name}")
@@ -517,10 +526,22 @@ def e2_references(path, instances):
             if targets[name] != target:
                 raise DataError(f"{where}: inconsistent E2 target for {name}")
             wanted[name, method] = row["config_id"]
+            level = numeric(row, "level_permille", where, integer=True, positive=True)
+            if level not in e2.LEVELS:
+                raise DataError(f"{where}: E2 selection level {level} is not one of {e2.LEVELS}")
+            levels[name, method] = level
 
     summary = {}
+    best_sa = {}
     for where, row in read_rows(path / "e2_summary.csv", e2.SUMMARY_COLUMNS):
         key = row["instance"], row["method"]
+        if (key[0] in instances and key[1] == "sa" and row["tts99_ms"]
+                and numeric(row, "target", where, integer=True, positive=True)
+                == targets[key[0]]):
+            level = numeric(row, "level_permille", where, integer=True, positive=True)
+            time = numeric(row, "tts99_ms", where, positive=True)
+            if (key[0], level) not in best_sa or time < best_sa[key[0], level][0]:
+                best_sa[key[0], level] = (time, (where, row))
         if key not in wanted or wanted[key] != row["config_id"]:
             continue
         level = numeric(row, "level_permille", where, integer=True, positive=True)
@@ -536,7 +557,8 @@ def e2_references(path, instances):
             if (name, method, level) not in summary:
                 raise DataError(f"{path}/e2_summary.csv: missing {method.upper()} row for "
                                 f"{name} {config_id} level={level}")
-    return wanted, targets, summary
+    best = {key: entry for key, (_, entry) in best_sa.items()}
+    return wanted, targets, summary, levels, best
 
 
 def campaign_configs(path, root, variant):
@@ -587,16 +609,25 @@ def show_number(value):
     return "none" if value is None else value
 
 
-def tts_row(name, steps, target, ids, level, g5, g2, equal, e2_row, sa_row):
+def tts_row(name, steps, target, ids, level, g5, g2, equal, e2_row, sa_row, chosen, best_row):
     p_e2, (mid_e2, lo_e2, hi_e2) = reference_stats(e2_row)
     p_sa, sa = reference_stats(sa_row)
     ratio, lo, hi = ratio_interval(sa, (g5.tts99, g5.tts99_lo, g5.tts99_hi))
+    best_id, p_best, best = None, None, (None, None, None)
+    if best_row is not None:
+        best_id = best_row[1]["config_id"]
+        p_best, best = reference_stats(best_row)
+    ratio_best, lo_best, hi_best = ratio_interval(best, (g5.tts99, g5.tts99_lo, g5.tts99_hi))
     row = dict(instance=name, level_permille=level, config_id=ids[0], steps=steps, target=target,
                equal_cuts=int(equal), speedup=g2.t_batch / g5.t_batch,
                repro=int(g2.p_s == p_e2), p_s_e2=p_e2, sa_config_id=ids[1],
                tts99_e2_ms=mid_e2, tts99_e2_lo_ms=lo_e2, tts99_e2_hi_ms=hi_e2, p_s_sa=p_sa,
                tts99_ms_sa=sa[0], tts99_lo_ms_sa=sa[1], tts99_hi_ms_sa=sa[2],
-               ratio_sa_g5=ratio, ratio_sa_g5_lo=lo, ratio_sa_g5_hi=hi)
+               ratio_sa_g5=ratio, ratio_sa_g5_lo=lo, ratio_sa_g5_hi=hi,
+               dsb_level=chosen[0], sa_level=chosen[1], sa_best_config_id=best_id,
+               p_s_sa_best=p_best, tts99_ms_sa_best=best[0], tts99_lo_ms_sa_best=best[1],
+               tts99_hi_ms_sa_best=best[2], ratio_sa_best_g5=ratio_best,
+               ratio_sa_best_g5_lo=lo_best, ratio_sa_best_g5_hi=hi_best)
     for variant, stats in (("g5", g5), ("g2", g2)):
         values = (stats.successes, stats.total, stats.p_s, stats.p_s_lo, stats.p_s_hi,
                   stats.t_batch, stats.tts99, stats.tts99_lo, stats.tts99_hi,
@@ -610,16 +641,16 @@ def tts_row(name, steps, target, ids, level, g5, g2, equal, e2_row, sa_row):
 def tts_plot(out, rows):
     plt = e2.pyplot()
     fig, ax = plt.subplots(figsize=(8, 5))
-    points = [row for row in rows if row["level_permille"] == 995]
-    positive = [row[f"tts99_lo_ms_{m}"] for row in points for m in ("g2", "g5", "sa")
+    points = [row for row in rows if row["level_permille"] == row["dsb_level"]]
+    positive = [row[f"tts99_lo_ms_{m}"] for row in points for m in ("g2", "g5", "sa_best")
                 if isinstance(row[f"tts99_lo_ms_{m}"], (int, float))]
     floor = min(positive, default=1.0) / 2
     width = 0.24
-    for i, method in enumerate(("g2", "g5", "sa")):
+    for i, method in enumerate(("g2", "g5", "sa_best")):
         values = [row[f"tts99_ms_{method}"] for row in points]
         loc = [k + width * (i - 1) for k in range(len(points))]
         ax.bar(loc, [y - floor if y != "none" else 0 for y in values],
-               bottom=floor, width=width, label=method.upper())
+               bottom=floor, width=width, label=method.replace("_best", " (best)").upper())
         for x, y, row in zip(loc, values, points):
             if y == "none":
                 ax.text(x, floor, "n/a", ha="center", va="bottom", fontsize=7)
@@ -629,8 +660,10 @@ def tts_plot(out, rows):
                         color="black", capsize=3)
             if hi == "none":
                 ax.annotate("↑", (x, y), ha="center", va="bottom")
-    ax.set_xticks(range(len(points)), [row["instance"] for row in points])
-    ax.set(yscale="log", ylabel="TTS99 (ms)", title="995‰ of target · 95% Wilson bounds")
+    ax.set_xticks(range(len(points)),
+                  [f'{row["instance"]} ({row["level_permille"]}‰)' for row in points])
+    ax.set(yscale="log", ylabel="TTS99 (ms)",
+           title="Level chosen for dSB in E2 · best SA of E2 at that level · 95% Wilson bounds")
     ax.legend()
     save_png(plt, fig, out / "plots", "tts_g5")
 
@@ -648,7 +681,7 @@ def analyze_tts(args):
         if (point.id, point.steps, point.reps) != (other.id, other.steps, other.reps):
             raise DataError(f"{name}: G5 and G2 disagree on config_id, steps or reps")
 
-    selected, targets, baseline = e2_references(args.e2, g5)
+    selected, targets, baseline, levels, best_sa = e2_references(args.e2, g5)
     result = []
     for pos, name in enumerate(sorted(g5)):
         config = g5[name]
@@ -664,14 +697,17 @@ def analyze_tts(args):
             a = e2.level_statistics(fast, target, level, args.bootstrap, seed)
             b = e2.level_statistics(ref, target, level, args.bootstrap, seed)
             result.append(tts_row(name, config.steps, target, ids, level, a, b, equal,
-                                  baseline[name, "dsb", level], baseline[name, "sa", level]))
+                                  baseline[name, "dsb", level], baseline[name, "sa", level],
+                                  (levels[name, "dsb"], levels[name, "sa"]),
+                                  best_sa.get((name, level))))
     args.out.mkdir(parents=True, exist_ok=True)
     write_csv(args.out / "g5_tts.csv", TTS_FIELDS, result)
     tts_plot(args.out, result)
     for row in result:
         print("TTS {instance} level={level_permille} g2_ms={tts99_ms_g2} "
               "g5_ms={tts99_ms_g5} sa_ms={tts99_ms_sa} ratio_sa_g5={ratio_sa_g5} "
-              "equal_cuts={equal_cuts}".format(**row))
+              "equal_cuts={equal_cuts} dsb_level={dsb_level} sa_best_ms={tts99_ms_sa_best} "
+              "ratio_sa_best_g5={ratio_sa_best_g5}".format(**row))
     print("TTS_DONE")
 
 

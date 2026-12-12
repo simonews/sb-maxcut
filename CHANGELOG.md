@@ -3,6 +3,17 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F15-R2b] - 2026-12-12
+
+### Fixed
+
+- The TTS analysis of G5 compared every level with the SA configuration that E2 chose at its own
+  level; on G77 E2 chose SA at 995 per mille, so the 990 row used a slow SA configuration.
+  `g5_tts.csv` now records the selection levels (`dsb_level`, `sa_level`) and, at every level,
+  the best SA configuration of the E2 grid (`sa_best_*`, `ratio_sa_best_g5`); the plot shows
+  each instance at its dSB level against that best SA. Error of the F15-C2 specification,
+  corrected by cldArchitect; the measurements are unchanged.
+
 ## [F15-R2] - 2026-12-12
 
 ### Added
