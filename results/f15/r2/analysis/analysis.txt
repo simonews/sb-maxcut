@@ -1,0 +1,17 @@
+Roofs: DRAM read 186 GB/s, IMMA 1.09e+05 GOPS
+Timing points: E7 173, skipped G5 1, real pairs 90
+G5 faster on 47/90 real pairs
+Nsight profiles: 8, totals over step m=1, including its balance kernel
+Crossover uses the first crossing above 1 in log P and log ratio.
+E7 n=8000 R=1 threshold=0.20770948 interpolated G2 spread=1.012
+E7 n=8000 R=16 threshold=0.068360032 interpolated G2 spread=1
+E7 n=8000 R=64 threshold=0.0734722 interpolated G2 spread=1
+E7 n=8000 R=256 threshold=0.046050343 interpolated G2 spread=1.06
+E7 n=8000 R=1024 threshold=0.023484867 interpolated G2 spread=1
+E7 n=8000 R=2048 threshold=0.021218043 interpolated G2 spread=1.025
+E7 n=20000 R=1 threshold=0.2046683 interpolated G2 spread=1.016
+E7 n=20000 R=16 threshold=0.082113255 interpolated G2 spread=1
+E7 n=20000 R=64 threshold=0.088912461 interpolated G2 spread=1
+E7 n=20000 R=256 threshold=0.034494769 interpolated G2 spread=1.009
+E7 n=20000 R=1024 threshold=0.026722129 interpolated G2 spread=1
+E7 n=20000 R=2048 threshold=0.0098078285 interpolated G2 spread=1.002

@@ -1,0 +1,1 @@
+preset=cuda configure=0 build=0 ctest=0 warnings=0 total=58 failed=0 skipped=0 passed=58 expected=58 seconds=235 verdict=PASS

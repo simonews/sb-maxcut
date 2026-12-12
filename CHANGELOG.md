@@ -3,6 +3,67 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F15-R2b] - 2026-12-12
+
+### Fixed
+
+- The TTS analysis of G5 compared every level with the SA configuration that E2 chose at its own
+  level; on G77 E2 chose SA at 995 per mille, so the 990 row used a slow SA configuration.
+  `g5_tts.csv` now records the selection levels (`dsb_level`, `sa_level`) and, at every level,
+  the best SA configuration of the E2 grid (`sa_best_*`, `ratio_sa_best_g5`); the plot shows
+  each instance at its dSB level against that best SA. Error of the F15-C2 specification,
+  corrected by cldArchitect; the measurements are unchanged.
+
+## [F15-R2] - 2026-12-12
+
+### Added
+
+- E7 measures the G5/G2 crossover on nested sparse graphs, dense controls and real instances.
+  The laptop campaign records its stopping decisions, GPU ceilings and eight Nsight profiles.
+- G5 and G2 run the selected E2 dSB configurations on G23, G58, G60 and G77.
+  The analysis reports trajectory agreement, TTS99 and Wilson intervals against E2 SA.
+
+### Changed
+
+- Campaign manifests accept G5 for dSB.
+- Moved descriptor ownership to the shared GPU resources header for the solver and benchmarks.
+
+### Notes
+
+- Registered tests: 41 CPU, 58 CUDA and 55 T4. CUDA builds, GPU measurements and hardware
+  profiling require the laptop environment. Clang-format 18 is applied during integration.
+
+## [F15-R1b] - 2026-12-12
+
+### Fixed
+
+- The G5 trajectory tests used `weighted_isolated_13.rudy`, whose weights reach 2^31 - 1 and are
+  rejected by the INT8 precondition of G5 (and G2); the exception also skipped the remaining EQ,
+  T7 and INV checks. The case is replaced by a graph with |w| in [1, 127] and a diluted graph
+  with isolated nodes, and each case runs in its own guard. Error of the F15-C1 specification,
+  corrected by cldArchitect.
+
+## [F15-R1] - 2026-12-12
+
+### Added
+
+- G5 computes exact INT8 sparse fields in padded CSR with INT32 accumulation. The row-major
+  solver batches contiguous replicas and selects a cuSPARSE SpMM algorithm during preparation.
+- Generate nested diluted spin glasses with `--sparse N --density P --instance-seed S`.
+  Run G5 with `--variant g5` and optionally force an algorithm with `--spmm-alg alg1|alg2|alg3`.
+- Core, CLI and GPU tests cover the generator, CSR, field and trajectory checks. The laptop
+  procedure measures G5 and G2 and runs the standalone tests and Compute Sanitizer.
+
+### Changed
+
+- Documented the WMMA analysis inputs and outputs, tested malformed inputs and checked the
+  alignment constraints for panel configurations at compile time.
+
+### Notes
+
+- CPU and strict CPU each pass 40 tests. CUDA and T4 have 57 and 54 registered tests,
+  respectively. CUDA builds, device execution and sanitizers await a CUDA toolkit and hardware.
+
 ## [F14-R2] - 2026-12-08
 
 ### Added

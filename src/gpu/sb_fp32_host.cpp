@@ -60,6 +60,8 @@
 #include "gpu/sb_bits.hpp"
 #include "gpu/sb_fp32.hpp"
 #include "gpu/sb_int8.hpp"
+#include "gpu/sb_rows.hpp"
+#include "gpu/sb_sparse.hpp"
 #include "gpu/sb_tile.hpp"
 #include "gpu/sb_wmma.hpp"
 
@@ -678,6 +680,9 @@ namespace {
 
 // The optional parts of a product (phase 13), detected at compile time.
 template <class P>
+concept RowMajorProduct = requires { requires P::kRowMajor; };
+
+template <class P>
 concept FusedStepProduct =
     requires(P& product, const detail::SbDevice<typename P::S, typename P::F>& d, int cur, int m,
              float v, cudaStream_t stream) {
@@ -836,7 +841,11 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   std::vector<int> host_best_step(ur);
   std::vector<CheckStatus> status(ur);
 
-  detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
+  if constexpr (RowMajorProduct<Product>) {
+    detail::launch_sb_rows_init(d, params.seed, params.first_replica, sm_count, stream.get());
+  } else {
+    detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
+  }
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
 
   if constexpr (FusedStepProduct<Product>) {
@@ -855,24 +864,44 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
       product.step(d, cur, m, p_host[static_cast<std::size_t>(m)], dt, c0, dt_a0, stream.get());
     } else {
       product.run(d.s[cur], d.f);
-      detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
+      if constexpr (RowMajorProduct<Product>) {
+        detail::launch_sb_rows_step(d, cur, m, dt, c0, dt_a0, true, sm_count, stream.get());
+      } else {
+        detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
+      }
     }
     detail::launch_sb_fp32_balance(d, m, false, stream.get());
     if (m < trace_steps) {
       const std::size_t at = static_cast<std::size_t>(m) * un * ur;
-      SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_x.data() + at, un * sizeof(float), d.x,
-                                        un_pad * sizeof(float), un * sizeof(float), ur,
+      if constexpr (RowMajorProduct<Product>) {
+        const auto bytes = un * ur * sizeof(float);
+        SBMC_CUDA_CHECK(cudaMemcpyAsync(result.trace_x.data() + at, d.x, bytes,
                                         cudaMemcpyDeviceToHost, stream.get()));
-      SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_y.data() + at, un * sizeof(float), d.y,
-                                        un_pad * sizeof(float), un * sizeof(float), ur,
+        SBMC_CUDA_CHECK(cudaMemcpyAsync(result.trace_y.data() + at, d.y, bytes,
                                         cudaMemcpyDeviceToHost, stream.get()));
+      } else {
+        SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_x.data() + at, un * sizeof(float), d.x,
+                                          un_pad * sizeof(float), un * sizeof(float), ur,
+                                          cudaMemcpyDeviceToHost, stream.get()));
+        SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_y.data() + at, un * sizeof(float), d.y,
+                                          un_pad * sizeof(float), un * sizeof(float), ur,
+                                          cudaMemcpyDeviceToHost, stream.get()));
+      }
     }
   }
   const int last = steps % 2;  // s(M)
   product.run(d.s[last], d.f);
-  detail::launch_sb_fp32_step(d, last, steps, dt, c0, dt_a0, false, stream.get());
+  if constexpr (RowMajorProduct<Product>) {
+    detail::launch_sb_rows_step(d, last, steps, dt, c0, dt_a0, false, sm_count, stream.get());
+  } else {
+    detail::launch_sb_fp32_step(d, last, steps, dt, c0, dt_a0, false, stream.get());
+  }
   detail::launch_sb_fp32_balance(d, steps, true, stream.get());
-  detail::launch_sb_fp32_copy_best(d, last, stream.get());
+  if constexpr (RowMajorProduct<Product>) {
+    detail::launch_sb_rows_copy_best(d, last, sm_count, stream.get());
+  } else {
+    detail::launch_sb_fp32_copy_best(d, last, stream.get());
+  }
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
   const Clock::time_point t2 = Clock::now();
 
@@ -882,20 +911,43 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   if (device_check) {
     const int k = 1 - last;
     host_check_e.resize(ur);
-    detail::launch_sb_fp32_check_load(d, k, stream.get());
+    if constexpr (RowMajorProduct<Product>) {
+      detail::launch_sb_rows_check_load(d, k, sm_count, stream.get());
+    } else {
+      detail::launch_sb_fp32_check_load(d, k, stream.get());
+    }
     product.run(detail::sb_fp32_signs(d, k), d.f);
-    detail::launch_sb_fp32_check_energy(d, k, stream.get());
+    if constexpr (RowMajorProduct<Product>) {
+      detail::launch_sb_rows_check_energy(d, k, sm_count, stream.get());
+    } else {
+      detail::launch_sb_fp32_check_energy(d, k, stream.get());
+    }
     copy_to_host_async(std::span<long long>(host_check_e), e_acc, stream);
   }
   copy_to_host_async(std::span<long long>(host_best_e), best_e, stream);
   copy_to_host_async(std::span<int>(host_best_step), best_step, stream);
   copy_to_host_async(std::span<long long>(host_final_e), final_e, stream);
-  copy_columns(result.best_spins, best.data(), n, n_pad, replicas, stream.get());
+  const auto copy_state = [&](auto& host, const auto* device) {
+    if constexpr (RowMajorProduct<Product>) {
+      SBMC_CUDA_CHECK(cudaMemcpyAsync(host.data(), device, un * ur * sizeof(*device),
+                                      cudaMemcpyDeviceToHost, stream.get()));
+    } else {
+      copy_columns(host, device, n, n_pad, replicas, stream.get());
+    }
+  };
+  copy_state(result.best_spins, best.data());
   if (options.keep_final_state) {
-    copy_columns(result.final_x, d.x, n, n_pad, replicas, stream.get());
-    copy_columns(result.final_y, d.y, n, n_pad, replicas, stream.get());
+    copy_state(result.final_x, d.x);
+    copy_state(result.final_y, d.y);
   }
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
+  if constexpr (RowMajorProduct<Product>) {
+    detail::sb_rows_transpose(result.trace_x, un, ur);
+    detail::sb_rows_transpose(result.trace_y, un, ur);
+    detail::sb_rows_transpose(result.best_spins, un, ur);
+    detail::sb_rows_transpose(result.final_x, un, ur);
+    detail::sb_rows_transpose(result.final_y, un, ur);
+  }
   for (std::size_t r = 0; r < ur; ++r) {
     SbReplicaResult& out = result.per_replica[r];
     out.best_energy = host_best_e[r];
@@ -985,6 +1037,11 @@ SbResult run_sb_gpu_wmma(const Instance& inst, const SbParams& params, const SbG
     return run_engine<WmmaProduct<true>>(inst, params, options, trace_steps);
   }
   return run_engine<WmmaProduct<false>>(inst, params, options, trace_steps);
+}
+
+SbResult run_sb_gpu_sparse(const Instance& inst, const SbParams& params,
+                           const SbGpuOptions& options, int trace_steps) {
+  return run_engine<SparseProduct>(inst, params, options, trace_steps);
 }
 
 }  // namespace sbmc::gpu

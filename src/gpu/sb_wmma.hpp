@@ -56,7 +56,9 @@ constexpr bool sb_wmma_configs_valid() {
         c.replicas <= 0 || c.row_warps <= 0 || c.replica_warps <= 0 ||
         c.rows % (16 * c.row_warps) || c.replicas % (16 * c.replica_warps) ||
         c.row_warps * c.replica_warps > 32 || (c.stages != 2 && c.stages != 3) ||
-        (c.panels && (c.rows + c.replicas) * 16 % 32 != 0) || c.shared_bytes() > 65536) {
+        (c.panels && ((c.rows + c.replicas) % 8 != 0 || c.depth % 32 != 0 ||
+                      (c.rows + c.replicas) * 16 % 32 != 0)) ||
+        c.shared_bytes() > 65536) {
       return false;
     }
     for (int j = 0; j < k; ++j) {

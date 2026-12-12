@@ -80,7 +80,9 @@ SBMC_HD constexpr U32x4 philox4x32_10(U32x4 ctr, U32x2 key) noexcept {
 // | sa_initial_spins     | 3     | run seed          | r                   | i                 |
 // | sa_acceptance        | 4     | run seed          | r                   | sweep * n + spin  |
 // | spectrum_start       | 5     | 0                 | start vector s      | spin index i      |
+// | edge_presence        | 6     | instance seed     | min(i, j)           | max(i, j)         |
 //
+// A diluted edge (i, j) exists when its edge_presence word is below the density threshold.
 // Uses: couplings, J_ij = coupling_from_word(word); sb_initial_positions,
 // x0 = position_from_word(word); sa_initial_spins, initial spin s_i = coupling_from_word(word)
 // (sa_initial_spin of sbmc/sa.hpp); sa_acceptance, word of the proposal of spin i in sweep k,
@@ -96,6 +98,7 @@ enum class RngDomain : std::uint32_t {
   sa_initial_spins = 3,
   sa_acceptance = 4,
   spectrum_start = 5,
+  edge_presence = 6,
 };
 
 // Block b of the stream (seed, d, stream).

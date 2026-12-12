@@ -1,0 +1,54 @@
+2026-12-12T12:01:19Z start instance=- config=- seconds=- exit=- campaign=f15_gset_g5 stage=all configurations=4 notes=AC power, Windows Best performance
+2026-12-12T12:01:20Z run instance=G23 config=dsb_f1.0_clambda_M4000 seconds=- exit=-
+rep 0: best_cut 13344 mean_cut 13328.857 n_success 2/1024 t_solve_ms 1350.824 t_run_ms 1332.174 t_check_ms 6.508
+rep 1: best_cut 13344 mean_cut 13328.207 n_success 4/1024 t_solve_ms 1357.371 t_run_ms 1332.806 t_check_ms 11.403
+rep 2: best_cut 13344 mean_cut 13328.873 n_success 10/1024 t_solve_ms 1353.042 t_run_ms 1334.388 t_check_ms 5.024
+rep 3: best_cut 13344 mean_cut 13328.348 n_success 3/1024 t_solve_ms 1352.195 t_run_ms 1333.756 t_check_ms 4.726
+rep 4: best_cut 13344 mean_cut 13328.896 n_success 8/1024 t_solve_ms 1357.485 t_run_ms 1337.484 t_check_ms 5.661
+sbmc_run: g5 call=1 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=63.124 algorithm=ALG3
+sbmc_run: g5 call=2 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=5.706 algorithm=ALG3
+sbmc_run: g5 call=3 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=6.169 algorithm=ALG3
+sbmc_run: g5 call=4 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=5.910 algorithm=ALG3
+sbmc_run: g5 call=5 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=5.854 algorithm=ALG3
+sbmc_run: g5 call=6 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=7.258 algorithm=ALG3
+2026-12-12T12:01:29Z done instance=G23 config=dsb_f1.0_clambda_M4000 seconds=9.226 exit=0
+2026-12-12T12:01:29Z run instance=G58 config=dsb_f0.5_csigma_M2000 seconds=- exit=-
+rep 0: best_cut 19213 mean_cut 19171.504 n_success 0/1024 t_solve_ms 1955.798 t_run_ms 1923.368 t_check_ms 16.848
+rep 1: best_cut 19208 mean_cut 19171.425 n_success 0/1024 t_solve_ms 1951.418 t_run_ms 1920.795 t_check_ms 12.689
+rep 2: best_cut 19231 mean_cut 19171.384 n_success 0/1024 t_solve_ms 1956.477 t_run_ms 1923.435 t_check_ms 13.459
+rep 3: best_cut 19212 mean_cut 19172.137 n_success 0/1024 t_solve_ms 1960.966 t_run_ms 1924.264 t_check_ms 12.859
+rep 4: best_cut 19206 mean_cut 19171.562 n_success 0/1024 t_solve_ms 1963.921 t_run_ms 1924.828 t_check_ms 16.150
+sbmc_run: g5 call=1 replicas=1024 product=spmm_int8 candidates=3 chosen=1 tuning_ms=63.867 algorithm=ALG2
+sbmc_run: g5 call=2 replicas=1024 product=spmm_int8 candidates=3 chosen=1 tuning_ms=9.327 algorithm=ALG2
+sbmc_run: g5 call=3 replicas=1024 product=spmm_int8 candidates=3 chosen=1 tuning_ms=9.126 algorithm=ALG2
+sbmc_run: g5 call=4 replicas=1024 product=spmm_int8 candidates=3 chosen=1 tuning_ms=9.134 algorithm=ALG2
+sbmc_run: g5 call=5 replicas=1024 product=spmm_int8 candidates=3 chosen=1 tuning_ms=11.493 algorithm=ALG2
+sbmc_run: g5 call=6 replicas=1024 product=spmm_int8 candidates=3 chosen=1 tuning_ms=9.157 algorithm=ALG2
+2026-12-12T12:01:42Z done instance=G58 config=dsb_f0.5_csigma_M2000 seconds=12.897 exit=0
+2026-12-12T12:01:42Z run instance=G60 config=dsb_f0.5_csigma_M1000 seconds=- exit=-
+rep 0: best_cut 14143 mean_cut 14095.329 n_success 0/1024 t_solve_ms 1530.473 t_run_ms 1490.209 t_check_ms 22.609
+rep 1: best_cut 14136 mean_cut 14095.943 n_success 0/1024 t_solve_ms 1423.645 t_run_ms 1381.166 t_check_ms 18.320
+rep 2: best_cut 14141 mean_cut 14095.126 n_success 0/1024 t_solve_ms 1398.294 t_run_ms 1361.741 t_check_ms 21.048
+rep 3: best_cut 14143 mean_cut 14095.793 n_success 0/1024 t_solve_ms 1397.058 t_run_ms 1355.281 t_check_ms 21.534
+rep 4: best_cut 14137 mean_cut 14095.219 n_success 0/1024 t_solve_ms 1385.432 t_run_ms 1350.171 t_check_ms 17.575
+sbmc_run: g5 call=1 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=63.077 algorithm=ALG3
+sbmc_run: g5 call=2 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=8.992 algorithm=ALG3
+sbmc_run: g5 call=3 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=9.145 algorithm=ALG3
+sbmc_run: g5 call=4 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=8.417 algorithm=ALG3
+sbmc_run: g5 call=5 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=8.398 algorithm=ALG3
+sbmc_run: g5 call=6 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=8.088 algorithm=ALG3
+2026-12-12T12:01:52Z done instance=G60 config=dsb_f0.5_csigma_M1000 seconds=9.685 exit=0
+2026-12-12T12:01:52Z run instance=G77 config=dsb_f1.0_csigma_M4000 seconds=- exit=-
+rep 0: best_cut 9854 mean_cut 9818.109 n_success 0/1024 t_solve_ms 10671.585 t_run_ms 10604.890 t_check_ms 39.437
+rep 1: best_cut 9850 mean_cut 9818.053 n_success 0/1024 t_solve_ms 10768.479 t_run_ms 10705.852 t_check_ms 36.992
+rep 2: best_cut 9856 mean_cut 9818.379 n_success 0/1024 t_solve_ms 10746.710 t_run_ms 10677.610 t_check_ms 43.805
+rep 3: best_cut 9844 mean_cut 9818.658 n_success 0/1024 t_solve_ms 10735.187 t_run_ms 10671.440 t_check_ms 38.841
+rep 4: best_cut 9862 mean_cut 9819.248 n_success 0/1024 t_solve_ms 10878.126 t_run_ms 10814.669 t_check_ms 37.429
+sbmc_run: g5 call=1 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=69.010 algorithm=ALG3
+sbmc_run: g5 call=2 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=14.791 algorithm=ALG3
+sbmc_run: g5 call=3 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=14.050 algorithm=ALG3
+sbmc_run: g5 call=4 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=14.245 algorithm=ALG3
+sbmc_run: g5 call=5 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=15.060 algorithm=ALG3
+sbmc_run: g5 call=6 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=14.130 algorithm=ALG3
+2026-12-12T12:02:57Z done instance=G77 config=dsb_f1.0_csigma_M4000 seconds=65.673 exit=0
+2026-12-12T12:02:57Z stop instance=- config=- seconds=97.939 exit=0 complete; manifest of 4 files

@@ -11,9 +11,10 @@
 // classic CUDA WMMA step) and G3bc (g3bc: the WMMA product with the update kernels of the
 // engine), in the CUDA builds only.
 //
-//   sbmc_run (--instance FILE | --dense N --instance-seed S) --algo dsb|bsb|sa --replicas R
+//   sbmc_run (--instance FILE | --dense N --instance-seed S | --sparse N --density P
+//              --instance-seed S) --algo dsb|bsb|sa --replicas R [--spmm-alg auto|alg1|alg2|alg3]
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
-//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4] [--threads T] [--a0 X]
+//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4|g5] [--threads T] [--a0 X]
 //            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry]
 //            [--lt-candidates K] [--gpu-check device|host] [--bit-encoding auto|1|2]
 //            [--bit-config auto|warp_rows|tile_small|tile_large]
@@ -25,7 +26,7 @@
 //   sbmc_run --version
 //
 // --steps and --dt are required with dsb and bsb. CPU variants c0 and c1 support both.
-// GPU variants g1, g2, g3, g3c, g3b, g3bc and g4 require dsb.
+// GPU variants g1, g2, g3, g3c, g3b, g3bc, g4 and g5 require dsb.
 // --sweeps, --beta0 and --beta1 with sa, which takes the variants c0 and c2 and where --steps,
 // --dt, --c0, --a0 and --eval-every are not used. --threads applies to c1, c2 and GPU variants.
 // --replica-out needs --out and another file (compared with std::filesystem::weakly_canonical).
@@ -141,6 +142,7 @@
 #include <sbmc/sb_openmp.hpp>
 #include <sbmc/sb_sequential.hpp>
 #include <sbmc/solve_times.hpp>
+#include <sbmc/sparse.hpp>
 #include <sbmc/spectrum.hpp>
 
 #if SBMC_WITH_GPU
@@ -168,6 +170,10 @@ constexpr int kExitUsage = 2;
 // Values of the command line, as given.
 struct Options {
   std::string instance_file;
+  std::int64_t sparse_n = 0;
+  std::string density;
+  std::uint64_t threshold = 0;
+  std::string spmm_alg = "auto";
   std::int64_t dense_n = 0;
   std::uint64_t instance_seed = 0;
   std::string name;
@@ -180,7 +186,7 @@ struct Options {
   std::string beta0;  // sa
   std::string beta1;  // sa
   std::string variant = "c0";
-  int threads = 0;  // c1, c2, g1, g2, g3, g3c, g3b, g3bc and g4
+  int threads = 0;  // c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 and g5
   int device = 0;
   int lt_candidates = 8;
   std::string gpu_check = "device";
@@ -319,7 +325,7 @@ std::vector<std::string> wmma_config_values() {
 // The variants on the GPU (CUDA builds only).
 bool gpu_variant_of(std::string_view variant) {
   return variant == "g1" || variant == "g2" || variant == "g3" || variant == "g3c" ||
-         variant == "g3b" || variant == "g3bc" || variant == "g4";
+         variant == "g3b" || variant == "g3bc" || variant == "g4" || variant == "g5";
 }
 
 bool has_line_break(std::string_view text) {
@@ -634,7 +640,10 @@ int run(const Options& options, bool dense) {
   if (dense) {
     instance = sbmc::DenseSpinGlass{options.dense_n, options.instance_seed};
   } else {
-    sbmc::Graph graph = sbmc::read_rudy(options.instance_file);
+    sbmc::Graph graph =
+        options.sparse_n > 0
+            ? sbmc::diluted_spin_glass(options.sparse_n, options.instance_seed, options.threshold)
+            : sbmc::read_rudy(options.instance_file);
     nnz = static_cast<std::int64_t>(graph.edges.size());
     instance = std::move(graph);
   }
@@ -661,6 +670,10 @@ int run(const Options& options, bool dense) {
           .count();
 
   std::string name = options.name;
+  if (name.empty() && options.sparse_n > 0) {
+    name = "sparse_n" + std::to_string(n) + "_p" + options.density + "_s" +
+           std::to_string(options.instance_seed);
+  }
   if (name.empty()) {
     name = dense ? "dense_n" + std::to_string(options.dense_n) + "_s" +
                        std::to_string(options.instance_seed)
@@ -729,7 +742,7 @@ int run(const Options& options, bool dense) {
 
   // The solver of the algorithm and of the variant; t_solve_ms is the duration of its call.
 #if SBMC_WITH_GPU
-  std::int64_t gpu_calls = 0;  // the calls of g2, g3, g3c, g3b, g3bc or g4, reported on stderr
+  std::int64_t gpu_calls = 0;  // the calls of g2, g3, g3c, g3b, g3bc, g4 or g5, reported on stderr
 #endif
   const auto solve = [&](std::int64_t first_replica) {
     SolveOutcome outcome;
@@ -775,6 +788,12 @@ int run(const Options& options, bool dense) {
                                       sbmc::gpu::SbBitEncoding::automatic, -1, true, -1,
                                       options.variant == "g3b",
                                       wmma_config_index(options.wmma_config)});
+        }
+        if (options.variant == "g5") {
+          sbmc::gpu::SbGpuOptions sparse_options{options.device, options.threads, false, 8, &report,
+                                                 check};
+          sparse_options.spmm_alg = options.spmm_alg == "auto" ? -1 : options.spmm_alg.back() - '1';
+          return sbmc::gpu::run_sb_gpu_sparse(instance, sb_params, sparse_options);
         }
         if (options.variant == "g4") {
           return sbmc::gpu::run_sb_gpu_bits(
@@ -1100,14 +1119,15 @@ int main(int argc, char** argv) {
   });
   app.footer(
       "dsb and bsb need --steps and --dt and take the variants c0 and c1; "
-      "g1, g2, g3, g3c, g3b, g3bc and g4 are CUDA dSB only; "
+      "g1, g2, g3, g3c, g3b, g3bc, g4 and g5 are CUDA dSB only; "
       "sa needs --sweeps, --beta0 and --beta1, takes the variants c0 and c2, and takes neither "
       "--steps, --dt, --c0, "
       "--a0 nor --eval-every. Repetition k runs the solver with first_replica = k * R and the same "
       "--seed: different global replicas, hence different initial conditions. --threads only with "
-      "--variant c1, c2, g1, g2, g3, g3c, g3b, g3bc or g4; the column threads is the solver team "
+      "--variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5; the column threads is the "
+      "solver team "
       "(host check for the GPU variants, 1 for c0). "
-      "--device, --no-telemetry and --gpu-check are for g1, g2, g3, g3c, g3b, g3bc and g4; "
+      "--device, --no-telemetry and --gpu-check are for g1, g2, g3, g3c, g3b, g3bc, g4 and g5; "
       "--wmma-config is g3b and g3bc only; --lt-candidates is g2 only; "
       "--tile-config is g3 and g3c only (in a CUDA build without the Tile kernels both "
       "fail in the solver, exit status 1); --bit-encoding and --bit-config are g4 only "
@@ -1116,9 +1136,10 @@ int main(int argc, char** argv) {
       "with exit status 1). "
       "--gpu-check device (default) checks all energies on GPU and up to three cuts on host; "
       "host checks all cuts on host. GPU columns are for "
-      "the GPU variants; g2, g3, g3c, g3b, g3bc and g4 report the chosen algorithm, tile shape or "
+      "the GPU variants; g2, g3, g3c, g3b, g3bc, g4 and g5 report the chosen algorithm, "
+      "tile shape or "
       "configuration on stderr after each call (\"sbmc_run: g2 call=...\", \"sbmc_run: g3 "
-      "call=... product=...\", the same for g3c, g3b, g3bc and g4). Telemetry covers "
+      "call=... product=...\", the same for g3c, g3b, g3bc, g4 and g5). Telemetry covers "
       "t_run_ms with its sampling tail outside measured times. --replica-out "
       "(with --out, on another file) appends one row per replica of every repetition. --target "
       "best-known needs a row of the table with the n and m of the instance. Times: t_solve_ms is "
@@ -1157,7 +1178,12 @@ int main(int argc, char** argv) {
           ->transform(decimal);
   instance->excludes(dense);
   dense->needs(instance_seed);
-  instance_seed->needs(dense);
+  auto* sparse = app.add_option("--sparse", options.sparse_n, "Diluted spin glass with N spins")
+                     ->transform(decimal)
+                     ->check(CLI::Range(std::int64_t{1}, std::int64_t{INT32_MAX}));
+  auto* density = app.add_option("--density", options.density, "Edge probability for --sparse");
+  sparse->needs(instance_seed)->needs(density)->excludes(dense)->excludes(instance);
+  density->needs(sparse);
   app.add_option("--name", options.name,
                  "Instance name in the CSV and in the best-known table (default: the file name "
                  "without folder and extension, or dense_n<N>_s<S>)")
@@ -1219,7 +1245,8 @@ int main(int argc, char** argv) {
                  "Tile product with the update kernels of the engine (dsb); g4: CUDA bit product, "
                  "XOR and popcount (dsb)")
       ->capture_default_str()
-      ->check(CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g3", "g3c", "g3b", "g3bc", "g4"}));
+      ->check(
+          CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g3", "g3c", "g3b", "g3bc", "g4", "g5"}));
   CLI::Option* threads =
       app.add_option("--threads", options.threads,
                      "OpenMP threads of c1, c2 or the final check of the GPU variants (0: the "
@@ -1270,6 +1297,8 @@ int main(int argc, char** argv) {
 #if SBMC_WITH_GPU
   tile_config->check(CLI::IsMember(tile_config_values()));
 #endif
+  auto* spmm = app.add_option("--spmm-alg", options.spmm_alg, "g5 only: CSR SpMM algorithm")
+                   ->check(CLI::IsMember({"auto", "alg1", "alg2", "alg3"}));
   CLI::Option* wmma_config =
       app.add_option("--wmma-config", options.wmma_config,
                      "g3b and g3bc only: auto or the name of a WMMA configuration")
@@ -1426,6 +1455,31 @@ int main(int argc, char** argv) {
       return usage_error("--dt-factor requires --dt auto");
     }
   }
+  if (instance_seed->count() && !dense->count() && !sparse->count()) {
+    return usage_error("--instance-seed requires --dense or --sparse");
+  }
+  if (sparse->count()) {
+    const auto p = to_double(options.density);
+    if (!p) {
+      return usage_error("--density requires a decimal probability");
+    }
+    try {
+      options.threshold = sbmc::density_threshold(*p);
+    } catch (const sbmc::InvalidArgument& error) {
+      return usage_error(error.what());
+    }
+  }
+  if (spmm->count() && options.variant != "g5") {
+    return usage_error("--spmm-alg requires --variant g5");
+  }
+  if (options.variant == "g5" && options.algo != "dsb") {
+    return usage_error("--variant g5 requires --algo dsb");
+  }
+#if !SBMC_WITH_GPU
+  if (options.variant == "g5") {
+    return usage_error("--variant g5 requires a CUDA build (SBMC_ENABLE_CUDA)");
+  }
+#endif
   if (options.variant == "g1" && options.algo != "dsb") {
     return usage_error("--variant g1 requires --algo dsb");
   }
@@ -1467,10 +1521,10 @@ int main(int argc, char** argv) {
 #endif
   const bool gpu_variant = gpu_variant_of(options.variant);
   if (device->count() > 0 && !gpu_variant) {
-    return usage_error("--device requires --variant g1, g2, g3, g3c, g3b, g3bc or g4");
+    return usage_error("--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
   }
   if (no_telemetry->count() > 0 && !gpu_variant) {
-    return usage_error("--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc or g4");
+    return usage_error("--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
   }
   if (lt_candidates->count() > 0 && options.variant != "g2") {
     return usage_error("--lt-candidates requires --variant g2");
@@ -1494,14 +1548,14 @@ int main(int argc, char** argv) {
     return usage_error("--wmma-config requires --variant g3b or g3bc");
   }
   if (gpu_check->count() > 0 && !gpu_variant) {
-    return usage_error("--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc or g4");
+    return usage_error("--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
   }
   const bool use_dense = dense->count() > 0;
-  if (instance->count() == 0 && !use_dense) {
-    return usage_error("an instance is required: --instance FILE, or --dense N --instance-seed S");
+  if (instance->count() == 0 && !use_dense && !sparse->count()) {
+    return usage_error("an instance is required: use --instance, --dense or --sparse");
   }
   if (threads->count() > 0 && options.variant == "c0") {
-    return usage_error("--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc or g4");
+    return usage_error("--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
   }
   if (replica_out->count() > 0 && options.out.empty()) {
     return usage_error("--replica-out requires --out");

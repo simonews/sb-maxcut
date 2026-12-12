@@ -1,4 +1,21 @@
-"""Analyze the G3b/G3bc WMMA campaign against cuBLASLt and the optional Tile baseline."""
+"""Analyze a G3b/G3bc WMMA campaign against cuBLASLt and an optional Tile baseline.
+
+Usage: sbmc_g3b.py analyze --steps steps.csv --configs configs.csv --micro micro.csv
+       --algorithms algorithms.txt --ncu ncu_raw.csv --out DIR [--prefix P] [--baseline FILE]
+
+Run tags use P (default f14r2) followed by _g2, _g3bc, _g3b or _cfg_<shape>. Forced
+configurations run the fused step. The reports include warm-ups; auto selection uses the
+recorded repetitions. Step times are medians, with quartiles. In the Nsight window between
+successive balance launches, wmma_kernel supplies a field for g3bc and a fused step otherwise.
+With padded size D and Q = D times replicas, traffic is D^2 + 27 Q bytes for g2/g3bc and
+D^2 + 22 Q for fused configurations. The read model subtracts 13 Q or 10 Q respectively.
+The microbenchmark supplies bandwidth and compute roofs. The optional G3 steps summary
+supplies same-point g2, g3c and g3 times for noise, product and fused comparisons.
+
+Outputs: g3b_steps_summary.csv, g3b_compare.csv, g3b_configs.csv (including paired panel
+gains), g3b_ncu.csv, analysis.txt and four plots in plots/. Ratios above one favour the
+denominator. Missing baseline points have empty ratio fields.
+"""
 import argparse
 import csv
 import re

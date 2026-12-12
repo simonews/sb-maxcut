@@ -1,0 +1,5 @@
+toolchain cmake=3.28.3 ninja=1.11.1 gcc=13.3.0 nvcc=V13.4.92 toolkit_root=/home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13
+preset=cpu-strict configure=0 build=0 ctest=0 warnings=0 total=40 failed=0 skipped=0 passed=40 expected=40 seconds=93 verdict=PASS
+preset=cpu configure=0 build=0 ctest=0 warnings=0 total=40 failed=0 skipped=0 passed=40 expected=40 seconds=93 verdict=PASS
+preset=cuda-strict configure=0 build=0 ctest=0 warnings=0 total=57 failed=0 skipped=0 passed=57 expected=57 seconds=281 verdict=PASS
+preset=cuda configure=0 build=0 ctest=0 warnings=0 total=57 failed=0 skipped=0 passed=57 expected=57 seconds=245 verdict=PASS

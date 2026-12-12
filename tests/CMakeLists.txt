@@ -36,7 +36,8 @@ add_test(NAME test_sanity COMMAND test_sanity)
 set_tests_properties(test_sanity PROPERTIES LABELS "cpu")
 
 # Unit tests of the core library: one doctest executable per file of core/.
-foreach(_sbmc_test IN ITEMS test_philox test_instance test_rudy test_initial_state test_sb
+foreach(_sbmc_test IN ITEMS test_philox test_instance test_sparse test_rudy test_initial_state
+                            test_sb
                             test_gset test_k2000 test_results test_spectrum)
   add_executable(${_sbmc_test} core/${_sbmc_test}.cpp)
   set_target_properties(${_sbmc_test} PROPERTIES RUNTIME_OUTPUT_DIRECTORY
@@ -61,7 +62,7 @@ foreach(_sbmc_test IN ITEMS test_gset test_k2000)
 endforeach()
 set_tests_properties(test_k2000 PROPERTIES SKIP_RETURN_CODE 77)
 target_compile_definitions(test_results PRIVATE "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\"")
-foreach(_sbmc_test IN ITEMS test_instance test_spectrum)
+foreach(_sbmc_test IN ITEMS test_instance test_sparse test_spectrum)
   target_compile_definitions(${_sbmc_test} PRIVATE
                              "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
                              "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\"")
@@ -269,6 +270,8 @@ sbmc_add_python_test(test_sbmc_g3 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3")
 sbmc_add_python_test(test_sbmc_g3b python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3b")
+sbmc_add_python_test(test_sbmc_g5 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g5")
 if(SBMC_ENABLE_CUDA)
   sbmc_add_python_test(test_sbmc_run_gpu "gpu;apps" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
                        ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
@@ -484,6 +487,18 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_wmma COMMAND test_sb_wmma)
   set_tests_properties(test_sb_wmma PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_wmma>")
+
+  add_executable(test_sb_sparse gpu/test_sb_sparse.cu)
+  set_target_properties(test_sb_sparse PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_sparse PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_sparse PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_sparse COMMAND test_sb_sparse)
+  set_tests_properties(test_sb_sparse PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_sparse>")
 
   # test_gpu_telemetry (tools, no GPU): GpuSampler with fake nvidia-smi scripts, written to
   # <build>/tests/telemetry/.

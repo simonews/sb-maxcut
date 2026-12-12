@@ -28,6 +28,38 @@
 
 namespace sbmc::gpu {
 
+// Owner of a library descriptor released by Destroy.
+template <class Handle, auto Destroy>
+class Descriptor {
+ public:
+  Descriptor() noexcept = default;
+  ~Descriptor() { reset(); }
+  Descriptor(const Descriptor&) = delete;
+  Descriptor& operator=(const Descriptor&) = delete;
+  Descriptor(Descriptor&& other) noexcept : handle_(std::exchange(other.handle_, Handle{})) {}
+  Descriptor& operator=(Descriptor&& other) noexcept {
+    if (this != &other) {
+      reset();
+      handle_ = std::exchange(other.handle_, Handle{});
+    }
+    return *this;
+  }
+  void reset() noexcept {
+    if (handle_ != Handle{}) {
+      (void)Destroy(handle_);
+    }
+    handle_ = Handle{};
+  }
+  Handle get() const noexcept { return handle_; }
+  Handle* out() noexcept {
+    reset();
+    return &handle_;
+  }
+
+ private:
+  Handle handle_{};
+};
+
 namespace detail {
 
 // Bytes of `count` elements of `element_size` bytes; InvalidArgument on overflow.

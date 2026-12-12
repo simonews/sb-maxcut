@@ -1,0 +1,199 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda/tests/gpu/test_sb_sparse
+========= COMPUTE-SANITIZER
+H G5 stride R=1: PASS
+H G5 stride R=3: PASS
+H G5 stride R=32: PASS
+H G5 stride R=33: PASS
+H G5 stride R=2048: PASS
+H G5 stride R=70000: PASS
+H G5 device bytes: PASS
+H G5 HD R=1: PASS
+H G5 HD R=3: PASS
+H G5 HD R=33: PASS
+H G5 c before f1: PASS
+H G5 f1 before device: PASS
+H G5 f2 before device: PASS
+H G5 invalid dimensions: PASS
+T3 G5 N=800 edges=19176 R=1 algorithm=-1: PASS
+T3 G5 N=800 edges=19176 R=1 algorithm=0: PASS
+T3 G5 N=800 edges=19176 R=1 algorithm=1: PASS
+T3 G5 N=800 edges=19176 R=1 algorithm=2: PASS
+T3 G5 N=1031 edges=265763 R=1 algorithm=-1: PASS
+T3 G5 N=1031 edges=265763 R=1 algorithm=0: PASS
+T3 G5 N=1031 edges=265763 R=1 algorithm=1: PASS
+T3 G5 N=1031 edges=265763 R=1 algorithm=2: PASS
+T3 G5 N=1000 edges=468 R=1 algorithm=-1: PASS
+T3 G5 N=1000 edges=468 R=1 algorithm=0: PASS
+T3 G5 N=1000 edges=468 R=1 algorithm=1: PASS
+T3 G5 N=1000 edges=468 R=1 algorithm=2: PASS
+T3 G5 N=1000 edges=4969 R=1 algorithm=-1: PASS
+T3 G5 N=1000 edges=4969 R=1 algorithm=0: PASS
+T3 G5 N=1000 edges=4969 R=1 algorithm=1: PASS
+T3 G5 N=1000 edges=4969 R=1 algorithm=2: PASS
+T3 G5 N=1000 edges=100364 R=1 algorithm=-1: PASS
+T3 G5 N=1000 edges=100364 R=1 algorithm=0: PASS
+T3 G5 N=1000 edges=100364 R=1 algorithm=1: PASS
+T3 G5 N=1000 edges=100364 R=1 algorithm=2: PASS
+T3 G5 N=1031 edges=495 R=1 algorithm=-1: PASS
+T3 G5 N=1031 edges=495 R=1 algorithm=0: PASS
+T3 G5 N=1031 edges=495 R=1 algorithm=1: PASS
+T3 G5 N=1031 edges=495 R=1 algorithm=2: PASS
+T3 G5 N=1031 edges=5285 R=1 algorithm=-1: PASS
+T3 G5 N=1031 edges=5285 R=1 algorithm=0: PASS
+T3 G5 N=1031 edges=5285 R=1 algorithm=1: PASS
+T3 G5 N=1031 edges=5285 R=1 algorithm=2: PASS
+T3 G5 N=1031 edges=106547 R=1 algorithm=-1: PASS
+T3 G5 N=1031 edges=106547 R=1 algorithm=0: PASS
+T3 G5 N=1031 edges=106547 R=1 algorithm=1: PASS
+T3 G5 N=1031 edges=106547 R=1 algorithm=2: PASS
+T3 G5 N=800 edges=19176 R=3 algorithm=-1: PASS
+T3 G5 N=800 edges=19176 R=3 algorithm=0: PASS
+T3 G5 N=800 edges=19176 R=3 algorithm=1: PASS
+T3 G5 N=800 edges=19176 R=3 algorithm=2: PASS
+T3 G5 N=1031 edges=265763 R=3 algorithm=-1: PASS
+T3 G5 N=1031 edges=265763 R=3 algorithm=0: PASS
+T3 G5 N=1031 edges=265763 R=3 algorithm=1: PASS
+T3 G5 N=1031 edges=265763 R=3 algorithm=2: PASS
+T3 G5 N=1000 edges=468 R=3 algorithm=-1: PASS
+T3 G5 N=1000 edges=468 R=3 algorithm=0: PASS
+T3 G5 N=1000 edges=468 R=3 algorithm=1: PASS
+T3 G5 N=1000 edges=468 R=3 algorithm=2: PASS
+T3 G5 N=1000 edges=4969 R=3 algorithm=-1: PASS
+T3 G5 N=1000 edges=4969 R=3 algorithm=0: PASS
+T3 G5 N=1000 edges=4969 R=3 algorithm=1: PASS
+T3 G5 N=1000 edges=4969 R=3 algorithm=2: PASS
+T3 G5 N=1000 edges=100364 R=3 algorithm=-1: PASS
+T3 G5 N=1000 edges=100364 R=3 algorithm=0: PASS
+T3 G5 N=1000 edges=100364 R=3 algorithm=1: PASS
+T3 G5 N=1000 edges=100364 R=3 algorithm=2: PASS
+T3 G5 N=1031 edges=495 R=3 algorithm=-1: PASS
+T3 G5 N=1031 edges=495 R=3 algorithm=0: PASS
+T3 G5 N=1031 edges=495 R=3 algorithm=1: PASS
+T3 G5 N=1031 edges=495 R=3 algorithm=2: PASS
+T3 G5 N=1031 edges=5285 R=3 algorithm=-1: PASS
+T3 G5 N=1031 edges=5285 R=3 algorithm=0: PASS
+T3 G5 N=1031 edges=5285 R=3 algorithm=1: PASS
+T3 G5 N=1031 edges=5285 R=3 algorithm=2: PASS
+T3 G5 N=1031 edges=106547 R=3 algorithm=-1: PASS
+T3 G5 N=1031 edges=106547 R=3 algorithm=0: PASS
+T3 G5 N=1031 edges=106547 R=3 algorithm=1: PASS
+T3 G5 N=1031 edges=106547 R=3 algorithm=2: PASS
+T3 G5 N=800 edges=19176 R=32 algorithm=-1: PASS
+T3 G5 N=800 edges=19176 R=32 algorithm=0: PASS
+T3 G5 N=800 edges=19176 R=32 algorithm=1: PASS
+T3 G5 N=800 edges=19176 R=32 algorithm=2: PASS
+T3 G5 N=1031 edges=265763 R=32 algorithm=-1: PASS
+T3 G5 N=1031 edges=265763 R=32 algorithm=0: PASS
+T3 G5 N=1031 edges=265763 R=32 algorithm=1: PASS
+T3 G5 N=1031 edges=265763 R=32 algorithm=2: PASS
+T3 G5 N=1000 edges=468 R=32 algorithm=-1: PASS
+T3 G5 N=1000 edges=468 R=32 algorithm=0: PASS
+T3 G5 N=1000 edges=468 R=32 algorithm=1: PASS
+T3 G5 N=1000 edges=468 R=32 algorithm=2: PASS
+T3 G5 N=1000 edges=4969 R=32 algorithm=-1: PASS
+T3 G5 N=1000 edges=4969 R=32 algorithm=0: PASS
+T3 G5 N=1000 edges=4969 R=32 algorithm=1: PASS
+T3 G5 N=1000 edges=4969 R=32 algorithm=2: PASS
+T3 G5 N=1000 edges=100364 R=32 algorithm=-1: PASS
+T3 G5 N=1000 edges=100364 R=32 algorithm=0: PASS
+T3 G5 N=1000 edges=100364 R=32 algorithm=1: PASS
+T3 G5 N=1000 edges=100364 R=32 algorithm=2: PASS
+T3 G5 N=1031 edges=495 R=32 algorithm=-1: PASS
+T3 G5 N=1031 edges=495 R=32 algorithm=0: PASS
+T3 G5 N=1031 edges=495 R=32 algorithm=1: PASS
+T3 G5 N=1031 edges=495 R=32 algorithm=2: PASS
+T3 G5 N=1031 edges=5285 R=32 algorithm=-1: PASS
+T3 G5 N=1031 edges=5285 R=32 algorithm=0: PASS
+T3 G5 N=1031 edges=5285 R=32 algorithm=1: PASS
+T3 G5 N=1031 edges=5285 R=32 algorithm=2: PASS
+T3 G5 N=1031 edges=106547 R=32 algorithm=-1: PASS
+T3 G5 N=1031 edges=106547 R=32 algorithm=0: PASS
+T3 G5 N=1031 edges=106547 R=32 algorithm=1: PASS
+T3 G5 N=1031 edges=106547 R=32 algorithm=2: PASS
+T3 G5 N=800 edges=19176 R=33 algorithm=-1: PASS
+T3 G5 N=800 edges=19176 R=33 algorithm=0: PASS
+T3 G5 N=800 edges=19176 R=33 algorithm=1: PASS
+T3 G5 N=800 edges=19176 R=33 algorithm=2: PASS
+T3 G5 N=1031 edges=265763 R=33 algorithm=-1: PASS
+T3 G5 N=1031 edges=265763 R=33 algorithm=0: PASS
+T3 G5 N=1031 edges=265763 R=33 algorithm=1: PASS
+T3 G5 N=1031 edges=265763 R=33 algorithm=2: PASS
+T3 G5 N=1000 edges=468 R=33 algorithm=-1: PASS
+T3 G5 N=1000 edges=468 R=33 algorithm=0: PASS
+T3 G5 N=1000 edges=468 R=33 algorithm=1: PASS
+T3 G5 N=1000 edges=468 R=33 algorithm=2: PASS
+T3 G5 N=1000 edges=4969 R=33 algorithm=-1: PASS
+T3 G5 N=1000 edges=4969 R=33 algorithm=0: PASS
+T3 G5 N=1000 edges=4969 R=33 algorithm=1: PASS
+T3 G5 N=1000 edges=4969 R=33 algorithm=2: PASS
+T3 G5 N=1000 edges=100364 R=33 algorithm=-1: PASS
+T3 G5 N=1000 edges=100364 R=33 algorithm=0: PASS
+T3 G5 N=1000 edges=100364 R=33 algorithm=1: PASS
+T3 G5 N=1000 edges=100364 R=33 algorithm=2: PASS
+T3 G5 N=1031 edges=495 R=33 algorithm=-1: PASS
+T3 G5 N=1031 edges=495 R=33 algorithm=0: PASS
+T3 G5 N=1031 edges=495 R=33 algorithm=1: PASS
+T3 G5 N=1031 edges=495 R=33 algorithm=2: PASS
+T3 G5 N=1031 edges=5285 R=33 algorithm=-1: PASS
+T3 G5 N=1031 edges=5285 R=33 algorithm=0: PASS
+T3 G5 N=1031 edges=5285 R=33 algorithm=1: PASS
+T3 G5 N=1031 edges=5285 R=33 algorithm=2: PASS
+T3 G5 N=1031 edges=106547 R=33 algorithm=-1: PASS
+T3 G5 N=1031 edges=106547 R=33 algorithm=0: PASS
+T3 G5 N=1031 edges=106547 R=33 algorithm=1: PASS
+T3 G5 N=1031 edges=106547 R=33 algorithm=2: PASS
+T3 G5 N=800 edges=19176 R=130 algorithm=-1: PASS
+T3 G5 N=800 edges=19176 R=130 algorithm=0: PASS
+T3 G5 N=800 edges=19176 R=130 algorithm=1: PASS
+T3 G5 N=800 edges=19176 R=130 algorithm=2: PASS
+T3 G5 N=1031 edges=265763 R=130 algorithm=-1: PASS
+T3 G5 N=1031 edges=265763 R=130 algorithm=0: PASS
+T3 G5 N=1031 edges=265763 R=130 algorithm=1: PASS
+T3 G5 N=1031 edges=265763 R=130 algorithm=2: PASS
+T3 G5 N=1000 edges=468 R=130 algorithm=-1: PASS
+T3 G5 N=1000 edges=468 R=130 algorithm=0: PASS
+T3 G5 N=1000 edges=468 R=130 algorithm=1: PASS
+T3 G5 N=1000 edges=468 R=130 algorithm=2: PASS
+T3 G5 N=1000 edges=4969 R=130 algorithm=-1: PASS
+T3 G5 N=1000 edges=4969 R=130 algorithm=0: PASS
+T3 G5 N=1000 edges=4969 R=130 algorithm=1: PASS
+T3 G5 N=1000 edges=4969 R=130 algorithm=2: PASS
+T3 G5 N=1000 edges=100364 R=130 algorithm=-1: PASS
+T3 G5 N=1000 edges=100364 R=130 algorithm=0: PASS
+T3 G5 N=1000 edges=100364 R=130 algorithm=1: PASS
+T3 G5 N=1000 edges=100364 R=130 algorithm=2: PASS
+T3 G5 N=1031 edges=495 R=130 algorithm=-1: PASS
+T3 G5 N=1031 edges=495 R=130 algorithm=0: PASS
+T3 G5 N=1031 edges=495 R=130 algorithm=1: PASS
+T3 G5 N=1031 edges=495 R=130 algorithm=2: PASS
+T3 G5 N=1031 edges=5285 R=130 algorithm=-1: PASS
+T3 G5 N=1031 edges=5285 R=130 algorithm=0: PASS
+T3 G5 N=1031 edges=5285 R=130 algorithm=1: PASS
+T3 G5 N=1031 edges=5285 R=130 algorithm=2: PASS
+T3 G5 N=1031 edges=106547 R=130 algorithm=-1: PASS
+T3 G5 N=1031 edges=106547 R=130 algorithm=0: PASS
+T3 G5 N=1031 edges=106547 R=130 algorithm=1: PASS
+T3 G5 N=1031 edges=106547 R=130 algorithm=2: PASS
+EQ G5 G2 G1 R=33: PASS
+EQ G5 G2 G1 R=130: PASS
+EQ G5 G2 diluted_1031_p0.05 R=17: PASS
+EQ G5 G2 diluted_1031_p0.05 R=130: PASS
+EQ G5 G2 four_nodes R=3: PASS
+EQ G5 G2 four_nodes R=130: PASS
+EQ G5 G2 weighted_131 R=5: PASS
+EQ G5 G2 weighted_131 R=130: PASS
+EQ G5 G2 diluted_1031_p0.002 R=5: PASS
+EQ G5 G2 diluted_1031_p0.002 R=130: PASS
+INFO G5_G2: 10/10 EQUAL
+INV G5 SPLIT G1: PASS
+INV G5 host/device and threads: PASS
+INV G5 lean trace: PASS
+BIG G5 ALG -1: PASS
+INFO G5 CHOSEN algorithm=ALG3 tuning_ms=721.250
+BIG G5 ALG 0: PASS
+BIG G5 ALG 1: PASS
+BIG G5 ALG 2: PASS
+SB_SPARSE_SUMMARY: H=14/14 T3=160/160 T7=0/0 EQ=10/10 INV=3/3 BIG=4/4
+SB_SPARSE_VERDICT: PASS
+========= ERROR SUMMARY: 0 errors
+exit 0

@@ -72,6 +72,7 @@ namespace sbmc::gpu {
 // chosen tile shape (for example "64x64x32"), candidates the shapes measured (1 when tile_config
 // forces one), chosen its index in kSbTileConfigs of src/gpu/sb_tile.hpp, tuning_ms as G2.
 // G3b/G3bc: wmma_fused/wmma_int8, with the index and name in kSbWmmaConfigs.
+// G5: spmm_int8, ALG1/ALG2/ALG3, usable candidate count, table index and tuning time.
 struct SbGpuReport {
   std::string product;
   std::string algorithm;
@@ -104,6 +105,7 @@ struct SbGpuOptions {
   // G3b/G3bc only. All other products ignore these options.
   bool wmma_fused = true;
   int wmma_config = -1;  // -1: measured in prep; 0..K-1: forced
+  int spmm_alg = -1;     // G5: -1 measures candidates, 0..2 force CSR_ALG1..3.
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -228,5 +230,15 @@ SbResult run_sb_gpu_tile(const Instance& inst, const SbParams& params,
 //   in free device memory. CUDA failures throw GpuError and final discrepancies raise Error.
 SbResult run_sb_gpu_wmma(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
+
+// G5 uses explicit Graph couplings in symmetric INT8 CSR and row-major signs and state.
+// SpMM produces the exact INT32 field. Strict builds reproduce C0 and G2 bit for bit;
+// production comparisons with G2 are informative. Timings and result layout follow G2.
+// Preconditions in engine order, prefix "run_sb_gpu_sparse: ": (a)-(e) as G2, with
+// spmm_alg in [-1, 2] at (c); (f1) explicit Graph, (f2) INT8 weights and INT32 row norm,
+// (f3) twice the edge count fits INT32; (g)-(h) as G2; (i) CSR, state, steps and workspace
+// fit in free device memory. Auto measures CSR algorithms in prep; forced skips timing.
+SbResult run_sb_gpu_sparse(const Instance& inst, const SbParams& params,
+                           const SbGpuOptions& options = {}, int trace_steps = 0);
 
 }  // namespace sbmc::gpu

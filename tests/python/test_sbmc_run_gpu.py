@@ -432,6 +432,32 @@ def main(args):
             require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
             print(f"{variant} {name} check modes: PASS")
     g4_checks(run, invoke, base, work)
+    diluted = ["--sparse", "1031", "--density", "0.05", "--instance-seed", "7"]
+    for name, common in (("G1", base(GSET)), ("diluted", diluted + base(GSET)[2:])):
+        ref, _, _ = run(f"g5_ref_{name}", common, "g2", ["--no-telemetry"])
+        if strict:
+            cpu, _, _ = run(f"g5_cpu_{name}", common, "c0", [])
+        for alg in ("auto", "alg2"):
+            rows, _, proc = run(f"g5_{name}_{alg}", common, "g5",
+                                ["--spmm-alg", alg, "--no-telemetry"])
+            compare(rows, ref, ["best_cut"])
+            if strict:
+                compare(rows, cpu, ["best_cut"])
+            reports = [line for line in proc.stderr.splitlines()
+                       if line.startswith("sbmc_run: g5 call=")]
+            require(len(reports) == 2, str(reports))
+            for call, line in enumerate(reports, 1):
+                match = re.fullmatch(rf"sbmc_run: g5 call={call} replicas=33 product=spmm_int8 "
+                                     r"candidates=([1-3]) chosen=([0-2]) tuning_ms=\d+\.\d{3} "
+                                     r"algorithm=ALG([1-3])", line)
+                require(match is not None, line)
+                count, chosen, number = map(int, match.groups())
+                require(chosen + 1 == number and (alg == "auto" or (count, chosen) == (1, 1)),
+                        line)
+    bad = invoke(["--dense", "32", "--instance-seed", "1", *base(GSET)[2:],
+                  "--variant", "g5", "--no-telemetry"])
+    require(bad.returncode == 1 and "G5 needs an explicit Graph (use G2)" in bad.stderr,
+            bad.stderr)
     wmma_names = re.findall(r'\{"([^"]+)",', SB_TILE_HPP.with_name("sb_wmma.hpp").read_text())
     common = base(GSET, 32)
     common[common.index("--warmup") + 1] = "1"
