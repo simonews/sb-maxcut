@@ -78,6 +78,30 @@ def main(work):
     assert len((out / "analysis.txt").read_text().splitlines()) <= 24
     assert len(list((out / "plots").glob("*.png"))) == 4
 
+    def invalid(option, filename, content, message):
+        path = work / filename
+        path.write_text(content, encoding="utf-8")
+        args = cmd.copy()
+        if option in args:
+            args[args.index(option) + 1] = str(path)
+        else:
+            args.extend([option, str(path)])
+        result = subprocess.run(args, text=True, capture_output=True)
+        assert result.returncode == 1 and message in result.stderr, result.stderr
+
+    steps = (work / "steps.csv").read_text()
+    invalid("--steps", "missing_series.csv",
+            "\n".join(line for line in steps.splitlines() if "f14r2_g3bc" not in line),
+            "missing series g3bc")
+    raw = (work / "ncu.csv").read_text()
+    invalid("--ncu", "missing_column.csv", raw.replace("Kernel Name", "unknown", 1),
+            "raw page lacks column 'Kernel Name'")
+    reports = (work / "algorithms.txt").read_text()
+    invalid("--algorithms", "bad_report.txt", reports.replace("chosen=", "chosen=9", 1),
+            "disagree")
+    invalid("--baseline", "bad_baseline.csv", "instance,n,series,replicas\n",
+            "missing column 't_step_us'")
+
 
 if __name__ == "__main__":
     try:

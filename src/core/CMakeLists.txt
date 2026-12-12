@@ -15,7 +15,7 @@ add_library(sbmc::headers ALIAS sbmc_headers)
 target_include_directories(sbmc_headers INTERFACE "${PROJECT_SOURCE_DIR}/include")
 
 add_library(sbmc_core STATIC instance.cpp rudy.cpp initial_state.cpp sb.cpp sa.cpp results.cpp
-                            spectrum.cpp)
+                            spectrum.cpp sparse.cpp)
 add_library(sbmc::core ALIAS sbmc_core)
 target_link_libraries(sbmc_core PUBLIC sbmc::headers PRIVATE sbmc::flags OpenMP::OpenMP_CXX)
 
@@ -30,6 +30,7 @@ set(_sbmc_public_headers
   error.hpp
   philox.hpp
   instance.hpp
+  sparse.hpp
   rudy.hpp
   initial_state.hpp
   solve_times.hpp

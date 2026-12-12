@@ -829,6 +829,9 @@ def main() -> int:
         ("unknown option", four + base + ["--bogus", "1"]),
         ("--instance with --dense", four + ["--dense", "20", "--instance-seed", "20"] + base),
         ("no instance", base),
+        ("--sparse with file", four + ["--sparse", "20", "--density", ".1",
+                                       "--instance-seed", "1"] + base),
+        ("density without sparse", four + ["--density", ".1"] + base),
         ("--dense without --instance-seed", ["--dense", "20"] + base),
         ("--algo missing", four + base[2:]),
         ("--replicas missing", four + base[:2] + base[4:]),
@@ -892,13 +895,13 @@ def main() -> int:
         ("--variant c2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c2"],
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc or g4"),
+         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc or g4"),
+         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc or g4"),
+         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4}"),
+         "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4,g5}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -911,9 +914,9 @@ def main() -> int:
          "--variant g1 requires --algo dsb"),
         ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
         ("device with c0", four + base + ["--device", "0"],
-         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc or g4"),
+         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("no telemetry with c0", four + base + ["--no-telemetry"],
-         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc or g4"),
+         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
     ]
     if args.cuda == "0":
         sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
@@ -938,7 +941,8 @@ def main() -> int:
     for variant in ("c0", "c1"):
         sa_usage_cases.append((f"gpu-check with {variant}",
                                four + base + ["--variant", variant, "--gpu-check", "host"],
-                               "--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc or g4"))
+                               "--gpu-check requires --variant g1, g2, g3, g3c, g3b, "
+                               "g3bc, g4 or g5"))
     if args.cuda == "0":
         for variant in ("g1", "g2"):
             sa_usage_cases.append((f"gpu-check with {variant} without CUDA",
@@ -1044,6 +1048,15 @@ def main() -> int:
                                    f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"))
     sa_usage_cases.append(("wmma config with CPU", four + base + ["--wmma-config", "auto"],
                            "--wmma-config requires --variant g3b or g3bc"))
+    sparse_args = ["--sparse", "1000", "--instance-seed", "7"]
+    for value in ("0", "1.5"):
+        sa_usage_cases.append(("invalid density", sparse_args + base + ["--density", value],
+                               "density_threshold: p must be finite and in (0, 1]"))
+    sa_usage_cases.append(("spmm with g2", four + base + ["--variant", "g2", "--spmm-alg", "alg2"],
+                           "--spmm-alg requires --variant g5"))
+    if args.cuda == "0":
+        sa_usage_cases.append(("g5 without CUDA", four + base + ["--variant", "g5"],
+                               "--variant g5 requires a CUDA build (SBMC_ENABLE_CUDA)"))
     for name, arguments, message in sa_usage_cases:
         result = run(arguments + (out if "--replica-out" not in arguments else []))
         first = result.stderr.strip().splitlines()[0:1]
@@ -1193,6 +1206,15 @@ def main() -> int:
                  result.returncode == 1 and first == expected and not named.exists()
                  and not rep_lines(result.stdout), f"exit {result.returncode}: {first}")
     check_toy_table(report, run, workdir)
+
+    sparse_csv = workdir / "sparse.csv"
+    result = run(sparse_args + ["--density", "0.01", "--variant", "c0", "--algo", "dsb",
+                                "--replicas", "1", "--steps", "2", "--dt", "1", "--target", "none",
+                                "--out", str(sparse_csv)])
+    _, rows, _ = read_rows(sparse_csv) if sparse_csv.exists() else ([], [], [])
+    report.check("sparse graph from two Philox domains", result.returncode == 0 and bool(rows)
+                 and rows[0]["nnz"] == "4969" and rows[0]["instance"] == "sparse_n1000_p0.01_s7",
+                 result.stderr)
 
     # 7. Dense instance, one warm-up run (not recorded), no target.
     dense = workdir / "dense.csv"

@@ -3,6 +3,27 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F15-R1] - 2026-12-12
+
+### Added
+
+- G5 computes exact INT8 sparse fields in padded CSR with INT32 accumulation. The row-major
+  solver batches contiguous replicas and selects a cuSPARSE SpMM algorithm during preparation.
+- Generate nested diluted spin glasses with `--sparse N --density P --instance-seed S`.
+  Run G5 with `--variant g5` and optionally force an algorithm with `--spmm-alg alg1|alg2|alg3`.
+- Core, CLI and GPU tests cover the generator, CSR, field and trajectory checks. The laptop
+  procedure measures G5 and G2 and runs the standalone tests and Compute Sanitizer.
+
+### Changed
+
+- Documented the WMMA analysis inputs and outputs, tested malformed inputs and checked the
+  alignment constraints for panel configurations at compile time.
+
+### Notes
+
+- CPU and strict CPU each pass 40 tests. CUDA and T4 have 57 and 54 registered tests,
+  respectively. CUDA builds, device execution and sanitizers await a CUDA toolkit and hardware.
+
 ## [F14-R2] - 2026-12-08
 
 ### Added
