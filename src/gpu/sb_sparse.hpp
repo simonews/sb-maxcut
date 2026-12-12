@@ -2,7 +2,6 @@
 
 #include <sbmc/sb_gpu.hpp>
 
-#include "gpu/bench/layout.hpp"
 #include "gpu/resources.hpp"
 
 namespace sbmc::gpu {
@@ -40,8 +39,10 @@ class SparseProduct {
   DeviceBuffer<int> offsets_, columns_;
   DeviceBuffer<S> values_;
   CusparseHandle handle_;
-  bench::detail::SpMat a_;
-  bench::detail::DnMat b_, c_;
+  using SpMat = Descriptor<cusparseConstSpMatDescr_t, cusparseDestroySpMat>;
+  using DnMat = Descriptor<cusparseDnMatDescr_t, cusparseDestroyDnMat>;
+  SpMat a_;
+  DnMat b_, c_;
   DeviceBuffer<std::byte> workspace_;
   int chosen_ = -1;
   int candidates_ = 0;

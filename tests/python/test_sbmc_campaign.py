@@ -189,7 +189,7 @@ def main() -> int:
         ok = (result.returncode == 2 and bool(first) and first[0].startswith("sbmc_campaign: ")
               and str(path) in first[0] and not output.exists() and result.stdout == "")
         if name == "invalid dSB variant":
-            ok = ok and "allowed: c1, g1, g2" in first[0]
+            ok = ok and "allowed: c1, g1, g2, g5" in first[0]
         report.check(f"validation, {name}: exit 2, no file", ok,
                      f"exit {result.returncode}: {first}")
 

@@ -3,6 +3,25 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F15-R2] - 2026-12-12
+
+### Added
+
+- E7 measures the G5/G2 crossover on nested sparse graphs, dense controls and real instances.
+  The laptop campaign records its stopping decisions, GPU ceilings and eight Nsight profiles.
+- G5 and G2 run the selected E2 dSB configurations on G23, G58, G60 and G77.
+  The analysis reports trajectory agreement, TTS99 and Wilson intervals against E2 SA.
+
+### Changed
+
+- Campaign manifests accept G5 for dSB.
+- Moved descriptor ownership to the shared GPU resources header for the solver and benchmarks.
+
+### Notes
+
+- Registered tests: 41 CPU, 58 CUDA and 55 T4. CUDA builds, GPU measurements and hardware
+  profiling require the laptop environment. Clang-format 18 is applied during integration.
+
 ## [F15-R1b] - 2026-12-12
 
 ### Fixed

@@ -1,0 +1,45 @@
+# Phase 15 D6: dSB (G5) on the four sparse G-set tuning instances of E2.
+# Reuse the selected settings, at R 1024 with five repetitions and one warm-up.
+# Run or resume with scripts/laptop/f15r2.sh, or run this TOML with sbmc_campaign.py.
+
+[campaign]
+name = "f15_gset_g5"
+output = "results/f15/gset/g5"
+sbmc_run = "build/cuda/apps/sbmc_run"
+sbmc_spectrum = "build/cuda/apps/sbmc_spectrum"
+replicas = 1024
+threads = 16
+reps = 5
+warmup = 1
+seed = 1
+
+[[instance]]
+id = "G23"
+args = ["--instance", "data/raw/gset/G23"]
+target = "best-known"
+family = "G22"
+
+[[instance]]
+id = "G58"
+args = ["--instance", "data/raw/gset/G58"]
+target = "best-known"
+family = "G63"
+
+[[instance]]
+id = "G60"
+args = ["--instance", "data/raw/gset/G60"]
+target = "best-known"
+family = "G55"
+note = "also the nearest family of G70 (no twin of G70 in the G-set)"
+
+[[instance]]
+id = "G77"
+args = ["--instance", "data/raw/gset/G77"]
+target = "best-known"
+family = "G81"
+
+[[method]]
+id = "dsb"
+variant = "g5"
+selection = "results/f11/e2/selected.csv"
+steps = "selected"
