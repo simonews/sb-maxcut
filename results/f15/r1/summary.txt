@@ -1,0 +1,25 @@
+F15R1 2026-12-12T09:15:48Z branch=fase-15 commit=7e08a50 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS
+POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (40/40, skipped 0, warnings 0, 93 s)
+BUILD_cpu: PASS (40/40, skipped 0, warnings 0, 93 s)
+BUILD_cuda-strict: PASS (57/57, skipped 0, warnings 0, 281 s)
+BUILD_cuda: PASS (57/57, skipped 0, warnings 0, 245 s)
+TEST_SB_SPARSE_cuda-strict: PASS (H=14/14 T3=160/160 T7=5/5 EQ=10/10 INV=3/3 BIG=4/4; exit 0)
+TEST_SB_SPARSE_cuda: PASS (H=14/14 T3=160/160 T7=0/0 EQ=10/10 INV=3/3 BIG=4/4; exit 0)
+TEST_SB_GPU_cuda-strict: PASS (H=148/148 T3=59/59 T7=37/37 INV=40/40 G1_H=82/82 G1_T3=11/11 G1_T7=13/13 G1_INV=19/19 G2_H=66/66 G2_T3=48/48 G2_T7=24/24 G2_INV=21/21; exit 0)
+TEST_SB_BITS_cuda-strict: PASS (H=63/63 T4=157/157 T7=13/13 EQ=13/13 INV=28/28; exit 0)
+TEST_SB_TILE_cuda-strict: PASS (H=39/39 T3=180/180 T7=28/28 EQ=44/44 INV=28/28; exit 0)
+TEST_SB_WMMA_cuda-strict: PASS (H=50/50 T3=120/120 T7=28/28 EQ=80/80 INV=24/24; exit 0)
+SANITIZER_memcheck_cuda-strict: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_SPARSE_VERDICT: PASS)
+SANITIZER_memcheck_cuda: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_SPARSE_VERDICT: PASS)
+SANITIZER_memcheck_run: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_racecheck: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_SPARSE_VERDICT: PASS)
+MEASURE_G22_g5: ms/step=0.3063,0.3077,0.3059 algorithm=ALG3|ALG3|ALG3
+MEASURE_G22_g2: ms/step=0.3255,0.3255,0.3251 algorithm=id=21 tile=24 splitk=1 stages=15|id=21 tile=24 splitk=1 stages=15|id=21 tile=24 splitk=1 stages=15
+MEASURE_G81_g5: ms/step=3.8714,3.8654,3.8723 algorithm=ALG3|ALG3|ALG3
+MEASURE_G81_g2: ms/step=13.1573,13.1635,13.1465 algorithm=id=21 tile=24 splitk=1 stages=15|id=21 tile=24 splitk=1 stages=15|id=21 tile=24 splitk=1 stages=15
+MEASURE_large_g5: ms/step=588.2265 algorithm=ALG3 t_setup_ms=645.608 t_prep_ms=44596.282 t_run_ms=1176.453 peak_RSS_KiB=2476456
+MEASURE_large_g2: ms/step=36.2580 algorithm=id=21 tile=24 splitk=1 stages=15 t_setup_ms=533.925 t_prep_ms=4234.775 t_run_ms=72.516 peak_RSS_KiB=1564120
+GIT_STATUS: PASS (19 entries, all in results/f15/r1/)
+F15R1_VERDICT: PASS (total 867 s; full logs: /home/simone/sbmc_logs/f15r1/)
