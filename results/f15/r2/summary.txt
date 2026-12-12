@@ -1,0 +1,34 @@
+F15R2 2026-12-12T11:36:09Z branch=fase-15 commit=0dbdcba cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 ncu=2026.2.1.0 estimate=60min NOTES=AC power, Windows Best performance
+POWER: PASS (Current Power Limit 89.68 W, minimum 55 W)
+BUILD_cuda: PASS (58/58, skipped 0, warnings 0, 235 s)
+ROOFS: PASS (DRAM 186 GB/s, IMMA 1.09e+05 GOPS)
+E7: 143 sparse G5, 1 skipped, 12 dense G2, 18 sparse G2 points
+REAL: 15 instances x 6 R x 2 variants
+NCU: PASS (8 profiles, 76 launch rows)
+E7 n=8000 R=1 threshold=0.20770948
+E7 n=8000 R=16 threshold=0.068360032
+E7 n=8000 R=64 threshold=0.0734722
+E7 n=8000 R=256 threshold=0.046050343
+E7 n=8000 R=1024 threshold=0.023484867
+E7 n=8000 R=2048 threshold=0.021218043
+E7 n=20000 R=1 threshold=0.2046683
+E7 n=20000 R=16 threshold=0.082113255
+E7 n=20000 R=64 threshold=0.088912461
+E7 n=20000 R=256 threshold=0.034494769
+E7 n=20000 R=1024 threshold=0.026722129
+E7 n=20000 R=2048 threshold=0.0098078285
+TTS G23 level=1000 g2_ms=1327.62 g5_ms=1333.756 sa_ms=1011.938 ratio_sa_g5=0.7587129879828094 equal_cuts=1
+TTS G23 level=995 g2_ms=1327.62 g5_ms=1333.756 sa_ms=1011.938 ratio_sa_g5=0.7587129879828094 equal_cuts=1
+TTS G23 level=990 g2_ms=1327.62 g5_ms=1333.756 sa_ms=1011.938 ratio_sa_g5=0.7587129879828094 equal_cuts=1
+TTS G58 level=1000 g2_ms=none g5_ms=none sa_ms=none ratio_sa_g5=none equal_cuts=1
+TTS G58 level=995 g2_ms=2443.182 g5_ms=1923.435 sa_ms=2720.893 ratio_sa_g5=1.4146009613010058 equal_cuts=1
+TTS G58 level=990 g2_ms=2443.182 g5_ms=1923.435 sa_ms=2720.893 ratio_sa_g5=1.4146009613010058 equal_cuts=1
+TTS G60 level=1000 g2_ms=none g5_ms=none sa_ms=none ratio_sa_g5=none equal_cuts=1
+TTS G60 level=995 g2_ms=2131.493 g5_ms=1361.741 sa_ms=3315.717 ratio_sa_g5=2.4349101627989462 equal_cuts=1
+TTS G60 level=990 g2_ms=2131.493 g5_ms=1361.741 sa_ms=3315.717 ratio_sa_g5=2.4349101627989462 equal_cuts=1
+TTS G77 level=1000 g2_ms=none g5_ms=none sa_ms=none ratio_sa_g5=none equal_cuts=1
+TTS G77 level=995 g2_ms=none g5_ms=none sa_ms=133038.26322699792 ratio_sa_g5=none equal_cuts=1
+TTS G77 level=990 g2_ms=28164.604 g5_ms=10677.61 sa_ms=52045.762 ratio_sa_g5=4.874289471145697 equal_cuts=1
+ANALYSIS: PASS (results/f15/r2/analysis)
+GIT_STATUS: PASS (changes confined to results/f15/r2/ and results/f15/gset/)
+F15R2_VERDICT: PASS (total 1824 s; full logs: /home/simone/sbmc_logs/f15r2/)
