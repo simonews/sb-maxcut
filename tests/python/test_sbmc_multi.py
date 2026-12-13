@@ -104,7 +104,7 @@ def test(args):
     assert len(rows) == 2, rows
     reports = re.findall(r"^sbmc_multi: m2 call=(\d+) rank=(\d+) size=2 .* replicas=33 "
                          r"first_replica=(\d+) product=lt_int8_blocks .* exchange=mpi "
-                         r"rows=(\d+) comm_ms=(\S+)$", result.stderr, re.M)
+                         r"rows=(\d+) comm_ms=(\S+) panels=1 panel_rows=512$", result.stderr, re.M)
     assert len(reports) == 6, result.stderr
     for i, (call, rank, first, count, ms) in enumerate(reports):
         assert (int(call), int(rank), int(first)) == (1 + i // 2, i % 2, 33 if i >= 4 else 0)
@@ -127,6 +127,13 @@ def test(args):
     if "nccl=none" in version.stdout:
         rejected(invoke(m2 + batch + ["--exchange", "nccl"]), 2, "requires a build with NCCL")
     rejected(invoke(m1 + batch + ["--exchange", "mpi"]), 2, "--exchange requires --mode m2")
+    rejected(invoke(m1 + batch + ["--panel-bytes", "0"]), 2, "--panel-bytes requires --mode m2")
+    rejected(invoke(m2 + batch + ["--panel-bytes", "-1"]), 2, "--panel-bytes must be >= 0")
+    rejected(invoke(m2 + batch + ["--panel-bytes", "0x80"]), 2, "not a decimal integer")
+    tail = invoke(m2 + common + ["--exchange", "mpi", "--replicas", "33",
+                                 "--panel-bytes", "0393216"])
+    completed(tail)
+    assert " panels=2 panel_rows=384 rest=" in tail.stderr, tail.stderr
     invalid_variant = batch.copy()
     invalid_variant[invalid_variant.index("--variant") + 1] = "g3"
     rejected(invoke(m1 + invalid_variant), 2, "--variant")

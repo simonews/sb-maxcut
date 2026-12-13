@@ -93,6 +93,30 @@ void host(const Context& ctx, Tally& t) {
   const auto plan = [&](const Instance& i, SbParams p, M2Options o, int trace = 0) {
     return sbmc::multi::detail::m2_plan(ctx, i, p, o, trace);
   };
+  check(ctx, t, "H panels", [&] {
+    struct Case {
+      std::int64_t rows, padded, bytes, panel, count, rest;
+    };
+    constexpr auto unit = 128 * 1280;
+    for (const Case c :
+         {Case{640, 1280, 0, 640, 1, 0}, Case{640, 1280, 1, 128, 5, 0},
+          Case{640, 1280, 2 * unit - 1, 128, 5, 0}, Case{640, 1280, 2 * unit, 256, 3, 128},
+          Case{640, 1280, 2 * unit + 1, 256, 3, 128}, Case{640, 1280, 6 * unit, 640, 1, 0},
+          Case{384, 1152, INT64_MAX, 384, 1, 0},
+          Case{48000, 48000, kM2PanelBytes, 22272, 3, 3456}}) {
+      const auto a = m2_panels({c.padded, c.rows, 0, c.rows}, c.bytes);
+      require(a.rows == c.panel && a.count == c.count && a.rest == c.rest, "panel geometry");
+    }
+    M2Options o;
+    o.panel_bytes = -1;
+    rejects([&] { plan(inst, {}, o); }, "run_m2: panel_bytes must be >= 0");
+    SbParams p;
+    const auto rows = m2_layout(200, ctx.size, ctx.rank).rows;
+    p.replicas = static_cast<int>(INT32_MAX / (4 * rows));
+    plan(inst, p, {});
+    ++p.replicas;
+    rejects([&] { plan(inst, p, {}); }, "run_m2: 4 N_loc R = 2147483648 exceeds 2^31 - 1");
+  });
   check(ctx, t, "H parameters", [&] {
     SbParams p;
     M2Options o;
@@ -254,12 +278,16 @@ void compare(const SbResult& a, const SbResult& b) {
 }
 
 void trajectories(const Context& ctx, Tally& t, const Instance& inst, std::string_view name,
-                  std::string_view backend, gpu::SbGpuCheck mode) {
+                  std::string_view backend, gpu::SbGpuCheck mode,
+                  std::int64_t bytes = kM2PanelBytes) {
   const auto l = m2_layout(num_spins(inst), ctx.size, ctx.rank);
   for (int replicas : {1, 33, 130}) {
     for (std::int64_t first : {0, 4096}) {
+      if (bytes != kM2PanelBytes && (replicas != 33 || first != 0)) {
+        continue;
+      }
       const auto label = "T9 " + std::string(name) + " R=" + std::to_string(replicas) +
-                         " first=" + std::to_string(first);
+                         " first=" + std::to_string(first) + " limit=" + std::to_string(bytes);
       check(ctx, t, label, [&] {
         SbParams p;
         p.replicas = replicas;
@@ -270,6 +298,7 @@ void trajectories(const Context& ctx, Tally& t, const Instance& inst, std::strin
         M2Options o;
         o.gather_final_state = o.gather_spins = o.gpu.keep_final_state = true;
         o.gpu.check = mode;
+        o.panel_bytes = bytes;
         auto ex = make_exchange(ctx, backend, replicas, l.rows * replicas);
         const auto result = run_m2(ctx, *ex, inst, p, o);
         if (ctx.rank != 0) {
@@ -289,6 +318,10 @@ void trajectories(const Context& ctx, Tally& t, const Instance& inst, std::strin
                       !rank.gpu_name.empty() && rank.report.product == "lt_int8_blocks" &&
                       rank.report.chosen >= 0 && rank.report.chosen < rank.report.candidates,
                   "rank report");
+          const auto panels = m2_panels(l, bytes);
+          require(rank.rest_algorithm.empty() == (panels.rest == 0) &&
+                      rank.rest_algorithm.find(' ') == std::string::npos,
+                  "remainder algorithm");
           require(rank.comm_ms >= 0 && std::isfinite(rank.comm_ms), "COMM_MS");
           maxima.prep_ms = std::max(maxima.prep_ms, rank.times.prep_ms);
           maxima.run_ms = std::max(maxima.run_ms, rank.times.run_ms);
@@ -345,7 +378,7 @@ void error_protocol(const Context& ctx, Tally& t, const Instance& inst, std::str
 }
 
 int tests(const Context& ctx, std::string_view backend) {
-  Tally h, t9, err, inputs, prod;
+  Tally h, t9, err, inputs, prod, panel;
   host(ctx, h);
   const int local = gpu_device_count() > 0;
   int gpu = 0;
@@ -364,15 +397,26 @@ int tests(const Context& ctx, std::string_view backend) {
       trajectories(ctx, t9, DenseSpinGlass{200, 3}, "dense200", backend, device);
       trajectories(ctx, t9, sparse, "sparse", backend, device);
       trajectories(ctx, t9, g1, "G1 host", backend, gpu::SbGpuCheck::host);
+      const auto split = [&](const Instance& inst, std::string_view name) {
+        const auto l = m2_layout(num_spins(inst), ctx.size, ctx.rank);
+        // Leave a 128-row tail for the registered process counts (1, 2, 3).
+        const auto limit = (l.rows - 128) * l.padded;
+        for (auto bytes : {std::int64_t{1}, limit, std::int64_t{0}}) {
+          trajectories(ctx, panel, inst, name, backend, device, bytes);
+        }
+      };
+      split(g1, "G1");
+      split(DenseSpinGlass{1031, 7}, "dense1031");
       error_protocol(ctx, err, g1, backend);
     }
   }
   const bool failed = h.passed != h.total || t9.passed != t9.total || err.passed != err.total ||
-                      inputs.passed != inputs.total || prod.passed != prod.total;
+                      inputs.passed != inputs.total || prod.passed != prod.total ||
+                      panel.passed != panel.total;
   if (ctx.rank == 0) {
     std::cout << "M2_SUMMARY: H=" << h.passed << "/" << h.total << " T9=" << t9.passed << "/"
               << t9.total << " PROD=" << prod.passed << "/" << prod.total << " ERR=" << err.passed
-              << "/" << err.total << '\n';
+              << "/" << err.total << " PANEL=" << panel.passed << "/" << panel.total << '\n';
     std::cout << "M2_VERDICT: " << (failed ? "FAIL" : gpu ? "PASS" : "SKIP") << '\n';
   }
   return failed ? 1 : gpu ? 0 : 77;

@@ -59,6 +59,7 @@ struct RankReport {
   std::int64_t first_replica;
   SolveTimes times;
   gpu::SbGpuReport report;
+  std::string rest_algorithm;  // M2 only: empty for an exact division, "same" or a fallback.
   int threads;
   double comm_ms = 0;  // M2 exchanges during run; zero for M1.
 };

@@ -122,6 +122,14 @@ M2Layout m2_layout(std::int64_t n, int size, int rank) {
   return {padded, rows, rank * rows, std::clamp<std::int64_t>(n - rank * rows, 0, rows)};
 }
 
+M2Panels m2_panels(M2Layout layout, std::int64_t panel_bytes) {
+  const auto rows =
+      panel_bytes == 0
+          ? layout.rows
+          : std::clamp<std::int64_t>(panel_bytes / (128 * layout.padded) * 128, 128, layout.rows);
+  return {rows, (layout.rows + rows - 1) / rows, layout.rows % rows};
+}
+
 namespace detail {
 
 M2Plan m2_plan(const Context& ctx, const Instance& inst, const SbParams& params,
@@ -137,6 +145,9 @@ M2Plan m2_plan(const Context& ctx, const Instance& inst, const SbParams& params,
   }
   if (g.lt_candidates < 1 || g.lt_candidates > 8) {
     invalid("lt_candidates = " + std::to_string(g.lt_candidates) + " is outside [1, 8]");
+  }
+  if (options.panel_bytes < 0) {
+    invalid("panel_bytes must be >= 0");
   }
   const auto checked = [](auto call) {
     try {
@@ -169,7 +180,12 @@ M2Plan m2_plan(const Context& ctx, const Instance& inst, const SbParams& params,
   if (options.fail_rank < -1 || options.fail_rank >= ctx.size) {
     invalid("fail_rank must be in [-1, size)");
   }
-  return {m2_layout(num_spins(inst), ctx.size, ctx.rank), total, c0};
+  const auto layout = m2_layout(num_spins(inst), ctx.size, ctx.rank);
+  const auto bytes = std::uint64_t{4} * layout.rows * params.replicas;
+  if (bytes > INT32_MAX) {
+    invalid("4 N_loc R = " + std::to_string(bytes) + " exceeds 2^31 - 1");
+  }
+  return {layout, total, c0};
 }
 
 struct BlockField::Impl {
@@ -177,14 +193,18 @@ struct BlockField::Impl {
   DeviceBuffer<unsigned char> workspace{gpu::kSbInt8WorkspaceBytes};
   std::int64_t rows, stride, count;
   MatmulDesc desc;
-  Layout a, b, c;
+  M2Panels panels;
+  Layout a, b, c, tail_a, tail_c;
+  std::vector<cublasLtMatmulAlgo_t> tails;
+  std::vector<std::string> rest;
   std::vector<cublasLtMatmulHeuristicResult_t> algorithms;
   std::vector<std::string> descriptions;
 };
 
-BlockField::BlockField(M2Layout layout, int replicas, int max_candidates)
+BlockField::BlockField(M2Layout layout, int replicas, int max_candidates, std::int64_t panel_bytes)
     : impl_(std::make_unique<Impl>()) {
   auto& d = *impl_;
+  d.panels = m2_panels(layout, panel_bytes);
   d.rows = layout.rows;
   d.stride = layout.padded;
   d.count = layout.rows * replicas;
@@ -199,9 +219,10 @@ BlockField::BlockField(M2Layout layout, int replicas, int max_candidates)
                                                    sizeof(op_b)));
   const auto n = static_cast<std::uint64_t>(n_pad);
   const auto r = static_cast<std::uint64_t>(replicas);
-  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.a.out(), CUDA_R_8I, n, n, d.stride));
+  const auto m = static_cast<std::uint64_t>(d.panels.rows);
+  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.a.out(), CUDA_R_8I, n, m, d.stride));
   SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.b.out(), CUDA_R_8I, n, r, n_pad));
-  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.c.out(), CUDA_R_32I, n, r, n_pad));
+  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.c.out(), CUDA_R_32I, m, r, n_pad));
   Preference preference;
   SBMC_CUBLAS_CHECK(cublasLtMatmulPreferenceCreate(preference.out()));
   const auto max_workspace = static_cast<std::uint64_t>(gpu::kSbInt8WorkspaceBytes);
@@ -228,11 +249,53 @@ BlockField::BlockField(M2Layout layout, int replicas, int max_candidates)
       d.descriptions.push_back(describe(candidate.algo));
     }
   }
-  if (d.algorithms.empty()) {
+  const auto unsupported = [] {
     throw GpuError("cuBLASLt", static_cast<int>(CUBLAS_STATUS_NOT_SUPPORTED),
                    "CUBLAS_STATUS_NOT_SUPPORTED", "no usable algorithm within 32 MiB",
                    "cublasLtMatmulAlgoGetHeuristic", __FILE__, __LINE__);
+  };
+  if (d.algorithms.empty()) {
+    unsupported();
   }
+  d.rest.resize(d.algorithms.size());
+  if (!d.panels.rest) {
+    return;
+  }
+  const auto tail = static_cast<std::uint64_t>(d.panels.rest);
+  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.tail_a.out(), CUDA_R_8I, n, tail, d.stride));
+  SBMC_CUBLAS_CHECK(cublasLtMatrixLayoutCreate(d.tail_c.out(), CUDA_R_32I, tail, r, n_pad));
+  const auto a = d.tail_a.get();
+  const auto c = d.tail_c.get();
+  std::optional<cublasLtMatmulAlgo_t> fallback;
+  for (std::size_t k = 0; k < d.algorithms.size(); ++k) {
+    const auto& algo = d.algorithms[k].algo;
+    cublasLtMatmulHeuristicResult_t check{};
+    const auto status =
+        cublasLtMatmulAlgoCheck(handle, d.desc.get(), a, d.b.get(), c, c, &algo, &check);
+    if (status == CUBLAS_STATUS_SUCCESS && check.state == CUBLAS_STATUS_SUCCESS &&
+        check.workspaceSize <= max_workspace) {
+      d.tails.push_back(algo);
+      d.rest[k] = "same";
+      continue;
+    }
+    if (!fallback) {
+      cublasLtMatmulHeuristicResult_t first{};
+      SBMC_CUBLAS_CHECK(cublasLtMatmulAlgoGetHeuristic(handle, d.desc.get(), a, d.b.get(), c, c,
+                                                       preference.get(), 1, &first, &returned));
+      if (!returned || first.state != CUBLAS_STATUS_SUCCESS ||
+          first.workspaceSize > max_workspace) {
+        unsupported();
+      }
+      fallback = first.algo;
+    }
+    d.tails.push_back(*fallback);
+    d.rest[k] = describe(*fallback);
+    std::replace(d.rest[k].begin(), d.rest[k].end(), ' ', ',');
+  }
+}
+
+const std::string& BlockField::rest_algorithm(int k) const {
+  return impl_->rest.at(k);
 }
 
 BlockField::~BlockField() = default;
@@ -248,9 +311,16 @@ void BlockField::run(int k, const std::int8_t* j, const std::int8_t* s, std::int
   const std::int32_t alpha = 1;
   for (std::int64_t col = 0; col < d.stride; col += d.rows, s += d.count) {
     const std::int32_t beta = col != 0;
-    SBMC_CUBLAS_CHECK(cublasLtMatmul(d.handle.get(), d.desc.get(), &alpha, j + col, d.a.get(), s,
-                                     d.b.get(), &beta, f, d.c.get(), f, d.c.get(), &algo,
-                                     d.workspace.data(), d.workspace.bytes(), stream));
+    // A advances by whole INT8 rows, C by INT32 elements. Keep ldc = N_loc even at the tail.
+    for (std::int64_t m0 = 0; m0 < d.rows; m0 += d.panels.rows) {
+      const bool tail = d.rows - m0 < d.panels.rows;
+      const auto a = tail ? d.tail_a.get() : d.a.get();
+      const auto c = tail ? d.tail_c.get() : d.c.get();
+      const auto* selected = tail ? &d.tails[k] : &algo;
+      SBMC_CUBLAS_CHECK(cublasLtMatmul(
+          d.handle.get(), d.desc.get(), &alpha, j + m0 * d.stride + col, a, s, d.b.get(), &beta,
+          f + m0, c, f + m0, c, selected, d.workspace.data(), d.workspace.bytes(), stream));
+    }
   }
 }
 
@@ -321,7 +391,7 @@ struct State {
   std::vector<gpu::EventTimer> events;
   SbInt8Device d;
 
-  State(M2Layout l, const SbParams& p, int candidates)
+  State(M2Layout l, const SbParams& p, const M2Options& options)
       : j(l.rows * l.padded),
         signs{DeviceBuffer<std::int8_t>(l.padded * p.replicas),
               DeviceBuffer<std::int8_t>(l.padded * p.replicas)},
@@ -335,7 +405,7 @@ struct State {
         final(p.replicas),
         step(p.replicas),
         flag(p.replicas),
-        product(l, p.replicas, candidates),
+        product(l, p.replicas, options.gpu.lt_candidates, options.panel_bytes),
         events(static_cast<std::size_t>(p.steps) + 1) {
     const auto at = l.first * p.replicas;
     d = {l.real,        l.rows,         p.replicas,
@@ -547,8 +617,9 @@ std::string check_root(const Instance& inst, const Host& h, SbResult& out, int t
 }
 
 void reports(const Context& ctx, const gpu::SbGpuReport& report, SolveTimes times, double comm,
-             M1Result& output) {
-  std::array<char, 512> text{};
+             const std::string& rest, M1Result& output) {
+  constexpr int length = 768;
+  std::array<char, length> text{};
   std::vector<char> names;
   std::vector<double> values;
   std::vector<int> integers;
@@ -556,6 +627,7 @@ void reports(const Context& ctx, const gpu::SbGpuReport& report, SolveTimes time
     const auto name = gpu_device_info(ctx.device).name;
     std::snprintf(text.data(), 256, "%s", name.c_str());
     std::snprintf(text.data() + 256, 256, "%s", report.algorithm.c_str());
+    std::snprintf(text.data() + 512, 256, "%s", rest.c_str());
     if (ctx.rank == 0) {
       names.resize(text.size() * ctx.size);
       values.resize(std::size_t{5} * ctx.size);
@@ -567,7 +639,7 @@ void reports(const Context& ctx, const gpu::SbGpuReport& report, SolveTimes time
   const int fields[] = {ctx.device, report.candidates, report.chosen};
   mpi_check(MPI_Gather(fields, 3, MPI_INT, integers.data(), 3, MPI_INT, 0, ctx.comm),
             "MPI_Gather device and algorithm");
-  mpi_check(MPI_Gather(text.data(), 512, MPI_CHAR, names.data(), 512, MPI_CHAR, 0, ctx.comm),
+  mpi_check(MPI_Gather(text.data(), length, MPI_CHAR, names.data(), length, MPI_CHAR, 0, ctx.comm),
             "MPI_Gather names");
   mpi_check(MPI_Gather(local, 5, MPI_DOUBLE, values.data(), 5, MPI_DOUBLE, 0, ctx.comm),
             "MPI_Gather reports");
@@ -577,7 +649,8 @@ void reports(const Context& ctx, const gpu::SbGpuReport& report, SolveTimes time
       auto& rank = output.ranks[h];
       const auto* v = values.data() + h * 5;
       const auto* ids = integers.data() + h * 3;
-      const auto* label = names.data() + h * 512;
+      const auto* label = names.data() + h * length;
+      rank.rest_algorithm = label + 512;
       rank.rank = static_cast<int>(h);
       rank.gpu_name = label;
       rank.device = ids[0];
@@ -621,7 +694,7 @@ M1Result run_m2(const Context& ctx, Exchange& ex, const Instance& inst, const Sb
   std::optional<State> storage;
   phase(ctx, [&] {
     check_memory(ctx, l, params, ex);
-    storage.emplace(l, params, options.gpu.lt_candidates);
+    storage.emplace(l, params, options);
     storage->init(inst, l, params, ctx.device);
   });
   auto& s = *storage;
@@ -703,7 +776,7 @@ M1Result run_m2(const Context& ctx, Exchange& ex, const Instance& inst, const Sb
   }
   const SolveTimes times{milliseconds(validation, t1), milliseconds(t1, t2),
                          milliseconds(t2, Clock::now())};
-  reports(ctx, report, times, comm, output);
+  reports(ctx, report, times, comm, s.product.rest_algorithm(report.chosen), output);
   if (ctx.rank == 0) {
     output.solve_ms = milliseconds(start, Clock::now());
   }

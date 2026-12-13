@@ -20,17 +20,33 @@ struct M2Layout {
 // for invalid inputs or N_pad > INT32_MAX.
 M2Layout m2_layout(std::int64_t n, int size, int rank);
 
+// T4 cuBLASLt failed on local J spans from 3.21e9 bytes (suspected 2^31 boundary).
+// Keep each A descriptor below the largest verified span of 1.61e9 bytes on those GPUs.
+inline constexpr std::int64_t kM2PanelBytes = std::int64_t{1} << 30;
+
+struct M2Panels {
+  std::int64_t rows, count, rest;
+};
+
+// Valid layout and nonnegative limit. Local, O(1). Round down to a multiple of 128 rows,
+// with at least one such tile. Zero disables splitting for diagnostics only.
+M2Panels m2_panels(M2Layout layout, std::int64_t panel_bytes);
+
 struct M2Options {
   gpu::SbGpuOptions gpu;
   bool gather_spins = false;
   bool gather_final_state = false;
   int fail_rank = -1;
+  std::int64_t panel_bytes = kM2PanelBytes;
 };
 
 // Collective on ctx.comm with identical inputs and an exchange built for this layout and R.
 // Global replicas and first_replica on every rank. Before communication: G2 checks (a)-(g)
 // with ctx.device and no dense size cap, trace_steps == 0, null gpu.report, fail_rank in
 // [-1,size), replica indices in uint32, N_pad in int32 (InvalidArgument, "run_m2: ").
+// Require panel_bytes >= 0 and 4 N_loc R <= INT32_MAX for the field and sign block spans.
+// To avoid large cuBLASLt A spans on T4, use ceil(N_loc / P) calls per block instead of one,
+// P = m2_panels(...).rows. Panels write disjoint rows with the original leading dimensions.
 // Device, free memory, setup and injected failures follow run_m1's collective error protocol.
 // Only a failure inside the step loop (including final evaluation) calls MPI_Abort: another
 // rank can already be in the next collective. A check discrepancy throws Error everywhere.
@@ -65,7 +81,10 @@ void launch_m2_init(const gpu::detail::SbInt8Device& d, std::uint64_t seed,
 class BlockField {
  public:
   // Valid layout, R >= 1, 1..8 requested heuristics. GpuError on setup failure.
-  BlockField(M2Layout layout, int replicas, int max_candidates);
+  BlockField(M2Layout layout, int replicas, int max_candidates,
+             std::int64_t panel_bytes = kM2PanelBytes);
+  // Remainder description for a valid candidate index. Local, O(1).
+  const std::string& rest_algorithm(int k) const;
   ~BlockField();
   BlockField(const BlockField&) = delete;
   BlockField& operator=(const BlockField&) = delete;

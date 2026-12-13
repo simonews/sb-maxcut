@@ -35,6 +35,8 @@ def exercise(root):
                 if group != "m1":
                     line += (f" exchange={variant[3:]} rows={min(loc, n-h*loc)}"
                              f" comm_ms={comm-h}")
+                    if n == 80000:
+                        line += " panels=7 panel_rows=13312 rest=same"
                 logs.append(line)
     (root / "ranks.txt").write_text("\n".join(logs))
     (root / "gpu_log.csv").write_text(
@@ -73,6 +75,11 @@ def exercise(root):
     assert float(row["effective_gbps"]) == (10112 + 8)*256 / 600000
     assert row["busbw_gbps"] == "6.99" and row["rows_1"] == "9888"
     assert float(row["comm_ms_1"]) == 11 and float(row["step_q1_ms"]) == 2.975
+    assert row["panels"] == row["panel_rows"] == ""
+    large = next(x for x in load("summary") if x["n"] == "80000")
+    assert (large["panels"], large["panel_rows"]) == ("7", "13312")
+    for name in ("summary", "scaling", "telemetry"):
+        assert b"\r" not in (out / f"e11_{name}.csv").read_bytes()
     telemetry = load("telemetry")
     assert float(telemetry[0]["sm_mhz"]) == 1000 and telemetry[1]["ignored"] == "2"
     assert "Omitted strong" in (out / "analysis.txt").read_text()

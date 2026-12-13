@@ -6,10 +6,11 @@
 // and exchanges signs and energy sums via MPI or NCCL. The exchange is reused across calls.
 // NCCL is the default when built and requires distinct GPUs. Otherwise MPI is the default.
 // For m2, variant is m2-<exchange>, t_comm_ms is the largest run-only exchange time, and
-// rank lines start with "sbmc_multi: m2" and end in "exchange=<name> rows=<n_loc> comm_ms=<t>".
+// rank lines include exchange, rows (real), comm_ms, panels per block, panel_rows and,
+// only for a short last panel, rest=same or its fallback algorithm without spaces.
 // A failure inside the M2 step loop aborts the communicator (see run_m2).
 //
-//   mpiexec -n P sbmc_multi --mode m1|m2 [--exchange mpi|nccl]
+//   mpiexec -n P sbmc_multi --mode m1|m2 [--exchange mpi|nccl] [--panel-bytes B]
 //            (--instance FILE | --dense N --instance-seed S |
 //            --sparse N --density P --instance-seed S) --algo dsb --replicas R --steps M
 //            --dt auto|X [--dt-factor F] [--c0 auto|lambda|X] [--a0 X] [--variant g1|g2|g4|g5]
@@ -76,6 +77,7 @@ constexpr std::array<std::string_view, 3> kBitConfigs = {"warp_rows", "tile_smal
 struct Options {
   std::string mode, instance_file, name;
   std::string exchange = SBMC_WITH_NCCL ? "nccl" : "mpi";
+  std::int64_t panel_bytes = multi::kM2PanelBytes;
   std::int64_t dense_n = 0, sparse_n = 0;
   std::uint64_t instance_seed = 0, threshold = 0;
   std::string density, algo;
@@ -428,6 +430,10 @@ void parse(CLI::App& app, Options& o, int argc, char** argv) {
       ->callback_priority(CLI::CallbackPriority::First);
   auto* exchange = app.add_option("--exchange", o.exchange, "Sign and energy exchange (m2 only)")
                        ->check(CLI::IsMember({"mpi", "nccl"}));
+  auto* panel = app.add_option("--panel-bytes", o.panel_bytes,
+                               "M2 only: INT8 panel budget in bytes (default 1073741824). "
+                               "0 disables splitting for diagnostics and may fault on large J")
+                    ->transform(decimal);
   auto* file = app.add_option("--instance", o.instance_file, "Instance in rudy format");
   auto* dense = app.add_option("--dense", o.dense_n, "DenseSpinGlass with N spins")
                     ->transform(decimal)
@@ -508,6 +514,8 @@ void parse(CLI::App& app, Options& o, int argc, char** argv) {
   require(o.mode != "m2" || o.variant == "g2", "--mode m2 supports --variant g2 only");
   require(o.variant == "g1" || o.variant == "g2" || o.variant == "g4" || o.variant == "g5",
           "--variant must be g1, g2, g4 or g5");
+  require(!panel->count() || o.mode == "m2", "--panel-bytes requires --mode m2");
+  require(o.panel_bytes >= 0, "--panel-bytes must be >= 0");
   require(!exchange->count() || o.mode == "m2", "--exchange requires --mode m2");
   require(o.mode != "m2" || o.exchange != "nccl" || SBMC_WITH_NCCL,
           "--exchange nccl requires a build with NCCL");
@@ -638,8 +646,13 @@ void print_reports(const multi::Context& ctx, std::int64_t call, const multi::M1
               << " t_check_ms=" << fixed3(r.times.check_ms);
     if (o.mode == "m2") {
       const auto layout = multi::m2_layout(outcome.result.n, ctx.size, r.rank);
+      const auto panels = multi::m2_panels(layout, o.panel_bytes);
       std::cerr << " exchange=" << o.exchange << " rows=" << layout.real
-                << " comm_ms=" << fixed3(r.comm_ms);
+                << " comm_ms=" << fixed3(r.comm_ms) << " panels=" << panels.count
+                << " panel_rows=" << panels.rows;
+      if (panels.rest) {
+        std::cerr << " rest=" << r.rest_algorithm;
+      }
     }
     std::cerr << '\n';
   }
@@ -825,6 +838,7 @@ void run(const multi::Context& ctx, const Options& o) {
 
   multi::M2Options rows;
   rows.gpu = options.gpu;
+  rows.panel_bytes = o.panel_bytes;
   std::vector<int> local_ranks;
   root_phase(ctx, [&] {
     info.name = instance_name(o);

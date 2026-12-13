@@ -3,6 +3,34 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F16-R4] - 2026-12-13
+
+### Fixed
+
+- Split M2 INT8 products into row panels by default. On two T4s, cuBLASLt tuning failed
+  with illegal addresses for local J spans above 2^31 bytes. Limit the A span to a 1 GiB
+  budget with a minimum of 128 rows and check the INT32 field extent before communication.
+- Accept a skipped test_sb_tile when no visible GPU has compute capability 8.9.
+- Write E11 CSVs with LF endings and preserve support for logs without panel metadata.
+
+### Added
+
+- M2-only --panel-bytes (zero disables splitting for diagnostics), per-rank panel and
+  remainder reports, rank-zero panel dimensions in E11 summaries and panel T9 cases.
+- Laptop validation in scripts/laptop/f16r4.sh with a 48000-spin reproduction attempt,
+  memory checks and an exact comparison of NCCL and MPI replica results.
+
+### Notes
+
+- Counts unchanged: CPU 42, CUDA 60, T4 57, CUDA/T4 with MPI and NCCL 68/65.
+- Both CPU presets passed. MPI tests used host emulation of GPU operations. Laptop and
+  Kaggle scripts were simulated. CUDA builds, real GPU runs, NCCL and memcheck remain
+  unverified. Single-GPU G2 is unchanged and may have the same large-span limitation.
+- Review by cldArchitect before the commit: clang-format 18 on m2.cpp and test_m2.cpp (form
+  only); CUDA, CUDA-strict, T4 and T4-strict builds with MPI and NCCL without warnings,
+  42, 60, 57, 68 and 65 tests registered; host emulation of the panelled product equal to
+  the full product for 1-3 ranks; E11 analysis of the first Kaggle session unchanged.
+
 ## [F16-R3] - 2026-12-12
 
 ### Added

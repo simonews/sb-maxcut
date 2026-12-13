@@ -4,7 +4,8 @@ Usage: python -I -B python/sbmc_e11.py --e11 DIR --out DIR
 DIR contains schema-2 e11.csv, ranks.txt (one E11 marker before each invocation),
 gpu_log.csv and optionally the nccl-tests all_gather_perf.txt. Check tags, variants,
 rank counts, common step count (20, or 5 in smoke), times and the 128*p row layout.
-Rank medians omit warm-ups. Missing comparison partners are reported and skipped.
+Rank medians omit warm-ups. panels and panel_rows are from rank zero when logged.
+Missing comparison partners are reported and skipped.
 
 e11_summary.csv contains per-configuration medians and linear quartiles in ms per
 step, communication share (ratio of medians), per-rank rows and median call times.
@@ -84,6 +85,7 @@ def reports(lines, groups):
     """Match marked calls, or unmarked contiguous calls in campaign order."""
     keys = [key for key in groups if key[1].startswith("m2-")]
     data = defaultdict(lambda: defaultdict(list))
+    panels = {}
     marked = any(line.startswith("# E11 ") for line in lines)
     key = previous = None
     index = -1
@@ -111,7 +113,12 @@ def reports(lines, groups):
                 or int(fields["replicas"]) != r or "m2-" + fields["exchange"] != variant):
             raise ValueError(f"inconsistent rank rows or layout for {key}")
         data[key][rank].append(number(fields["comm_ms"]))
-    return data
+        if rank == 0 and ("panels" in fields or "panel_rows" in fields):
+            count, rows = int(fields["panels"]), int(fields["panel_rows"])
+            if (not 0 < rows <= loc or rows % 128 or count != (loc + rows - 1) // rows
+                    or panels.setdefault(key, (count, rows)) != (count, rows)):
+                raise ValueError(f"inconsistent panel layout for {key}")
+    return data, panels
 
 
 def performance(lines):
@@ -156,7 +163,7 @@ def telemetry(lines):
     return result
 
 
-def summarize(groups, steps, ranks, perf, notes):
+def summarize(groups, steps, ranks, panels, perf, notes):
     import numpy as np
     result = {}
     for key, times in groups.items():
@@ -167,8 +174,9 @@ def summarize(groups, steps, ranks, perf, notes):
                    comm_ms=med[1], comm_q1_ms=low[1], comm_q3_ms=high[1],
                    comm_share=med[1]/med[0], tops=2*n*n*r/(med[0]*1e9),
                    rows_0="", rows_1="", comm_ms_0="", comm_ms_1="", recv_bytes="",
-                   effective_gbps="", perf_size="", busbw_gbps="")
+                   effective_gbps="", perf_size="", busbw_gbps="", panels="", panel_rows="")
         if variant.startswith("m2-"):
+            row["panels"], row["panel_rows"] = panels.get(key, ("", ""))
             loc = ((n + 128*p - 1) // (128*p)) * 128
             for h in range(p):
                 values = ranks.get(key, {}).get(h, [])
@@ -282,19 +290,19 @@ def plots(folder, rows, scaling, perf):
 
 def write(path, fields, rows):
     with path.open("w", newline="", encoding="utf-8") as dst:
-        writer = csv.DictWriter(dst, fieldnames=fields)
+        writer = csv.DictWriter(dst, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
 
 def analyze(root, out):
     steps, groups = read_runs(root / "e11.csv")
-    ranks = reports((root / "ranks.txt").read_text().splitlines(), groups)
+    ranks, panels = reports((root / "ranks.txt").read_text().splitlines(), groups)
     devices = telemetry((root / "gpu_log.csv").read_text().splitlines())
     path = root / "all_gather_perf.txt"
     perf = performance(path.read_text().splitlines()) if path.exists() else {}
     notes = []
-    points = summarize(groups, steps, ranks, perf, notes)
+    points = summarize(groups, steps, ranks, panels, perf, notes)
     scaling = comparisons(points, steps, notes)
     rows = list(points.values())
     out.mkdir(parents=True, exist_ok=True)

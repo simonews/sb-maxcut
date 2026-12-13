@@ -251,6 +251,17 @@ fi
 logged 2_import.log "$py" -I -B -c 'import numpy, matplotlib' || stop 'Python import failed'
 [[ -s data/gset/G1 && -s data/gset/G22 ]] || stop 'missing G1 or G22'
 
+# Only accept the tile skip after positively identifying all visible GPUs as non-sm_89.
+no_sm89() {
+  local caps="$run/logs/3_compute_cap.log"
+  local -a devices=()
+  if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then devices=(-i "$CUDA_VISIBLE_DEVICES"); fi
+  logged 3_compute_cap.log nvidia-smi --query-gpu=compute_cap --format=csv,noheader \
+    "${devices[@]}" || return 1
+  awk '{gsub(/[[:space:]]/, ""); if ($0 !~ /^[0-9]+[.][0-9]+$/ || $0 == "8.9") bad=1}
+       END {exit (bad || !NR)}' "$caps"
+}
+
 check_build() {
   local preset=$1 prefix=$2 expected=$3 counts="$run/logs/$1.counts"
   local total failed skipped bad warnings verdict=PASS
@@ -259,6 +270,10 @@ check_build() {
   failed=$(awk '$1=="failed"{print $2}' "$counts" | paste -sd ',' -)
   skipped=$(awk '$1=="skipped"{print $2}' "$counts" | paste -sd ',' -)
   bad=$(grep '^skipped ' "$counts" | grep -Ev ' (test_sync_from_zip|test_k2000)$' || true)
+  if grep -qx 'skipped test_sb_tile' "$counts" && no_sm89; then
+    bad=$(grep -vx 'skipped test_sb_tile' <<<"$bad" || true)
+    skipped=${skipped/test_sb_tile/test_sb_tile (sm_89 only)}
+  fi
   warnings=$(cat "${prefix}_configure.log" "${prefix}_build.log" 2>/dev/null |
     grep -ci warning || true)
   if ((total != expected || warnings)) || [[ -n "$failed$bad" ]]; then
