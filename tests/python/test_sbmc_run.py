@@ -901,7 +901,8 @@ def main() -> int:
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
          "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4,g5}"),
+         "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
+         "g6-bf16}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -1057,6 +1058,14 @@ def main() -> int:
     if args.cuda == "0":
         sa_usage_cases.append(("g5 without CUDA", four + base + ["--variant", "g5"],
                                "--variant g5 requires a CUDA build (SBMC_ENABLE_CUDA)"))
+    for variant in ("g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16"):
+        opts = four + base + ["--variant", variant]
+        sa_usage_cases.append((variant + " with dsb", opts,
+                               f"--variant {variant} requires --algo bsb"))
+        if args.cuda == "0":
+            opts = ["bsb" if v == "dsb" else v for v in opts]
+            sa_usage_cases.append((variant + " without CUDA", opts,
+                                   f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"))
     for name, arguments, message in sa_usage_cases:
         result = run(arguments + (out if "--replica-out" not in arguments else []))
         first = result.stderr.strip().splitlines()[0:1]

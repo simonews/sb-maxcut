@@ -3,6 +3,38 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F18-R1] - 2026-12-13
+
+### Added
+
+- G6 ballistic GPU solver with cuBLASLt FP32, TF32, FP16 and BF16 fields, FP32 state,
+  separate exact sign evaluations and a device check. Cache the first tuned algorithm
+  per precision, device, shape and candidate counts within a process.
+- Four g6-* variants of sbmc_run, solver and CLI tests, and scripts/laptop/f18r1.sh for
+  clean builds, regressions, sanitizers, isolated large products, statistics and timings.
+
+### Changed
+
+- Extend the shared engine with a compile-time bSB path. Keep the dSB kernels and CSV
+  schemas unchanged. Reject single-GPU G2 matrices over INT32_MAX bytes before upload
+  and direct large graphs to panelled M2.
+
+### Notes
+
+- Registered tests expected: CPU 42, CUDA 61, T4 58, CUDA/T4 with MPI and NCCL 69/66.
+- Both CPU presets passed. Host stand-ins passed the requested FP32 comparison with C0.
+  In an extra OpenBLAS simulation, the dense FP16 and BF16 traces exceeded 1e-4. With
+  double accumulation of those products both passed. Keep the original GPU test threshold.
+- No CUDA toolkit, GPU or clang-format here. CUDA, T4 and MPI/NCCL builds, real GPU
+  tests, Compute Sanitizer and laptop measurements remain for hardware validation.
+- Review by cldArchitect before the commit: TR of test_sb_ballistic checks FP16 and BF16 with
+  one host step from every state of the GPU trace (rounded operand, double dot product, C0's
+  update, 1e-5), because a multi-step reference with rounded operands drifts by one unit in the
+  last place of the operand; FP32 keeps the 20 steps against C0 (1e-4) and adds the same
+  one-step check. clang-format 18 on five files (layout only). Builds without warnings:
+  cpu-strict and cpu 42, cuda-strict and cuda 61, t4 58, t4 with MPI and NCCL 66 tests
+  (cuda with MPI and NCCL configured: 69); without a GPU test_sb_ballistic gives H 9/9, then 77.
+
 ## [F16-R4] - 2026-12-13
 
 ### Fixed

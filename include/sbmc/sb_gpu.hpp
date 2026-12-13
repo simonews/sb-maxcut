@@ -53,6 +53,9 @@
 // G3b and G3bc (phase 14) use classic INT8 WMMA on sm_75 and newer. Each CTA stages J rows
 // and replica signs in shared memory. Five row-padded configurations and five 16-byte panel
 // configurations feed the same INT32 accumulator. G3b fuses the update, G3bc emits the field.
+//
+// G6 (phase 18): ballistic dynamics with J x in FP32, TF32, FP16 or BF16 via cuBLASLt.
+// Accumulation, field and x/y are FP32. J sign(x) is a separate, exact energy product.
 #pragma once
 
 #include <string>
@@ -73,6 +76,7 @@ namespace sbmc::gpu {
 // forces one), chosen its index in kSbTileConfigs of src/gpu/sb_tile.hpp, tuning_ms as G2.
 // G3b/G3bc: wmma_fused/wmma_int8, with the index and name in kSbWmmaConfigs.
 // G5: spmm_int8, ALG1/ALG2/ALG3, usable candidate count, table index and tuning time.
+// G6: lt_fp32, lt_tf32, lt_fp16 or lt_bf16, algorithm and candidate fields as for G2.
 struct SbGpuReport {
   std::string product;
   std::string algorithm;
@@ -89,6 +93,22 @@ enum class SbGpuCheck { device, host };
 // G4: automatic gives one_bit when every off-diagonal coupling is +-1, otherwise two_bit.
 enum class SbBitEncoding { automatic, one_bit, two_bit };
 
+enum class SbPrecision : std::uint8_t { fp32 = 0, tf32 = 1, fp16 = 2, bf16 = 3 };
+
+// Local, O(1). No CUDA query. Unknown precisions are unsupported.
+inline bool sb_precision_supported(SbPrecision p, int major, int minor) noexcept {
+  switch (p) {
+    case SbPrecision::fp32:
+    case SbPrecision::fp16:
+      return major >= 8 || (major == 7 && minor >= 5);
+    case SbPrecision::tf32:
+    case SbPrecision::bf16:
+      return major >= 8;
+    default:
+      return false;
+  }
+}
+
 struct SbGpuOptions {
   int device = 0;                // CUDA device of the run, >= 0
   int check_threads = 0;         // OpenMP threads of the final check; 0: omp_get_max_threads()
@@ -104,8 +124,9 @@ struct SbGpuOptions {
   int tile_config = -1;    // -1: chosen by measurement; 0..K-1: forced
   // G3b/G3bc only. All other products ignore these options.
   bool wmma_fused = true;
-  int wmma_config = -1;  // -1: measured in prep; 0..K-1: forced
-  int spmm_alg = -1;     // G5: -1 measures candidates, 0..2 force CSR_ALG1..3.
+  int wmma_config = -1;                       // -1: measured in prep; 0..K-1: forced
+  int spmm_alg = -1;                          // G5: -1 measures candidates, 0..2 force CSR_ALG1..3.
+  SbPrecision precision = SbPrecision::fp32;  // G6 only, ignored by all other products.
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -156,6 +177,7 @@ SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params,
 //   (b) algorithm discrete; (c) device >= 0, check_threads >= 0, 1 <= lt_candidates <= 8;
 //   (d) n <= 32768 for DenseSpinGlass; (e) total_weight(inst), once;
 //   (f) for Graph, 1 <= |w| <= 127 on each edge ("weights must fit in INT8"), then L <= 2^31 - 1;
+//       G2 alone also requires N_pad^2 <= 2^31 - 1 bytes for J (phase 16).
 //   (g) c0 = params.c0 when > 0, otherwise auto_c0; (h) at least one CUDA device ("no CUDA device")
 //       and device < their number; (i) device bytes (sb_int8_device_bytes of src/gpu/sb_int8.hpp)
 //       at most the free bytes of cudaMemGetInfo.
@@ -240,5 +262,19 @@ SbResult run_sb_gpu_wmma(const Instance& inst, const SbParams& params,
 // fit in free device memory. Auto measures CSR algorithms in prep; forced skips timing.
 SbResult run_sb_gpu_sparse(const Instance& inst, const SbParams& params,
                            const SbGpuOptions& options = {}, int trace_steps = 0);
+
+// G6: as C0, evaluate s(m) before updates at multiples of K = eval_every if K > 0,
+// and always s(M). Energies are exact. Earliest minimum wins, best_spins = s(best_step).
+// final_cut, optional final_x/y and post-update traces have C0 semantics, not C0 bits.
+// Identical calls in the same process, build and device reuse the tuned algorithm for
+// bitwise repeatability. Changing R may change the algorithm and individual trajectories.
+// Preconditions (InvalidArgument, "run_sb_gpu_ballistic: "): (a) as C0, (b) ballistic,
+// (c) as G2 then a valid precision, (d)-(e) as G2, (f) exact weights (absolute limit
+// 2^24 for FP32, 2048 for FP16/TF32, 256 for BF16), L <= 2^24, J <= INT32_MAX bytes,
+// (g)-(h) as G2, (h1) supported precision, (i) enough free memory for J, 17 N_pad R
+// state bytes, 29 R + 4 M bytes, 32 MiB workspace and 64 MiB margin. Errors and check
+// modes as G2. Dense product cost O(N_pad^2 R) per step and per sign evaluation.
+SbResult run_sb_gpu_ballistic(const Instance& inst, const SbParams& params,
+                              const SbGpuOptions& options = {}, int trace_steps = 0);
 
 }  // namespace sbmc::gpu

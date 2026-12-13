@@ -567,6 +567,14 @@ void part_h_preconditions(bool has_gpu) {
     }
     expect_invalid(kH, "PRE (f) weighted_isolated_13", run(rudy("weighted_isolated_13.rudy"), ok),
                    "weights must fit in INT8", Match::contains);
+    expect_invalid(kH, "PRE (f) J above limit", run(Graph{46337, {{0, 1, 1}}}, ok),
+                   "run_sb_gpu_int8: J of 2158903296 bytes exceeds 2^31 - 1: cuBLASLt faults "
+                   "beyond (phase 16); use sbmc_multi --mode m2");
+    // Stop at (h) even when a GPU is available. Avoid allocating the 2 GiB matrix.
+    const int devices = sbmc::gpu_device_count();
+    expect_invalid(kH, "PRE (f) J within limit",
+                   run(Graph{46336, {{0, 1, 1}}}, ok, SbGpuOptions{devices}),
+                   devices ? "the CUDA devices of the machine" : "no CUDA device", Match::contains);
     // A star just beyond the exact INT32 row-norm limit.
     constexpr int degree = std::numeric_limits<std::int32_t>::max() / 127 + 1;
     Graph star{static_cast<std::int64_t>(degree) + 1, {}};

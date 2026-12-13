@@ -14,7 +14,8 @@
 //   sbmc_run (--instance FILE | --dense N --instance-seed S | --sparse N --density P
 //              --instance-seed S) --algo dsb|bsb|sa --replicas R [--spmm-alg auto|alg1|alg2|alg3]
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
-//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4|g5] [--threads T] [--a0 X]
+//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4|g5|g6-P]
+//            [--threads T] [--a0 X]
 //            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry]
 //            [--lt-candidates K] [--gpu-check device|host] [--bit-encoding auto|1|2]
 //            [--bit-config auto|warp_rows|tile_small|tile_large]
@@ -27,6 +28,8 @@
 //
 // --steps and --dt are required with dsb and bsb. CPU variants c0 and c1 support both.
 // GPU variants g1, g2, g3, g3c, g3b, g3bc, g4 and g5 require dsb.
+// G6 variants g6-fp32, g6-tf32, g6-fp16 and g6-bf16 require bsb. They support --eval-every,
+// --lt-candidates and all common GPU options and print the generic product report.
 // --sweeps, --beta0 and --beta1 with sa, which takes the variants c0 and c2 and where --steps,
 // --dt, --c0, --a0 and --eval-every are not used. --threads applies to c1, c2 and GPU variants.
 // --replica-out needs --out and another file (compared with std::filesystem::weakly_canonical).
@@ -69,7 +72,8 @@
 // checks all energies on the GPU and up to three cuts on the host; host checks all cuts on the
 // host. All GPU variants accept --device, --no-telemetry, --threads and --gpu-check.
 // --wmma-config selects auto or an entry of kSbWmmaConfigs for G3b and G3bc.
-// --lt-candidates is G2 only. --tile-config is G3 and G3c only: the tile shape, auto (chosen by a
+// --lt-candidates is for G2 and G6.
+// --tile-config is G3 and G3c only: the tile shape, auto (chosen by a
 // measurement in the preparation) or one of the names of kSbTileConfigs (src/gpu/sb_tile.hpp),
 // forced; in a CUDA build without the Tile kernels (the t4 presets) run_sb_gpu_tile rejects every
 // run with its precondition (h0), an error of the solver (exit status 1). --bit-encoding and
@@ -325,7 +329,8 @@ std::vector<std::string> wmma_config_values() {
 // The variants on the GPU (CUDA builds only).
 bool gpu_variant_of(std::string_view variant) {
   return variant == "g1" || variant == "g2" || variant == "g3" || variant == "g3c" ||
-         variant == "g3b" || variant == "g3bc" || variant == "g4" || variant == "g5";
+         variant == "g3b" || variant == "g3bc" || variant == "g4" || variant == "g5" ||
+         variant.starts_with("g6-");
 }
 
 bool has_line_break(std::string_view text) {
@@ -789,6 +794,16 @@ int run(const Options& options, bool dense) {
                                       options.variant == "g3b",
                                       wmma_config_index(options.wmma_config)});
         }
+        if (options.variant.starts_with("g6-")) {
+          using sbmc::gpu::SbPrecision;
+          sbmc::gpu::SbGpuOptions opt{options.device,        options.threads, false,
+                                      options.lt_candidates, &report,         check};
+          opt.precision = options.variant == "g6-tf32"   ? SbPrecision::tf32
+                          : options.variant == "g6-fp16" ? SbPrecision::fp16
+                          : options.variant == "g6-bf16" ? SbPrecision::bf16
+                                                         : SbPrecision::fp32;
+          return sbmc::gpu::run_sb_gpu_ballistic(instance, sb_params, opt);
+        }
         if (options.variant == "g5") {
           sbmc::gpu::SbGpuOptions sparse_options{options.device, options.threads, false, 8, &report,
                                                  check};
@@ -1107,7 +1122,7 @@ int main(int argc, char** argv) {
   CLI::App app{
       "Runs simulated bifurcation (dsb or bsb: the sequential reference C0, or C1 with OpenMP over "
       "blocks of replicas, or G1 with cuBLAS FP32, G2 with cuBLASLt INT8 or G4 with the bit "
-      "product for dSB only) "
+      "product for dSB only, or G6 with cuBLASLt for bSB only) "
       "or simulated annealing (sa: the sequential reference C0, or C2 with OpenMP over blocks of "
       "replicas) on one instance, and "
       "writes one CSV row per repetition "
@@ -1124,11 +1139,12 @@ int main(int argc, char** argv) {
       "--steps, --dt, --c0, "
       "--a0 nor --eval-every. Repetition k runs the solver with first_replica = k * R and the same "
       "--seed: different global replicas, hence different initial conditions. --threads only with "
-      "--variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5; the column threads is the "
+      "--variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4, g5 or g6-*; threads is the "
       "solver team "
       "(host check for the GPU variants, 1 for c0). "
-      "--device, --no-telemetry and --gpu-check are for g1, g2, g3, g3c, g3b, g3bc, g4 and g5; "
-      "--wmma-config is g3b and g3bc only; --lt-candidates is g2 only; "
+      "--device, --no-telemetry and --gpu-check are for all GPU variants; "
+      "g6-* is CUDA bsb only and reports the selected product and algorithm on stderr; "
+      "--wmma-config is g3b and g3bc only; --lt-candidates is for g2 and g6-*; "
       "--tile-config is g3 and g3c only (in a CUDA build without the Tile kernels both "
       "fail in the solver, exit status 1); --bit-encoding and --bit-config are g4 only "
       "(--bit-config warp_rows needs --replicas "
@@ -1243,10 +1259,11 @@ int main(int argc, char** argv) {
                  "and bsb); c2: OpenMP over blocks of replicas (sa); g1: CUDA FP32 (dsb); "
                  "g2: CUDA INT8 (dsb); g3: CUDA Tile, fused product and update (dsb); g3c: CUDA "
                  "Tile product with the update kernels of the engine (dsb); g4: CUDA bit product, "
-                 "XOR and popcount (dsb)")
+                 "XOR and popcount (dsb); g6-fp32, g6-tf32, g6-fp16, g6-bf16: "
+                 "CUDA cuBLASLt (bsb)")
       ->capture_default_str()
-      ->check(
-          CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g3", "g3c", "g3b", "g3bc", "g4", "g5"}));
+      ->check(CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g3", "g3c", "g3b", "g3bc", "g4", "g5",
+                             "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16"}));
   CLI::Option* threads =
       app.add_option("--threads", options.threads,
                      "OpenMP threads of c1, c2 or the final check of the GPU variants (0: the "
@@ -1255,18 +1272,17 @@ int main(int argc, char** argv) {
           ->type_name("T")
           ->transform(decimal)
           ->check(CLI::Range(0, 1024));
-  CLI::Option* device =
-      app.add_option("--device", options.device, "CUDA device (g1, g2, g3, g3c, g3b, g3bc, g4)")
-          ->capture_default_str()
-          ->type_name("D")
-          ->transform(decimal)
-          ->check(CLI::NonNegativeNumber);
+  CLI::Option* device = app.add_option("--device", options.device, "CUDA device (GPU variants)")
+                            ->capture_default_str()
+                            ->type_name("D")
+                            ->transform(decimal)
+                            ->check(CLI::NonNegativeNumber);
   CLI::Option* no_telemetry =
       app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi (GPU only)");
   CLI::Option* lt_candidates =
       app.add_option("--lt-candidates", options.lt_candidates,
                      "Candidates of the cuBLASLt heuristic timed in the preparation, "
-                     "1 to 8 (g2 only)")
+                     "1 to 8 (g2 and g6-*)")
           ->capture_default_str()
           ->type_name("K")
           ->transform(decimal);
@@ -1413,6 +1429,9 @@ int main(int argc, char** argv) {
       return status;
     }
   }
+  if (options.variant.starts_with("g6-") && options.algo != "bsb") {
+    return usage_error("--variant " + options.variant + " requires --algo bsb");
+  }
   // The rules of the algorithms, after the parsing and before the other checks of the command line
   // (until phase 05 --steps and --dt were required options of CLI11, checked at this point of the
   // order, with the same messages).
@@ -1476,6 +1495,10 @@ int main(int argc, char** argv) {
     return usage_error("--variant g5 requires --algo dsb");
   }
 #if !SBMC_WITH_GPU
+  if (options.variant.starts_with("g6-")) {
+    return usage_error("--variant " + options.variant +
+                       " requires a CUDA build (SBMC_ENABLE_CUDA)");
+  }
   if (options.variant == "g5") {
     return usage_error("--variant g5 requires a CUDA build (SBMC_ENABLE_CUDA)");
   }
@@ -1526,7 +1549,8 @@ int main(int argc, char** argv) {
   if (no_telemetry->count() > 0 && !gpu_variant) {
     return usage_error("--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
   }
-  if (lt_candidates->count() > 0 && options.variant != "g2") {
+  if (lt_candidates->count() > 0 && options.variant != "g2" &&
+      !options.variant.starts_with("g6-")) {
     return usage_error("--lt-candidates requires --variant g2");
   }
   if (options.lt_candidates < 1 || options.lt_candidates > 8) {
