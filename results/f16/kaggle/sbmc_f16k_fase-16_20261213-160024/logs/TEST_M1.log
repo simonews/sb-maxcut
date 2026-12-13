@@ -1,0 +1,80 @@
+H partition: PASS
+H context: PASS
+H M1 options: PASS
+T9 inputs: PASS
+T9 G1 g1 R=2 first=0: PASS
+T9 G1 g1 R=2 first=4096: PASS
+T9 G1 g1 R=33 first=0: PASS
+T9 G1 g1 R=33 first=4096: PASS
+T9 G1 g1 R=130 first=0: PASS
+T9 G1 g1 R=130 first=4096: PASS
+T9 G1 g2 R=2 first=0: PASS
+T9 G1 g2 R=2 first=4096: PASS
+T9 G1 g2 R=33 first=0: PASS
+T9 G1 g2 R=33 first=4096: PASS
+T9 G1 g2 R=130 first=0: PASS
+T9 G1 g2 R=130 first=4096: PASS
+T9 G1 g4 R=2 first=0: PASS
+T9 G1 g4 R=2 first=4096: PASS
+T9 G1 g4 R=33 first=0: PASS
+T9 G1 g4 R=33 first=4096: PASS
+T9 G1 g4 R=130 first=0: PASS
+T9 G1 g4 R=130 first=4096: PASS
+T9 G1 g5 R=2 first=0: PASS
+T9 G1 g5 R=2 first=4096: PASS
+T9 G1 g5 R=33 first=0: PASS
+T9 G1 g5 R=33 first=4096: PASS
+T9 G1 g5 R=130 first=0: PASS
+T9 G1 g5 R=130 first=4096: PASS
+T9 dense g1 R=2 first=0: PASS
+T9 dense g1 R=2 first=4096: PASS
+T9 dense g1 R=33 first=0: PASS
+T9 dense g1 R=33 first=4096: PASS
+T9 dense g1 R=130 first=0: PASS
+T9 dense g1 R=130 first=4096: PASS
+T9 dense g2 R=2 first=0: PASS
+T9 dense g2 R=2 first=4096: PASS
+T9 dense g2 R=33 first=0: PASS
+T9 dense g2 R=33 first=4096: PASS
+T9 dense g2 R=130 first=0: PASS
+T9 dense g2 R=130 first=4096: PASS
+T9 dense g4 R=2 first=0: PASS
+T9 dense g4 R=2 first=4096: PASS
+T9 dense g4 R=33 first=0: PASS
+T9 dense g4 R=33 first=4096: PASS
+T9 dense g4 R=130 first=0: PASS
+T9 dense g4 R=130 first=4096: PASS
+T9 sparse g1 R=2 first=0: PASS
+T9 sparse g1 R=2 first=4096: PASS
+T9 sparse g1 R=33 first=0: PASS
+T9 sparse g1 R=33 first=4096: PASS
+T9 sparse g1 R=130 first=0: PASS
+T9 sparse g1 R=130 first=4096: PASS
+T9 sparse g2 R=2 first=0: PASS
+T9 sparse g2 R=2 first=4096: PASS
+T9 sparse g2 R=33 first=0: PASS
+T9 sparse g2 R=33 first=4096: PASS
+T9 sparse g2 R=130 first=0: PASS
+T9 sparse g2 R=130 first=4096: PASS
+T9 sparse g4 R=2 first=0: PASS
+T9 sparse g4 R=2 first=4096: PASS
+T9 sparse g4 R=33 first=0: PASS
+T9 sparse g4 R=33 first=4096: PASS
+T9 sparse g4 R=130 first=0: PASS
+T9 sparse g4 R=130 first=4096: PASS
+T9 sparse g5 R=2 first=0: PASS
+T9 sparse g5 R=2 first=4096: PASS
+T9 sparse g5 R=33 first=0: PASS
+T9 sparse g5 R=33 first=4096: PASS
+T9 sparse g5 R=130 first=0: PASS
+T9 sparse g5 R=130 first=4096: PASS
+T9 G1 host g2 R=2 first=0: PASS
+T9 G1 host g2 R=2 first=4096: PASS
+T9 G1 host g2 R=33 first=0: PASS
+T9 G1 host g2 R=33 first=4096: PASS
+T9 G1 host g2 R=130 first=0: PASS
+T9 G1 host g2 R=130 first=4096: PASS
+ERR propagation: PASS
+ERR subsequent run: PASS
+M1_SUMMARY: H=3/3 T9=72/72 ERR=2/2
+M1_VERDICT: PASS

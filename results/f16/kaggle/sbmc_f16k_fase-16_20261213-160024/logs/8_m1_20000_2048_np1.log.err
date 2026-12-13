@@ -1,0 +1,4 @@
+sbmc_multi: m1 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1025.797 t_prep_ms=3572.088 t_run_ms=1008.556 t_check_ms=170.292
+sbmc_multi: m1 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1035.340 t_prep_ms=3431.296 t_run_ms=1019.059 t_check_ms=172.127
+sbmc_multi: m1 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=2048 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1047.499 t_prep_ms=3442.330 t_run_ms=1023.933 t_check_ms=174.446
+sbmc_multi: m1 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=4096 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1062.581 t_prep_ms=3462.055 t_run_ms=1036.650 t_check_ms=173.276

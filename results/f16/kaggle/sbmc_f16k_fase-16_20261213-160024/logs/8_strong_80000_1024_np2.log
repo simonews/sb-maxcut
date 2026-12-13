@@ -1,0 +1,3 @@
+rep 0: best_cut 7464802 mean_cut 7415824.033 t_solve_ms 42872.580 t_run_ms 3849.995 t_check_ms 34871.306 ranks 2 t_comm_ms 636.855
+rep 1: best_cut 7470338 mean_cut 7415234.593 t_solve_ms 43007.522 t_run_ms 3899.442 t_check_ms 34873.297 ranks 2 t_comm_ms 622.838
+rep 2: best_cut 7471029 mean_cut 7416157.851 t_solve_ms 43501.483 t_run_ms 3897.417 t_check_ms 35350.510 ranks 2 t_comm_ms 582.662

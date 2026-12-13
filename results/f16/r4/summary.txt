@@ -1,0 +1,18 @@
+REPRO_PANEL0: FAIL (sbmc_multi: run_m2: rank 0: /home/simone/projects/sb-maxcut/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEv; see /home/simone/sbmc_logs/f16r4/repro.log)
+F16R4 estimate=30-60min 2026-12-13T15:28:35Z branch=fase-16 commit=ade6440 gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 MPI=4.1.6 NCCL=2.28.9 NOTES=RTX 4050 Laptop AC M2 panel validation
+POWER: PASS (Current Power Limit 95.00 W, minimum 55 W)
+BUILD_cpu-strict: PASS (42/42, skipped 0, warnings 0, 100 s)
+BUILD_cpu: PASS (42/42, skipped 0, warnings 0, 98 s)
+BUILD_cuda-strict: PASS (60/60, skipped 0, warnings 0, 273 s)
+BUILD_cuda-mpi: PASS (68/68, skipped 0, warnings 0, 311 s)
+TEST_M2_NP1: PASS (H=6/6 T9=30/30 PROD=1/1 ERR=0/0 PANEL=6/6; exit 0)
+TEST_M2_NP2: PASS (H=6/6 T9=30/30 PROD=1/1 ERR=3/3 PANEL=6/6; exit 0)
+TEST_M2_NP3: PASS (H=6/6 T9=30/30 PROD=1/1 ERR=3/3 PANEL=6/6; exit 0)
+TEST_M2_NCCL_NP1: PASS (H=6/6 T9=30/30 PROD=1/1 ERR=0/0 PANEL=6/6; exit 0)
+SANITIZER_M2_NP2: ATTACHED_CLEAN (exit 0, zero-error reports 2/2)
+LARGE_NCCL_NP1: PASS (free=5265 MiB; see /home/simone/sbmc_logs/f16r4/nccl_np1.log)
+LARGE_MPI_NP2: PASS (free=5265 MiB; see /home/simone/sbmc_logs/f16r4/mpi_np2.log)
+EQUAL_LARGE: PASS (64 replicas; nccl_np1 run=282.520 comm=0.036 mpi_np2 run=400.190 comm=26.368 ms)
+LOG_ARCHIVE: /home/simone/sbmc_logs/f16r4.tar.gz
+GIT_STATUS: PASS (6 entries, all in results/f16/r4/)
+F16R4_VERDICT: PASS (total 844 s; full logs: /home/simone/sbmc_logs/f16r4/)

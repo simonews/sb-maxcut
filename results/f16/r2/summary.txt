@@ -1,0 +1,19 @@
+F16R2 estimate=35-65min 2026-12-12T14:35:24Z branch=fase-16 commit=5a813a5 gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 MPI=4.1.6 NCCL=2.28.9 NOTES=AC power, Windows Best performance
+POWER: PASS (Current Power Limit 95.00 W, minimum 55 W)
+BUILD_cpu-strict: PASS (41/41, skipped 0, warnings 0, 98 s)
+BUILD_cpu: PASS (41/41, skipped 0, warnings 0, 98 s)
+BUILD_cuda-strict: PASS (59/59, skipped 0, warnings 0, 271 s)
+BUILD_cuda: PASS (59/59, skipped 0, warnings 0, 237 s)
+BUILD_cuda-mpi: PASS (67/67, skipped 0, warnings 0, 286 s)
+TEST_M2_NP1: PASS (H=5/5 T9=30/30 PROD=1/1 ERR=0/0; exit 0)
+TEST_M2_NP2: PASS (H=5/5 T9=30/30 PROD=1/1 ERR=3/3; exit 0)
+TEST_M2_NP3: PASS (H=5/5 T9=30/30 PROD=1/1 ERR=3/3; exit 0)
+TEST_M2_NCCL_NP1: PASS (H=5/5 T9=30/30 PROD=1/1 ERR=0/0; exit 0)
+SANITIZER_M2_NP2: ATTACHED_CLEAN (exit 0, zero-error reports 2/2)
+SANITIZER_M2_NCCL_NP1: ATTACHED_CLEAN (exit 0, zero-error reports 1/1)
+EQUAL_M2_G22: PASS (3072 replicas, mpi_np1 mpi_np2 nccl_np1)
+INFO M2 G22 medians g2_t_run_ms=69.186 mpi_np1_t_run_ms=156.165 mpi_np1_t_comm_ms=82.380 mpi_np2_t_run_ms=197.605 mpi_np2_t_comm_ms=139.657 nccl_np1_t_run_ms=70.191 nccl_np1_t_comm_ms=0.335
+EQUAL_M2_dense8000: PASS (6144 replicas, mpi_np1 mpi_np2 nccl_np1)
+INFO M2 dense8000 medians g2_t_run_ms=106.768 mpi_np1_t_run_ms=166.859 mpi_np1_t_comm_ms=58.031 mpi_np2_t_run_ms=279.104 mpi_np2_t_comm_ms=118.444 nccl_np1_t_run_ms=106.770 nccl_np1_t_comm_ms=0.037
+GIT_STATUS: PASS (18 entries, all in results/f16/r2/)
+F16R2_VERDICT: PASS (total 1231 s; full logs: /home/simone/sbmc_logs/f16r2/)

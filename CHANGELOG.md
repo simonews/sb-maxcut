@@ -3,6 +3,101 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F16-R4] - 2026-12-13
+
+### Fixed
+
+- Split M2 INT8 products into row panels by default. On two T4s, cuBLASLt tuning failed
+  with illegal addresses for local J spans above 2^31 bytes. Limit the A span to a 1 GiB
+  budget with a minimum of 128 rows and check the INT32 field extent before communication.
+- Accept a skipped test_sb_tile when no visible GPU has compute capability 8.9.
+- Write E11 CSVs with LF endings and preserve support for logs without panel metadata.
+
+### Added
+
+- M2-only --panel-bytes (zero disables splitting for diagnostics), per-rank panel and
+  remainder reports, rank-zero panel dimensions in E11 summaries and panel T9 cases.
+- Laptop validation in scripts/laptop/f16r4.sh with a 48000-spin reproduction attempt,
+  memory checks and an exact comparison of NCCL and MPI replica results.
+
+### Notes
+
+- Counts unchanged: CPU 42, CUDA 60, T4 57, CUDA/T4 with MPI and NCCL 68/65.
+- Both CPU presets passed. MPI tests used host emulation of GPU operations. Laptop and
+  Kaggle scripts were simulated. CUDA builds, real GPU runs, NCCL and memcheck remain
+  unverified. Single-GPU G2 is unchanged and may have the same large-span limitation.
+- Review by cldArchitect before the commit: clang-format 18 on m2.cpp and test_m2.cpp (form
+  only); CUDA, CUDA-strict, T4 and T4-strict builds with MPI and NCCL without warnings,
+  42, 60, 57, 68 and 65 tests registered; host emulation of the panelled product equal to
+  the full product for 1-3 ranks; E11 analysis of the first Kaggle session unchanged.
+
+## [F16-R3] - 2026-12-12
+
+### Added
+
+- Kaggle session for two T4 GPUs with M1 and M2 checks, NCCL transport reporting,
+  optional all_gather_perf, E11 measurements, telemetry and a laptop smoke mode.
+- E11 analysis and CPU regression test for scaling, communication, capacity and telemetry.
+  Incomplete comparisons are reported without discarding other measurements.
+
+### Notes
+
+- Expected test counts: CPU 42, CUDA 60, T4 57, CUDA/T4 with MPI and NCCL 68/65.
+- CPU and CPU-strict passed. Session checks used simulated commands and real Python analysis.
+  Real CUDA builds, GPU smoke, Kaggle, NCCL, nccl-tests and memcheck remain unverified.
+- Review by cldArchitect before the commit: the session workspace (second clone, toolkit and
+  build trees) moved from the output folder to a temporary folder, since /kaggle/working is
+  limited to 20 GB and archived; 42, 60, 57, 68 and 65 tests registered.
+
+## [F16-R2] - 2026-12-12
+
+### Added
+
+- M2 splits padded rows of G2 across MPI ranks, accumulates INT8 block products in INT32
+  and exchanges signs and energy sums using staged MPI or in-place NCCL collectives.
+- Toolkit venv setup for nvidia-nccl-cu13, M2 layout, field, T9 and recovery tests, and
+  laptop validation with memcheck and replica comparisons against G2.
+
+### Changed
+
+- sbmc_multi accepts --mode m2 and --exchange, reports NCCL availability and records the
+  maximum per-rank exchange time during the steps and final evaluation in t_comm_ms.
+- The MPI extension can link NCCL from the toolkit venv. M1 and the CSV schemas are unchanged.
+
+### Notes
+
+- Expected test counts: CPU 41, CUDA 59, T4 56, CUDA/T4 with MPI 66/63, with MPI and NCCL 67/64.
+- CPU and CPU-strict passed. Host emulation used real MPI with stand-ins for GPU operations.
+  CUDA and NCCL compilation, GPU execution, Compute Sanitizer and clang-format 18 remain
+  for integration. The laptop uses NCCL with one rank and staged MPI with up to three ranks.
+- Review by cldArchitect before the commit: clang-format 18 on six C++ files (layout only).
+  Built with Open MPI 4.1.6 and NCCL 2.28.9 from nvidia-nccl-cu13: 41, 59, 56, 66, 63, 67 and
+  64 tests, no warnings; the M2 init kernel has no stack or local memory.
+
+## [F16-R1] - 2026-12-12
+
+### Added
+
+- Opt-in MPI with sbmc_multi and M1, which distributes globally indexed replicas across ranks
+  and gathers results and GPU reports on rank zero.
+- Asynchronous dense INT8 matrix generation on the GPU with the same Philox words as the host.
+- T9, generator and CLI tests, and a laptop script for single-GPU MPI validation and memcheck.
+
+### Changed
+
+- CUDA builds include the dense generator. MPI applications use the existing result schemas.
+
+### Notes
+
+- Registered tests: 41 CPU, 59 CUDA, 56 T4, 63 CUDA with MPI, and 60 T4 with MPI.
+- CUDA builds, device execution, Compute Sanitizer and clang-format 18 await integration.
+- Review by cldArchitect before the commit: the library target is `sbmc_multi_lib` (alias
+  `sbmc::multi`), since the executable is `sbmc_multi` and CMake rejects two targets with one
+  name (error of the F16-C1 specification, which named both `sbmc_multi`); `tts99_ms` stays
+  empty in the rows of sbmc_multi, as in sbmc_run; header comments for sbmc_multi, M1 and the
+  generator; clang-format 18. Built with Open MPI 4.1.6: 41, 59, 56, 63 and 60 tests, no
+  warnings.
+
 ## [F15-R2b] - 2026-12-12
 
 ### Fixed

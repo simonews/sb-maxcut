@@ -1,0 +1,16 @@
+E11   23 configurations, 20 steps, 14 comparisons
+Peak in-place busbw: 3.11 GB/s
+E11 m1 N=20000 R=256 ratio=1.879 efficiency=0.93949
+E11 m1 N=20000 R=1024 ratio=1.8965 efficiency=0.94826
+E11 m1 N=20000 R=2048 ratio=1.9428 efficiency=0.97138
+E11 m2_vs_g2 N=20000 R=64 ratio=1.0866
+E11 m2_vs_g2 N=20000 R=256 ratio=1.0793
+E11 m2_vs_g2 N=20000 R=1024 ratio=1.0314
+E11 nccl_vs_mpi N=20000 R=256 ratio=1.207
+E11 nccl_vs_mpi N=20000 R=1024 ratio=1.3192
+E11 strong N=20000 R=64 ratio=1.5697 efficiency=0.78484
+E11 strong N=20000 R=256 ratio=1.4346 efficiency=0.71728
+E11 strong N=20000 R=1024 ratio=1.7202 efficiency=0.8601
+E11 strong N=40000 R=64 ratio=1.7982 efficiency=0.89909
+E11 strong N=40000 R=256 ratio=1.9513 efficiency=0.97564
+E11 strong N=40000 R=1024 ratio=2.0456 efficiency=1.0228

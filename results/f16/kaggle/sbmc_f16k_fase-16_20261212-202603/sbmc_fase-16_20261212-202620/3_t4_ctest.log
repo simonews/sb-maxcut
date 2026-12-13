@@ -1,0 +1,130 @@
+Test project /tmp/sbmc_f16k.1HBoXY/src/build/t4
+      Start  1: test_sanity
+ 1/57 Test  #1: test_sanity ......................   Passed    0.00 sec
+      Start  2: test_philox
+ 2/57 Test  #2: test_philox ......................   Passed    0.00 sec
+      Start  3: test_instance
+ 3/57 Test  #3: test_instance ....................   Passed    0.28 sec
+      Start  4: test_sparse
+ 4/57 Test  #4: test_sparse ......................   Passed    0.10 sec
+      Start  5: test_rudy
+ 5/57 Test  #5: test_rudy ........................   Passed    0.00 sec
+      Start  6: test_initial_state
+ 6/57 Test  #6: test_initial_state ...............   Passed    0.03 sec
+      Start  7: test_sb
+ 7/57 Test  #7: test_sb ..........................   Passed    0.00 sec
+      Start  8: test_gset
+ 8/57 Test  #8: test_gset ........................   Passed    0.05 sec
+      Start  9: test_k2000
+ 9/57 Test  #9: test_k2000 .......................   Passed    0.43 sec
+      Start 10: test_results
+10/57 Test #10: test_results .....................   Passed    0.01 sec
+      Start 11: test_spectrum
+11/57 Test #11: test_spectrum ....................   Passed    1.15 sec
+      Start 12: test_sb_sequential
+12/57 Test #12: test_sb_sequential ...............   Passed    1.16 sec
+      Start 13: test_sa_sequential
+13/57 Test #13: test_sa_sequential ...............   Passed    0.02 sec
+      Start 14: test_sb_openmp
+14/57 Test #14: test_sb_openmp ...................   Passed    0.41 sec
+      Start 15: test_sa_openmp
+15/57 Test #15: test_sa_openmp ...................   Passed    1.85 sec
+      Start 16: test_bruteforce
+16/57 Test #16: test_bruteforce ..................   Passed    0.31 sec
+      Start 17: test_t2
+17/57 Test #17: test_t2 ..........................   Passed    0.28 sec
+      Start 18: test_solve_times
+18/57 Test #18: test_solve_times .................   Passed    0.23 sec
+      Start 19: test_cpu_topology
+19/57 Test #19: test_cpu_topology ................   Passed    0.00 sec
+      Start 20: test_p0
+20/57 Test #20: test_p0 ..........................   Passed    0.24 sec
+      Start 21: test_t8
+21/57 Test #21: test_t8 ..........................   Passed    0.34 sec
+      Start 22: test_data
+22/57 Test #22: test_data ........................   Passed    1.05 sec
+      Start 23: test_sbmc_tts
+23/57 Test #23: test_sbmc_tts ....................   Passed    6.95 sec
+      Start 24: test_sbmc_e2
+24/57 Test #24: test_sbmc_e2 .....................   Passed   14.51 sec
+      Start 25: test_sbmc_e3
+25/57 Test #25: test_sbmc_e3 .....................   Passed    3.40 sec
+      Start 26: test_sbmc_dwave
+26/57 Test #26: test_sbmc_dwave ..................   Passed    0.47 sec
+      Start 27: test_sbmc_e9
+27/57 Test #27: test_sbmc_e9 .....................   Passed   21.67 sec
+      Start 28: test_sbmc_micro
+28/57 Test #28: test_sbmc_micro ..................   Passed   16.05 sec
+      Start 29: test_sbmc_run
+29/57 Test #29: test_sbmc_run ....................   Passed   20.20 sec
+      Start 30: test_sbmc_g1
+30/57 Test #30: test_sbmc_g1 .....................   Passed    2.17 sec
+      Start 31: test_sbmc_g2
+31/57 Test #31: test_sbmc_g2 .....................   Passed    3.17 sec
+      Start 32: test_sbmc_g4
+32/57 Test #32: test_sbmc_g4 .....................   Passed   14.08 sec
+      Start 33: test_sbmc_g3
+33/57 Test #33: test_sbmc_g3 .....................   Passed   44.46 sec
+      Start 34: test_sbmc_g3b
+34/57 Test #34: test_sbmc_g3b ....................   Passed    4.79 sec
+      Start 35: test_sbmc_g5
+35/57 Test #35: test_sbmc_g5 .....................   Passed    4.65 sec
+      Start 36: test_sbmc_e11
+36/57 Test #36: test_sbmc_e11 ....................   Passed    3.91 sec
+      Start 37: test_sbmc_run_gpu
+37/57 Test #37: test_sbmc_run_gpu ................   Passed   41.39 sec
+      Start 38: test_sbmc_bruteforce
+38/57 Test #38: test_sbmc_bruteforce .............   Passed    0.13 sec
+      Start 39: test_sbmc_spectrum
+39/57 Test #39: test_sbmc_spectrum ...............   Passed    0.13 sec
+      Start 40: test_sbmc_campaign
+40/57 Test #40: test_sbmc_campaign ...............   Passed    3.38 sec
+      Start 41: test_sbmc_campaign_series
+41/57 Test #41: test_sbmc_campaign_series ........   Passed    5.22 sec
+      Start 42: test_sync_from_zip
+42/57 Test #42: test_sync_from_zip ...............   Passed    1.86 sec
+      Start 43: test_build_info
+43/57 Test #43: test_build_info ..................   Passed    0.28 sec
+      Start 44: smoke_simt
+44/57 Test #44: smoke_simt .......................   Passed    1.08 sec
+      Start 45: test_curand_philox
+45/57 Test #45: test_curand_philox ...............   Passed    0.46 sec
+      Start 46: test_gpu_base
+46/57 Test #46: test_gpu_base ....................   Passed    0.57 sec
+      Start 47: test_gpu_layout
+47/57 Test #47: test_gpu_layout ..................   Passed    0.94 sec
+      Start 48: test_sb_gpu
+48/57 Test #48: test_sb_gpu ......................   Passed    3.16 sec
+      Start 49: test_sb_bits
+49/57 Test #49: test_sb_bits .....................   Passed    3.13 sec
+      Start 50: test_sb_tile
+50/57 Test #50: test_sb_tile .....................***Skipped   0.63 sec
+      Start 51: test_sb_wmma
+51/57 Test #51: test_sb_wmma .....................   Passed    2.33 sec
+      Start 52: test_sb_sparse
+52/57 Test #52: test_sb_sparse ...................   Passed    1.98 sec
+      Start 53: test_dense_gen
+53/57 Test #53: test_dense_gen ...................   Passed    6.45 sec
+      Start 54: test_gpu_telemetry
+54/57 Test #54: test_gpu_telemetry ...............   Passed    2.32 sec
+      Start 55: test_sbmc_bench
+55/57 Test #55: test_sbmc_bench ..................   Passed   38.17 sec
+      Start 56: check_bench_sass
+56/57 Test #56: check_bench_sass .................   Passed    1.72 sec
+      Start 57: test_cuda_rpath
+57/57 Test #57: test_cuda_rpath ..................   Passed    0.16 sec
+
+100% tests passed, 0 tests failed out of 57
+
+Label Time Summary:
+apps      =  70.45 sec*proc (6 tests)
+cpu       =  10.23 sec*proc (20 tests)
+gpu       = 100.30 sec*proc (12 tests)
+probe     =   1.72 sec*proc (1 test)
+python    = 138.00 sec*proc (15 tests)
+tools     =   4.62 sec*proc (4 tests)
+
+Total Test time (real) = 283.97 sec
+
+The following tests did not run:
+	 50 - test_sb_tile (Skipped)

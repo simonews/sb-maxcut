@@ -1,0 +1,7 @@
+nvcc=V13.4.92 mpi=4.1.6 toolkit_root=/home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13
+nccl=2.28.9
+preset=cpu-strict configure=0 build=0 ctest=0 warnings=0 total=41 failed=0 skipped=0 passed=41 expected=41 seconds=98 verdict=PASS
+preset=cpu configure=0 build=0 ctest=0 warnings=0 total=41 failed=0 skipped=0 passed=41 expected=41 seconds=98 verdict=PASS
+preset=cuda-strict configure=0 build=0 ctest=0 warnings=0 total=59 failed=0 skipped=0 passed=59 expected=59 seconds=271 verdict=PASS
+preset=cuda configure=0 build=0 ctest=0 warnings=0 total=59 failed=0 skipped=0 passed=59 expected=59 seconds=237 verdict=PASS
+preset=cuda-mpi configure=0 build=0 ctest=0 warnings=0 total=67 failed=0 skipped=0 passed=67 expected=67 seconds=286 verdict=PASS

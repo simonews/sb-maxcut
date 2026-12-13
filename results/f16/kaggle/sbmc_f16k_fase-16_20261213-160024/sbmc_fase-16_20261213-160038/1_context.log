@@ -1,0 +1,7 @@
+date_utc: 2026-12-13T16:00:38Z
+ref: fase-16
+commit: 674c2221185b19fb132b649b21c6f19405b9bbfa
+git_status_porcelain:
+  (empty)
+nproc: 4
+gpus_visible: 2 (nvidia-smi -L)
