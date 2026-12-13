@@ -1,0 +1,136 @@
+2026-12-12T20:26:03Z PHASE_START 1_context
+2026-12-12T20:26:03Z START 1_gpu.log
+2026-12-12T20:26:03Z END 1_gpu.log exit=0 duration_s=0
+2026-12-12T20:26:03Z START 1_mpi.log
+2026-12-12T20:26:03Z END 1_mpi.log exit=0 duration_s=0
+2026-12-12T20:26:03Z START 1_ompi.log
+2026-12-12T20:26:03Z END 1_ompi.log exit=0 duration_s=0
+2026-12-12T20:26:03Z PHASE_END 1_context duration_s=0
+2026-12-12T20:26:03Z PHASE_START 2_python
+2026-12-12T20:26:03Z START 2_clone.log
+2026-12-12T20:26:03Z END 2_clone.log exit=0 duration_s=0
+2026-12-12T20:26:03Z START 2_checkout.log
+2026-12-12T20:26:04Z END 2_checkout.log exit=0 duration_s=1
+2026-12-12T20:26:04Z START 2_python.log
+2026-12-12T20:26:19Z END 2_python.log exit=0 duration_s=15
+2026-12-12T20:26:19Z START 2_data.log
+2026-12-12T20:26:20Z END 2_data.log exit=0 duration_s=1
+2026-12-12T20:26:20Z START 2_import.log
+2026-12-12T20:26:20Z END 2_import.log exit=0 duration_s=0
+2026-12-12T20:26:20Z PHASE_END 2_python duration_s=17
+2026-12-12T20:26:20Z PHASE_START 3_kaggle
+2026-12-12T20:26:20Z START 3_kaggle_run.log
+2026-12-12T20:44:02Z END 3_kaggle_run.log exit=0 duration_s=1062
+2026-12-12T20:44:02Z PHASE_END 3_kaggle duration_s=1062
+2026-12-12T20:44:02Z PHASE_START 4_nccl
+2026-12-12T20:44:02Z START 4_setup.log
+2026-12-12T20:44:10Z END 4_setup.log exit=0 duration_s=8
+2026-12-12T20:44:10Z PHASE_END 4_nccl duration_s=8
+2026-12-12T20:44:10Z PHASE_START 5_build
+2026-12-12T20:44:10Z START 5_configure.log
+2026-12-12T20:44:16Z END 5_configure.log exit=0 duration_s=6
+2026-12-12T20:44:16Z START 5_build.log
+2026-12-12T20:47:52Z END 5_build.log exit=0 duration_s=216
+2026-12-12T20:47:52Z START 5_ctest.log
+2026-12-12T20:53:43Z END 5_ctest.log exit=0 duration_s=351
+2026-12-12T20:53:43Z START 5_version.log
+2026-12-12T20:53:43Z END 5_version.log exit=0 duration_s=0
+2026-12-12T20:53:43Z PHASE_END 5_build duration_s=573
+2026-12-12T20:53:43Z PHASE_START 6_tests
+2026-12-12T20:53:43Z START TEST_M1.log
+2026-12-12T20:53:46Z END TEST_M1.log exit=0 duration_s=3
+2026-12-12T20:53:46Z START TEST_M2_MPI.log
+2026-12-12T20:53:52Z END TEST_M2_MPI.log exit=0 duration_s=6
+2026-12-12T20:53:52Z START TEST_M2_NCCL.log
+2026-12-12T20:54:14Z END TEST_M2_NCCL.log exit=0 duration_s=22
+2026-12-12T20:54:14Z START MEMCHECK.log
+2026-12-12T20:54:45Z END MEMCHECK.log exit=0 duration_s=31
+2026-12-12T20:54:45Z PHASE_END 6_tests duration_s=62
+2026-12-12T20:54:45Z PHASE_START 7_nccl_tests
+2026-12-12T20:54:45Z START 7_clone.log
+2026-12-12T20:54:46Z END 7_clone.log exit=0 duration_s=1
+2026-12-12T20:54:46Z START 7_make.log
+2026-12-12T20:55:22Z END 7_make.log exit=0 duration_s=36
+2026-12-12T20:55:22Z START 7_perf.log
+2026-12-12T20:55:43Z END 7_perf.log exit=0 duration_s=21
+2026-12-12T20:55:43Z PHASE_END 7_nccl_tests duration_s=58
+2026-12-12T20:55:43Z PHASE_START 8_campaign
+2026-12-12T20:55:43Z START 8_g2_20000_64_np1.log
+2026-12-12T20:55:50Z END 8_g2_20000_64_np1.log exit=0 duration_s=7
+2026-12-12T20:55:50Z START 8_g2_20000_256_np1.log
+2026-12-12T20:55:58Z END 8_g2_20000_256_np1.log exit=0 duration_s=8
+2026-12-12T20:55:58Z START 8_g2_20000_1024_np1.log
+2026-12-12T20:56:09Z END 8_g2_20000_1024_np1.log exit=0 duration_s=11
+2026-12-12T20:56:09Z START 8_strong_20000_64_np1.log
+2026-12-12T20:56:22Z END 8_strong_20000_64_np1.log exit=0 duration_s=13
+2026-12-12T20:56:22Z START 8_strong_20000_64_np2.log
+2026-12-12T20:56:36Z END 8_strong_20000_64_np2.log exit=0 duration_s=14
+2026-12-12T20:56:36Z START 8_strong_20000_256_np1.log
+2026-12-12T20:56:51Z END 8_strong_20000_256_np1.log exit=0 duration_s=15
+2026-12-12T20:56:51Z START 8_strong_20000_256_np2.log
+2026-12-12T20:57:06Z END 8_strong_20000_256_np2.log exit=0 duration_s=15
+2026-12-12T20:57:06Z START 8_strong_20000_1024_np1.log
+2026-12-12T20:57:22Z END 8_strong_20000_1024_np1.log exit=0 duration_s=16
+2026-12-12T20:57:22Z START 8_strong_20000_1024_np2.log
+2026-12-12T20:57:39Z END 8_strong_20000_1024_np2.log exit=0 duration_s=17
+2026-12-12T20:57:39Z START 8_strong_40000_64_np1.log
+2026-12-12T20:58:28Z END 8_strong_40000_64_np1.log exit=0 duration_s=49
+2026-12-12T20:58:28Z START 8_strong_40000_64_np2.log
+2026-12-12T20:59:20Z END 8_strong_40000_64_np2.log exit=0 duration_s=52
+2026-12-12T20:59:20Z START 8_strong_40000_256_np1.log
+2026-12-12T21:00:12Z END 8_strong_40000_256_np1.log exit=0 duration_s=52
+2026-12-12T21:00:12Z START 8_strong_40000_256_np2.log
+2026-12-12T21:01:04Z END 8_strong_40000_256_np2.log exit=0 duration_s=52
+2026-12-12T21:01:05Z START 8_strong_40000_1024_np1.log
+2026-12-12T21:02:07Z END 8_strong_40000_1024_np1.log exit=0 duration_s=63
+2026-12-12T21:02:07Z START 8_strong_40000_1024_np2.log
+2026-12-12T21:03:06Z END 8_strong_40000_1024_np2.log exit=0 duration_s=59
+2026-12-12T21:03:06Z START 8_strong_80000_64_np1.log
+2026-12-12T21:03:20Z END 8_strong_80000_64_np1.log exit=1 duration_s=14
+2026-12-12T21:03:20Z START 8_strong_80000_64_np2.log
+2026-12-12T21:03:34Z END 8_strong_80000_64_np2.log exit=1 duration_s=14
+2026-12-12T21:03:34Z START 8_strong_80000_256_np1.log
+2026-12-12T21:03:48Z END 8_strong_80000_256_np1.log exit=1 duration_s=14
+2026-12-12T21:03:48Z START 8_strong_80000_256_np2.log
+2026-12-12T21:04:02Z END 8_strong_80000_256_np2.log exit=1 duration_s=14
+2026-12-12T21:04:02Z START 8_strong_80000_1024_np1.log
+2026-12-12T21:04:18Z END 8_strong_80000_1024_np1.log exit=1 duration_s=16
+2026-12-12T21:04:18Z START 8_strong_80000_1024_np2.log
+2026-12-12T21:04:33Z END 8_strong_80000_1024_np2.log exit=1 duration_s=15
+2026-12-12T21:04:33Z START 8_m1_20000_256_np1.log
+2026-12-12T21:04:45Z END 8_m1_20000_256_np1.log exit=0 duration_s=12
+2026-12-12T21:04:45Z START 8_m1_20000_256_np2.log
+2026-12-12T21:04:58Z END 8_m1_20000_256_np2.log exit=0 duration_s=13
+2026-12-12T21:04:58Z START 8_m1_20000_1024_np1.log
+2026-12-12T21:05:13Z END 8_m1_20000_1024_np1.log exit=0 duration_s=15
+2026-12-12T21:05:13Z START 8_m1_20000_1024_np2.log
+2026-12-12T21:05:27Z END 8_m1_20000_1024_np2.log exit=0 duration_s=14
+2026-12-12T21:05:27Z START 8_m1_20000_2048_np1.log
+2026-12-12T21:05:46Z END 8_m1_20000_2048_np1.log exit=0 duration_s=19
+2026-12-12T21:05:46Z START 8_m1_20000_2048_np2.log
+2026-12-12T21:06:02Z END 8_m1_20000_2048_np2.log exit=0 duration_s=16
+2026-12-12T21:06:02Z START 8_mpi_20000_256_np2.log
+2026-12-12T21:06:16Z END 8_mpi_20000_256_np2.log exit=0 duration_s=14
+2026-12-12T21:06:16Z START 8_mpi_20000_1024_np2.log
+2026-12-12T21:06:33Z END 8_mpi_20000_1024_np2.log exit=0 duration_s=17
+2026-12-12T21:06:33Z START 8_mpi_80000_256_np2.log
+2026-12-12T21:06:47Z END 8_mpi_80000_256_np2.log exit=1 duration_s=14
+2026-12-12T21:06:47Z START 8_mpi_80000_1024_np2.log
+2026-12-12T21:07:01Z END 8_mpi_80000_1024_np2.log exit=1 duration_s=14
+2026-12-12T21:07:01Z START 8_weak_113137_256_np2.log
+2026-12-12T21:07:26Z END 8_weak_113137_256_np2.log exit=1 duration_s=25
+2026-12-12T21:07:26Z START 8_weak_113137_1024_np2.log
+2026-12-12T21:07:53Z END 8_weak_113137_1024_np2.log exit=1 duration_s=27
+2026-12-12T21:07:53Z START 8_capacity_150000_256_np2.log
+2026-12-12T21:08:35Z END 8_capacity_150000_256_np2.log exit=1 duration_s=42
+2026-12-12T21:08:35Z START 8_capacity_150000_1024_np2.log
+2026-12-12T21:09:20Z END 8_capacity_150000_1024_np2.log exit=1 duration_s=45
+2026-12-12T21:09:20Z START 8_capacity_150000_256_np1.log
+2026-12-12T21:09:59Z END 8_capacity_150000_256_np1.log exit=1 duration_s=39
+2026-12-12T21:10:00Z PHASE_END 8_campaign duration_s=857
+2026-12-12T21:10:00Z PHASE_START 9_analysis
+2026-12-12T21:10:00Z START 9_analysis.log
+2026-12-12T21:10:02Z END 9_analysis.log exit=0 duration_s=2
+2026-12-12T21:10:02Z PHASE_END 9_analysis duration_s=2
+2026-12-12T21:10:02Z PHASE_START 10_finalize
+2026-12-12T21:10:02Z PHASE_END 10_finalize duration_s=0

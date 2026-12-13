@@ -1,0 +1,328 @@
+# E11 g2 g2 20000 64 1
+sbmc_run: g2 call=1 replicas=64 candidates=2 chosen=0 tuning_ms=31.737 algorithm=id=21 tile=18 splitk=1 stages=0
+sbmc_run: g2 call=2 replicas=64 candidates=2 chosen=0 tuning_ms=26.339 algorithm=id=21 tile=18 splitk=1 stages=0
+sbmc_run: g2 call=3 replicas=64 candidates=2 chosen=0 tuning_ms=24.779 algorithm=id=21 tile=18 splitk=1 stages=0
+sbmc_run: g2 call=4 replicas=64 candidates=2 chosen=0 tuning_ms=24.571 algorithm=id=21 tile=18 splitk=1 stages=0
+# E11 g2 g2 20000 256 1
+sbmc_run: g2 call=1 replicas=256 candidates=2 chosen=0 tuning_ms=110.561 algorithm=id=21 tile=20 splitk=1 stages=0
+sbmc_run: g2 call=2 replicas=256 candidates=2 chosen=0 tuning_ms=83.687 algorithm=id=21 tile=20 splitk=1 stages=0
+sbmc_run: g2 call=3 replicas=256 candidates=2 chosen=0 tuning_ms=81.329 algorithm=id=21 tile=20 splitk=1 stages=0
+sbmc_run: g2 call=4 replicas=256 candidates=2 chosen=0 tuning_ms=80.394 algorithm=id=21 tile=20 splitk=1 stages=0
+# E11 g2 g2 20000 1024 1
+sbmc_run: g2 call=1 replicas=1024 candidates=2 chosen=0 tuning_ms=410.101 algorithm=id=21 tile=20 splitk=1 stages=0
+sbmc_run: g2 call=2 replicas=1024 candidates=2 chosen=0 tuning_ms=398.852 algorithm=id=21 tile=20 splitk=1 stages=0
+sbmc_run: g2 call=3 replicas=1024 candidates=2 chosen=0 tuning_ms=403.174 algorithm=id=21 tile=20 splitk=1 stages=0
+sbmc_run: g2 call=4 replicas=1024 candidates=2 chosen=0 tuning_ms=405.504 algorithm=id=21 tile=20 splitk=1 stages=0
+# E11 strong m2-nccl 20000 64 1
+sbmc_multi: m2 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=28.662 t_prep_ms=681.364 t_run_ms=46.500 t_check_ms=2251.611 exchange=nccl rows=20000 comm_ms=0.053
+sbmc_multi: m2 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=32.352 t_prep_ms=701.071 t_run_ms=49.400 t_check_ms=2226.526 exchange=nccl rows=20000 comm_ms=0.055
+sbmc_multi: m2 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=64 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=32.338 t_prep_ms=688.827 t_run_ms=49.553 t_check_ms=2206.671 exchange=nccl rows=20000 comm_ms=0.054
+sbmc_multi: m2 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=128 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=32.317 t_prep_ms=693.477 t_run_ms=49.572 t_check_ms=2230.154 exchange=nccl rows=20000 comm_ms=0.057
+# E11 strong m2-nccl 20000 64 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=22.983 t_prep_ms=814.003 t_run_ms=32.392 t_check_ms=2302.873 exchange=nccl rows=10112 comm_ms=5.962
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=22.978 t_prep_ms=814.005 t_run_ms=32.384 t_check_ms=2302.878 exchange=nccl rows=9888 comm_ms=5.989
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=20.896 t_prep_ms=740.594 t_run_ms=31.569 t_check_ms=2308.299 exchange=nccl rows=10112 comm_ms=5.399
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=20.909 t_prep_ms=740.596 t_run_ms=31.566 t_check_ms=2308.301 exchange=nccl rows=9888 comm_ms=5.401
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=64 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=20.955 t_prep_ms=741.942 t_run_ms=31.578 t_check_ms=2584.159 exchange=nccl rows=10112 comm_ms=5.416
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=64 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=21.001 t_prep_ms=741.943 t_run_ms=31.577 t_check_ms=2584.160 exchange=nccl rows=9888 comm_ms=5.422
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=128 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=20.972 t_prep_ms=714.638 t_run_ms=31.569 t_check_ms=2336.528 exchange=nccl rows=10112 comm_ms=5.377
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=128 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=21.004 t_prep_ms=714.639 t_run_ms=31.569 t_check_ms=2336.528 exchange=nccl rows=9888 comm_ms=5.412
+# E11 strong m2-nccl 20000 256 1
+sbmc_multi: m2 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=112.071 t_prep_ms=781.263 t_run_ms=117.226 t_check_ms=2253.371 exchange=nccl rows=20000 comm_ms=0.050
+sbmc_multi: m2 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=112.425 t_prep_ms=783.337 t_run_ms=121.231 t_check_ms=2260.140 exchange=nccl rows=20000 comm_ms=0.051
+sbmc_multi: m2 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=112.013 t_prep_ms=786.084 t_run_ms=125.277 t_check_ms=2290.845 exchange=nccl rows=20000 comm_ms=0.050
+sbmc_multi: m2 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=112.175 t_prep_ms=783.501 t_run_ms=126.613 t_check_ms=2262.878 exchange=nccl rows=20000 comm_ms=0.051
+# E11 strong m2-nccl 20000 256 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=62.457 t_prep_ms=863.894 t_run_ms=89.704 t_check_ms=2592.715 exchange=nccl rows=10112 comm_ms=19.599
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=62.454 t_prep_ms=863.896 t_run_ms=89.701 t_check_ms=2592.716 exchange=nccl rows=9888 comm_ms=19.722
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.240 t_prep_ms=787.695 t_run_ms=87.328 t_check_ms=2479.420 exchange=nccl rows=10112 comm_ms=17.496
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.223 t_prep_ms=787.695 t_run_ms=87.327 t_check_ms=2479.422 exchange=nccl rows=9888 comm_ms=17.592
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.177 t_prep_ms=739.680 t_run_ms=87.329 t_check_ms=2354.772 exchange=nccl rows=10112 comm_ms=17.488
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.139 t_prep_ms=739.668 t_run_ms=87.341 t_check_ms=2354.772 exchange=nccl rows=9888 comm_ms=17.597
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.146 t_prep_ms=712.142 t_run_ms=79.677 t_check_ms=2356.526 exchange=nccl rows=10112 comm_ms=16.737
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.189 t_prep_ms=712.144 t_run_ms=79.677 t_check_ms=2356.526 exchange=nccl rows=9888 comm_ms=18.132
+# E11 strong m2-nccl 20000 1024 1
+sbmc_multi: m2 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=431.449 t_prep_ms=1096.631 t_run_ms=430.184 t_check_ms=2286.587 exchange=nccl rows=20000 comm_ms=0.055
+sbmc_multi: m2 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=430.983 t_prep_ms=1092.807 t_run_ms=424.495 t_check_ms=2277.281 exchange=nccl rows=20000 comm_ms=0.052
+sbmc_multi: m2 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=432.612 t_prep_ms=1093.276 t_run_ms=430.887 t_check_ms=2291.405 exchange=nccl rows=20000 comm_ms=0.057
+sbmc_multi: m2 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=431.705 t_prep_ms=1105.539 t_run_ms=430.543 t_check_ms=2244.422 exchange=nccl rows=20000 comm_ms=0.055
+# E11 strong m2-nccl 20000 1024 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=221.139 t_prep_ms=947.931 t_run_ms=254.412 t_check_ms=2369.329 exchange=nccl rows=10112 comm_ms=64.503
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=205.814 t_prep_ms=947.931 t_run_ms=254.418 t_check_ms=2369.325 exchange=nccl rows=9888 comm_ms=69.246
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=221.398 t_prep_ms=975.563 t_run_ms=251.909 t_check_ms=2399.809 exchange=nccl rows=10112 comm_ms=61.438
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=218.518 t_prep_ms=975.563 t_run_ms=251.909 t_check_ms=2399.811 exchange=nccl rows=9888 comm_ms=56.591
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=223.421 t_prep_ms=1016.104 t_run_ms=250.285 t_check_ms=2520.242 exchange=nccl rows=10112 comm_ms=53.336
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=222.343 t_prep_ms=1016.097 t_run_ms=250.286 t_check_ms=2520.250 exchange=nccl rows=9888 comm_ms=62.746
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=221.965 t_prep_ms=913.832 t_run_ms=247.172 t_check_ms=2341.282 exchange=nccl rows=10112 comm_ms=53.740
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=217.323 t_prep_ms=913.832 t_run_ms=247.158 t_check_ms=2341.298 exchange=nccl rows=9888 comm_ms=60.304
+# E11 strong m2-nccl 40000 64 1
+sbmc_multi: m2 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=130.875 t_prep_ms=2760.312 t_run_ms=190.711 t_check_ms=8974.345 exchange=nccl rows=40000 comm_ms=0.057
+sbmc_multi: m2 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=126.477 t_prep_ms=2771.734 t_run_ms=187.758 t_check_ms=8936.715 exchange=nccl rows=40000 comm_ms=0.052
+sbmc_multi: m2 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=64 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=124.684 t_prep_ms=2778.839 t_run_ms=188.455 t_check_ms=8882.939 exchange=nccl rows=40000 comm_ms=0.056
+sbmc_multi: m2 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=128 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=118.873 t_prep_ms=2730.507 t_run_ms=188.393 t_check_ms=8925.845 exchange=nccl rows=40000 comm_ms=0.053
+# E11 strong m2-nccl 40000 64 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=66.877 t_prep_ms=2807.020 t_run_ms=106.529 t_check_ms=9356.659 exchange=nccl rows=20096 comm_ms=8.962
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=66.747 t_prep_ms=2807.020 t_run_ms=106.524 t_check_ms=9356.665 exchange=nccl rows=19904 comm_ms=14.656
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=64.798 t_prep_ms=2707.803 t_run_ms=104.769 t_check_ms=9408.987 exchange=nccl rows=20096 comm_ms=10.875
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=64.820 t_prep_ms=2707.803 t_run_ms=104.769 t_check_ms=9408.988 exchange=nccl rows=19904 comm_ms=8.280
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=64 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=64.806 t_prep_ms=2999.049 t_run_ms=104.540 t_check_ms=10124.911 exchange=nccl rows=20096 comm_ms=7.209
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=64 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=64.836 t_prep_ms=2999.048 t_run_ms=104.534 t_check_ms=10124.918 exchange=nccl rows=19904 comm_ms=13.363
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=64 first_replica=128 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=64.894 t_prep_ms=3054.149 t_run_ms=106.708 t_check_ms=9312.362 exchange=nccl rows=20096 comm_ms=9.336
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=64 first_replica=128 product=lt_int8_blocks algorithm=id=21 tile=18 splitk=1 stages=0 tuning_ms=64.871 t_prep_ms=3054.149 t_run_ms=106.709 t_check_ms=9312.363 exchange=nccl rows=19904 comm_ms=9.347
+# E11 strong m2-nccl 40000 256 1
+sbmc_multi: m2 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=438.812 t_prep_ms=3073.669 t_run_ms=463.691 t_check_ms=9004.997 exchange=nccl rows=40000 comm_ms=0.051
+sbmc_multi: m2 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=443.712 t_prep_ms=3046.203 t_run_ms=464.049 t_check_ms=8940.523 exchange=nccl rows=40000 comm_ms=0.056
+sbmc_multi: m2 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=438.067 t_prep_ms=3069.303 t_run_ms=460.256 t_check_ms=9043.059 exchange=nccl rows=40000 comm_ms=0.056
+sbmc_multi: m2 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=438.238 t_prep_ms=3102.546 t_run_ms=457.330 t_check_ms=9030.782 exchange=nccl rows=40000 comm_ms=0.055
+# E11 strong m2-nccl 40000 256 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=222.612 t_prep_ms=3208.246 t_run_ms=230.450 t_check_ms=9382.743 exchange=nccl rows=20096 comm_ms=41.953
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=225.287 t_prep_ms=3208.247 t_run_ms=230.443 t_check_ms=9382.749 exchange=nccl rows=19904 comm_ms=32.993
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=218.214 t_prep_ms=2875.495 t_run_ms=237.241 t_check_ms=9374.233 exchange=nccl rows=20096 comm_ms=23.634
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=207.009 t_prep_ms=2875.494 t_run_ms=237.235 t_check_ms=9374.240 exchange=nccl rows=19904 comm_ms=52.205
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=216.526 t_prep_ms=3190.724 t_run_ms=234.434 t_check_ms=9344.477 exchange=nccl rows=20096 comm_ms=55.298
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=218.850 t_prep_ms=3190.726 t_run_ms=234.437 t_check_ms=9344.474 exchange=nccl rows=19904 comm_ms=23.668
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=224.680 t_prep_ms=3163.999 t_run_ms=235.875 t_check_ms=9332.098 exchange=nccl rows=20096 comm_ms=23.662
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=220.429 t_prep_ms=3164.000 t_run_ms=235.873 t_check_ms=9332.101 exchange=nccl rows=19904 comm_ms=51.654
+# E11 strong m2-nccl 40000 1024 1
+sbmc_multi: m2 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1793.276 t_prep_ms=4449.182 t_run_ms=1769.214 t_check_ms=9120.194 exchange=nccl rows=40000 comm_ms=0.058
+sbmc_multi: m2 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1828.142 t_prep_ms=4479.219 t_run_ms=1776.449 t_check_ms=9006.826 exchange=nccl rows=40000 comm_ms=0.055
+sbmc_multi: m2 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1840.590 t_prep_ms=4490.305 t_run_ms=1809.619 t_check_ms=9015.291 exchange=nccl rows=40000 comm_ms=0.055
+sbmc_multi: m2 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=1853.226 t_prep_ms=4520.069 t_run_ms=1799.643 t_check_ms=9035.533 exchange=nccl rows=40000 comm_ms=0.052
+# E11 strong m2-nccl 40000 1024 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=882.780 t_prep_ms=3872.422 t_run_ms=902.429 t_check_ms=9968.328 exchange=nccl rows=20096 comm_ms=128.782
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=835.718 t_prep_ms=3872.435 t_run_ms=902.413 t_check_ms=9968.340 exchange=nccl rows=19904 comm_ms=176.354
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=877.890 t_prep_ms=3566.204 t_run_ms=884.127 t_check_ms=9362.348 exchange=nccl rows=20096 comm_ms=111.384
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=846.112 t_prep_ms=3566.203 t_run_ms=884.137 t_check_ms=9362.340 exchange=nccl rows=19904 comm_ms=155.988
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=877.186 t_prep_ms=3597.887 t_run_ms=879.762 t_check_ms=9459.215 exchange=nccl rows=20096 comm_ms=109.473
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=850.185 t_prep_ms=3597.888 t_run_ms=879.741 t_check_ms=9459.235 exchange=nccl rows=19904 comm_ms=155.866
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=890.868 t_prep_ms=3593.979 t_run_ms=875.428 t_check_ms=9620.129 exchange=nccl rows=20096 comm_ms=106.564
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=883.836 t_prep_ms=3593.979 t_run_ms=875.437 t_check_ms=9620.120 exchange=nccl rows=19904 comm_ms=145.848
+# E11 strong m2-nccl 80000 64 1
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[16585,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 strong m2-nccl 80000 64 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[16592,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 strong m2-nccl 80000 256 1
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[16560,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 strong m2-nccl 80000 256 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[16543,1],1]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 strong m2-nccl 80000 1024 1
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[16511,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 strong m2-nccl 80000 1024 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[16454,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 m1 m1-g2 20000 256 1
+sbmc_multi: m1 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=113.516 t_prep_ms=2721.101 t_run_ms=131.546 t_check_ms=125.545
+sbmc_multi: m1 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=112.041 t_prep_ms=2523.566 t_run_ms=131.603 t_check_ms=128.121
+sbmc_multi: m1 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=111.969 t_prep_ms=2538.625 t_run_ms=129.572 t_check_ms=128.680
+sbmc_multi: m1 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=112.284 t_prep_ms=2531.761 t_run_ms=128.519 t_check_ms=127.225
+# E11 m1 m1-g2 20000 256 2
+sbmc_multi: m1 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=128 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=58.105 t_prep_ms=2839.131 t_run_ms=68.197 t_check_ms=132.628
+sbmc_multi: m1 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=128 first_replica=128 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=56.640 t_prep_ms=2850.550 t_run_ms=68.990 t_check_ms=130.031
+sbmc_multi: m1 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=128 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=59.290 t_prep_ms=2536.289 t_run_ms=68.959 t_check_ms=132.320
+sbmc_multi: m1 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=128 first_replica=128 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=59.022 t_prep_ms=2683.479 t_run_ms=68.598 t_check_ms=129.263
+sbmc_multi: m1 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=128 first_replica=256 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=58.977 t_prep_ms=2488.069 t_run_ms=69.318 t_check_ms=136.501
+sbmc_multi: m1 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=128 first_replica=384 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=59.004 t_prep_ms=2763.782 t_run_ms=68.574 t_check_ms=131.139
+sbmc_multi: m1 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=128 first_replica=512 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=59.054 t_prep_ms=2533.208 t_run_ms=68.471 t_check_ms=139.651
+sbmc_multi: m1 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=128 first_replica=640 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=59.176 t_prep_ms=2757.956 t_run_ms=65.706 t_check_ms=148.725
+# E11 m1 m1-g2 20000 1024 1
+sbmc_multi: m1 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=438.409 t_prep_ms=3061.414 t_run_ms=434.240 t_check_ms=144.489
+sbmc_multi: m1 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=445.309 t_prep_ms=2889.164 t_run_ms=438.881 t_check_ms=144.534
+sbmc_multi: m1 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=446.948 t_prep_ms=2850.194 t_run_ms=441.625 t_check_ms=145.765
+sbmc_multi: m1 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=447.955 t_prep_ms=2867.834 t_run_ms=442.512 t_check_ms=146.144
+# E11 m1 m1-g2 20000 1024 2
+sbmc_multi: m1 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=512 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=222.868 t_prep_ms=3080.313 t_run_ms=231.800 t_check_ms=137.790
+sbmc_multi: m1 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=512 first_replica=512 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=222.002 t_prep_ms=2998.037 t_run_ms=230.518 t_check_ms=136.546
+sbmc_multi: m1 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=512 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=222.915 t_prep_ms=2699.714 t_run_ms=230.621 t_check_ms=140.159
+sbmc_multi: m1 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=512 first_replica=512 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=217.332 t_prep_ms=2894.889 t_run_ms=237.833 t_check_ms=138.817
+sbmc_multi: m1 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=512 first_replica=1024 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=220.224 t_prep_ms=2697.988 t_run_ms=232.389 t_check_ms=139.684
+sbmc_multi: m1 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=512 first_replica=1536 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=221.541 t_prep_ms=2897.428 t_run_ms=232.436 t_check_ms=143.802
+sbmc_multi: m1 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=512 first_replica=2048 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=222.988 t_prep_ms=2824.891 t_run_ms=231.295 t_check_ms=139.047
+sbmc_multi: m1 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=512 first_replica=2560 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=222.763 t_prep_ms=2692.640 t_run_ms=232.860 t_check_ms=138.891
+# E11 m1 m1-g2 20000 2048 1
+sbmc_multi: m1 call=1 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=899.425 t_prep_ms=3599.603 t_run_ms=876.751 t_check_ms=168.144
+sbmc_multi: m1 call=2 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=904.953 t_prep_ms=3368.281 t_run_ms=885.068 t_check_ms=168.358
+sbmc_multi: m1 call=3 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=2048 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=903.506 t_prep_ms=3366.017 t_run_ms=889.064 t_check_ms=175.745
+sbmc_multi: m1 call=4 rank=0 size=1 local_rank=0 device=0 gpu=Tesla T4 replicas=2048 first_replica=4096 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=900.082 t_prep_ms=3350.205 t_run_ms=891.102 t_check_ms=170.885
+# E11 m1 m1-g2 20000 2048 2
+sbmc_multi: m1 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=458.062 t_prep_ms=3260.178 t_run_ms=454.248 t_check_ms=154.088
+sbmc_multi: m1 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=440.995 t_prep_ms=3297.518 t_run_ms=432.798 t_check_ms=151.756
+sbmc_multi: m1 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=456.394 t_prep_ms=3037.047 t_run_ms=457.769 t_check_ms=150.655
+sbmc_multi: m1 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=449.313 t_prep_ms=2965.754 t_run_ms=444.161 t_check_ms=150.516
+sbmc_multi: m1 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=462.075 t_prep_ms=3052.306 t_run_ms=457.629 t_check_ms=151.129
+sbmc_multi: m1 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=3072 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=451.005 t_prep_ms=2982.682 t_run_ms=448.040 t_check_ms=150.629
+sbmc_multi: m1 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=4096 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=461.797 t_prep_ms=3011.662 t_run_ms=456.605 t_check_ms=155.248
+sbmc_multi: m1 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=5120 product=lt_int8 algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=447.352 t_prep_ms=2935.895 t_run_ms=449.215 t_check_ms=167.189
+# E11 mpi m2-mpi 20000 256 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=41.881 t_prep_ms=788.310 t_run_ms=89.334 t_check_ms=2500.265 exchange=mpi rows=10112 comm_ms=46.218
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=49.421 t_prep_ms=788.311 t_run_ms=89.348 t_check_ms=2500.266 exchange=mpi rows=9888 comm_ms=34.040
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.161 t_prep_ms=798.303 t_run_ms=105.380 t_check_ms=2505.392 exchange=mpi rows=10112 comm_ms=39.357
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.118 t_prep_ms=798.301 t_run_ms=105.407 t_check_ms=2505.366 exchange=mpi rows=9888 comm_ms=35.702
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.196 t_prep_ms=780.241 t_run_ms=104.799 t_check_ms=2361.038 exchange=mpi rows=10112 comm_ms=36.019
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=256 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.136 t_prep_ms=780.240 t_run_ms=104.809 t_check_ms=2361.028 exchange=mpi rows=9888 comm_ms=35.057
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.213 t_prep_ms=755.917 t_run_ms=105.625 t_check_ms=2364.711 exchange=mpi rows=10112 comm_ms=41.631
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=256 first_replica=512 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=60.185 t_prep_ms=755.916 t_run_ms=105.638 t_check_ms=2364.700 exchange=mpi rows=9888 comm_ms=35.917
+# E11 mpi m2-mpi 20000 1024 2
+sbmc_multi: m2 call=1 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=230.575 t_prep_ms=985.847 t_run_ms=321.645 t_check_ms=2426.071 exchange=mpi rows=10112 comm_ms=150.498
+sbmc_multi: m2 call=1 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=227.796 t_prep_ms=985.846 t_run_ms=321.620 t_check_ms=2426.097 exchange=mpi rows=9888 comm_ms=156.172
+sbmc_multi: m2 call=2 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=229.717 t_prep_ms=938.200 t_run_ms=320.500 t_check_ms=2397.405 exchange=mpi rows=10112 comm_ms=151.214
+sbmc_multi: m2 call=2 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=0 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=223.988 t_prep_ms=938.200 t_run_ms=320.484 t_check_ms=2397.422 exchange=mpi rows=9888 comm_ms=155.111
+sbmc_multi: m2 call=3 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=228.082 t_prep_ms=956.555 t_run_ms=330.171 t_check_ms=2484.492 exchange=mpi rows=10112 comm_ms=156.255
+sbmc_multi: m2 call=3 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=1024 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=228.844 t_prep_ms=956.555 t_run_ms=330.166 t_check_ms=2484.497 exchange=mpi rows=9888 comm_ms=163.358
+sbmc_multi: m2 call=4 rank=0 size=2 local_rank=0 device=0 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=228.984 t_prep_ms=967.384 t_run_ms=334.470 t_check_ms=2580.602 exchange=mpi rows=10112 comm_ms=166.446
+sbmc_multi: m2 call=4 rank=1 size=2 local_rank=1 device=1 gpu=Tesla T4 replicas=1024 first_replica=2048 product=lt_int8_blocks algorithm=id=21 tile=20 splitk=1 stages=0 tuning_ms=225.550 t_prep_ms=967.372 t_run_ms=334.472 t_check_ms=2580.612 exchange=mpi rows=9888 comm_ms=168.103
+# E11 mpi m2-mpi 80000 256 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[18275,1],1]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 mpi m2-mpi 80000 1024 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[18244,1],1]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 weak m2-nccl 113137 256 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[18221,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 weak m2-nccl 113137 1024 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[18189,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 capacity m2-nccl 150000 256 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[18157,1],1]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 capacity m2-nccl 150000 1024 2
+sbmc_multi: run_m2: rank 0: /tmp/sbmc_f16k.1HBoXY/src/src/gpu/resources.hpp:326: CUDA error 700 (cudaErrorIllegalAddress: an illegal memory access was encountered) in 'cudaEventSynchronize(stop.get())'
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[18125,1],1]
+  Exit code:    1
+--------------------------------------------------------------------------
+# E11 capacity m2-nccl 150000 256 1
+sbmc_multi: run_m2: rank 0: the run needs 23181532496 bytes on device 0, 15052111872 are free
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[18093,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------
