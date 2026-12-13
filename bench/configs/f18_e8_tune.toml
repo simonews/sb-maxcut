@@ -1,0 +1,44 @@
+# E8 tuning: 78 FP32 configurations, about 3-4 h using F18-R1 step times.
+# python3 python/sbmc_campaign.py run bench/configs/f18_e8_tune.toml --notes "E8 tune"
+# python3 python/sbmc_e2.py analyze bench/configs/f18_e8_tune.toml
+
+[campaign]
+name = "f18_e8_tune"
+output = "results/f18/e8/tune"
+sbmc_run = "build/cuda/apps/sbmc_run"
+sbmc_spectrum = "build/cuda/apps/sbmc_spectrum"
+replicas = 1024
+threads = 16
+reps = 5
+warmup = 1
+seed = 1
+
+[[instance]]
+id = "G23"
+args = ["--instance", "data/raw/gset/G23"]
+target = "best-known"
+family = "G22"
+
+[[instance]]
+id = "G58"
+args = ["--instance", "data/raw/gset/G58"]
+target = "best-known"
+family = "G63"
+
+[[instance]]
+id = "G60"
+args = ["--instance", "data/raw/gset/G60"]
+target = "best-known"
+family = "G55"
+
+[[method]]
+id = "bsb"
+variant = "g6-fp32"
+eval_every = 50
+f = [0.25, 0.5, 1.0]
+c0 = ["sigma", "lambda"]
+
+[method.steps]
+G23 = [250, 500, 1000, 2000, 4000]
+G58 = [1000, 2000, 4000, 8000]
+G60 = [1000, 2000, 4000, 8000]

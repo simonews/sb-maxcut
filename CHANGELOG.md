@@ -3,6 +3,37 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F18-R2] - 2026-12-13
+
+### Added
+
+- E8 FP32 tuning on G23, G58 and G60 and four precision campaigns on G22, G63 and G55.
+  Evaluate signs every 50 steps and at the end, about 2% more products. Use final-only
+  evaluation for dense step timings.
+- E8 analysis of Wilson and bootstrap intervals, Newcombe differences, TTS99 ratios,
+  best-cut distributions, transferred settings and padded dense throughput.
+- Optional CPU comparison of final cuts with simulated-bifurcation, default and scaled
+  pressure schedules, installed by scripts/setup_python.sh --sbref.
+- Resumable laptop validation in scripts/laptop/f18r2.sh and synthetic analysis tests.
+
+### Changed
+
+- Allow bSB on C1 or G6 in the campaign runner. Require eval_every on the method for
+  grids, stages and selections. Extend E2 tuning plots and selection to bSB.
+
+### Notes
+
+- Expected tests: CPU 44, CUDA 63, T4 60, CUDA/T4 with MPI and NCCL 71/68.
+- Both CPU presets passed. Dry runs, synthetic schema-2 analyses and simulated laptop
+  runs covered interruption and resume. No CUDA builds, GPU measurements or actual
+  PyTorch and simulated-bifurcation runs were possible in the execution environment.
+- Review by cldArchitect before the commit: sbmc_sbref.py run for real with torch 2.15.0 and
+  simulated-bifurcation 2.0.0 (C1 on G1 and G11, R 256, M 1000; the two settings coincide at
+  M = 1000) and test_sbmc_sbref with torch PASS; full docstrings of sbmc_sbref.py and
+  sbmc_e8.py; sbmc_e8.py leaves out, with a line on stdout, an evaluation instance whose tuning
+  instance has no selection instead of stopping. Tests registered: 44 cpu (all PASS), 63 cuda,
+  60 t4, 71 and 68 with MPI and NCCL.
+
 ## [F18-R1] - 2026-12-13
 
 ### Added

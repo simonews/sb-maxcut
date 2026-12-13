@@ -1,0 +1,33 @@
+# External ballistic reference, final cuts only.
+
+[campaign]
+name = "f18_sbref"
+output = "results/f18/e8/sbref"
+sbmc_run = "build/cuda/apps/sbmc_run"
+sbmc_spectrum = "build/cuda/apps/sbmc_spectrum"
+replicas = 1024
+threads = 16
+reps = 1
+warmup = 1
+seed = 1
+
+[sbref]
+seed = 1
+threads = 16
+
+[[instance]]
+id = "G23"
+args = ["--instance", "data/raw/gset/G23"]
+target = "none"
+
+[[instance]]
+id = "G22"
+args = ["--instance", "data/raw/gset/G22"]
+target = "none"
+
+[[method]]
+id = "bsb"
+variant = "g6-fp32"
+eval_every = 50
+selection = "results/f18/e8/tune/selected.csv"
+steps = "selected"
