@@ -1,0 +1,27 @@
+F18R1 2026-12-13T21:11:53Z branch=fase-18 commit=6bee33e cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS  POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (42/42, skipped 0, warnings 0, 99 s)
+BUILD_cpu: PASS (42/42, skipped 0, warnings 0, 93 s)
+BUILD_cuda-strict: PASS (61/61, skipped 0, warnings 0, 284 s)
+BUILD_cuda: PASS (61/61, skipped 0, warnings 0, 268 s)
+TEST_SB_BALLISTIC_cuda-strict: PASS (H=9/9 T3S=80/80 T3R=80/80 TR=6/6 EVAL=24/24 DET=4/4 CHK=4/4; exit 0)
+TEST_SB_BALLISTIC_cuda: PASS (H=9/9 T3S=80/80 T3R=80/80 TR=6/6 EVAL=24/24 DET=4/4 CHK=4/4; exit 0)
+cuda-strict: SB_GPU_VERDICT: PASS SB_BITS_VERDICT: PASS SB_TILE_VERDICT: PASS SB_WMMA_VERDICT: PASS SB_SPARSE_VERDICT: PASS
+SANITIZER_memcheck_cuda-strict: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_BALLISTIC_VERDICT: PASS)
+SANITIZER_memcheck_cuda: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_BALLISTIC_VERDICT: PASS)
+SANITIZER_memcheck_fp16: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_bf16: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_racecheck: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app SB_BALLISTIC_VERDICT: PASS)
+PROBE_fp16: OK
+PROBE_fp32: OK
+PROBE_g1: OK
+STAT_C1: INFO mean=11598.56348 delta=0 SE=0 (reference)
+STAT_FP32: PASS mean=11598.55078 delta=-0.01270 SE=0.49257 delta/SE=-0.026
+STAT_TF32: INFO mean=11599.21973 delta=+0.65625 SE=0.49960 delta/SE=+1.314
+STAT_FP16: INFO mean=11599.23047 delta=+0.66699 SE=0.49890 delta/SE=+1.337
+STAT_BF16: INFO mean=11601.93555 delta=+3.37207 SE=0.54487 delta/SE=+6.189
+TIME_R1: INFO ms/step g6-fp32=9.14295[id=13 tile=0 splitk=4 stages=0] g6-tf32=9.14380[id=13 tile=0 splitk=4 stages=0] g6-fp16=4.57485[id=13 tile=0 splitk=1 stages=0] g6-bf16=4.58320[id=13 tile=0 splitk=1 stages=0] g1=9.20995[NN] g2=2.64780[id=21 tile=18 splitk=1 stages=21]
+TIME_R64: INFO ms/step g6-fp32=9.96110[id=0 tile=18 splitk=2 stages=0] g6-tf32=9.65135[id=21 tile=21 splitk=1 stages=4] g6-fp16=4.93285[id=21 tile=21 splitk=1 stages=10] g6-bf16=4.93150[id=21 tile=21 splitk=1 stages=10] g1=11.49395[NN] g2=2.59950[id=21 tile=18 splitk=1 stages=21]
+TIME_R1024: INFO ms/step g6-fp32=117.87995[id=20 tile=23 splitk=2 stages=26] g6-tf32=67.17370[id=21 tile=23 splitk=3 stages=3] g6-fp16=34.78440[id=6 tile=20 splitk=1 stages=15] g6-bf16=34.88100[id=6 tile=20 splitk=1 stages=15] g1=115.56130[NN] g2=14.26650[id=21 tile=24 splitk=1 stages=15]
+TIME_R2048: INFO ms/step g6-fp32=230.33095[id=0 tile=20 splitk=1 stages=0] g6-tf32=133.03550[id=21 tile=23 splitk=1 stages=3] g6-fp16=70.20360[id=6 tile=20 splitk=1 stages=15] g6-bf16=70.29190[id=6 tile=20 splitk=1 stages=15] g1=231.10080[NN] g2=27.01920[id=21 tile=24 splitk=1 stages=15]
+F18R1_VERDICT: PASS (total 1108 s; full logs: /home/simone/sbmc_logs/f18r1/)

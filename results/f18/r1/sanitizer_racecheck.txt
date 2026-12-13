@@ -1,0 +1,10 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool racecheck --error-exitcode 1 --kernel-name kns=bsb_ build/cuda-strict/tests/gpu/test_sb_ballistic
+========= COMPUTE-SANITIZER
+INFO INV fp32: 64/64 equal replica results
+INFO INV tf32: 64/64 equal replica results
+INFO INV fp16: 64/64 equal replica results
+INFO INV bf16: 64/64 equal replica results
+SB_BALLISTIC_SUMMARY: H=9/9 T3S=80/80 T3R=80/80 TR=6/6 EVAL=24/24 DET=4/4 CHK=4/4
+SB_BALLISTIC_VERDICT: PASS
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+exit 0
