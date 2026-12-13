@@ -1,0 +1,24 @@
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+E11 m1 N=20000 R=256 ratio=1.8186 efficiency=0.9093
+E11 m1 N=20000 R=1024 ratio=1.8825 efficiency=0.94123
+E11 m1 N=20000 R=2048 ratio=2.0506 efficiency=1.0253
+E11 m2_vs_g2 N=20000 R=64 ratio=1.0028
+E11 m2_vs_g2 N=20000 R=256 ratio=1.0618
+E11 m2_vs_g2 N=20000 R=1024 ratio=1.0187
+E11 nccl_vs_mpi N=20000 R=256 ratio=1.1956
+E11 nccl_vs_mpi N=20000 R=1024 ratio=1.2447
+E11 nccl_vs_mpi N=80000 R=256 ratio=1.0028
+E11 nccl_vs_mpi N=80000 R=1024 ratio=1.1699
+E11 strong N=20000 R=64 ratio=1.5682 efficiency=0.78412
+E11 strong N=20000 R=256 ratio=1.5272 efficiency=0.76359
+E11 strong N=20000 R=1024 ratio=1.7767 efficiency=0.88836
+E11 strong N=40000 R=64 ratio=2.0578 efficiency=1.0289
+E11 strong N=40000 R=256 ratio=2.0054 efficiency=1.0027
+E11 strong N=40000 R=1024 ratio=1.9158 efficiency=0.9579
+E11 strong N=80000 R=64 ratio=1.9668 efficiency=0.98338
+E11 strong N=80000 R=256 ratio=2.013 efficiency=1.0065
+E11 strong N=80000 R=1024 ratio=2.0669 efficiency=1.0334
+E11 weak N=113137 R=256 ratio=0.97965 efficiency=0.97965
+E11 weak N=113137 R=1024 ratio=0.99959 efficiency=0.99959
+E11_DONE

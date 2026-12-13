@@ -1,0 +1,49 @@
+H layout: PASS
+H panels: PASS
+H parameters: PASS
+H instance and options: PASS
+H INT32 row bound: PASS
+H dense beyond G2 host limit: PASS
+PROD all candidates: PASS
+T9 inputs: PASS
+T9 G1 R=1 first=0 limit=1073741824: PASS
+T9 G1 R=1 first=4096 limit=1073741824: PASS
+T9 G1 R=33 first=0 limit=1073741824: PASS
+T9 G1 R=33 first=4096 limit=1073741824: PASS
+T9 G1 R=130 first=0 limit=1073741824: PASS
+T9 G1 R=130 first=4096 limit=1073741824: PASS
+T9 dense1031 R=1 first=0 limit=1073741824: PASS
+T9 dense1031 R=1 first=4096 limit=1073741824: PASS
+T9 dense1031 R=33 first=0 limit=1073741824: PASS
+T9 dense1031 R=33 first=4096 limit=1073741824: PASS
+T9 dense1031 R=130 first=0 limit=1073741824: PASS
+T9 dense1031 R=130 first=4096 limit=1073741824: PASS
+T9 dense200 R=1 first=0 limit=1073741824: PASS
+T9 dense200 R=1 first=4096 limit=1073741824: PASS
+T9 dense200 R=33 first=0 limit=1073741824: PASS
+T9 dense200 R=33 first=4096 limit=1073741824: PASS
+T9 dense200 R=130 first=0 limit=1073741824: PASS
+T9 dense200 R=130 first=4096 limit=1073741824: PASS
+T9 sparse R=1 first=0 limit=1073741824: PASS
+T9 sparse R=1 first=4096 limit=1073741824: PASS
+T9 sparse R=33 first=0 limit=1073741824: PASS
+T9 sparse R=33 first=4096 limit=1073741824: PASS
+T9 sparse R=130 first=0 limit=1073741824: PASS
+T9 sparse R=130 first=4096 limit=1073741824: PASS
+T9 G1 host R=1 first=0 limit=1073741824: PASS
+T9 G1 host R=1 first=4096 limit=1073741824: PASS
+T9 G1 host R=33 first=0 limit=1073741824: PASS
+T9 G1 host R=33 first=4096 limit=1073741824: PASS
+T9 G1 host R=130 first=0 limit=1073741824: PASS
+T9 G1 host R=130 first=4096 limit=1073741824: PASS
+T9 G1 R=33 first=0 limit=1: PASS
+T9 G1 R=33 first=0 limit=393216: PASS
+T9 G1 R=33 first=0 limit=0: PASS
+T9 dense1031 R=33 first=0 limit=1: PASS
+T9 dense1031 R=33 first=0 limit=655360: PASS
+T9 dense1031 R=33 first=0 limit=0: PASS
+ERR setup: PASS
+ERR propagation: PASS
+ERR subsequent run: PASS
+M2_SUMMARY: H=6/6 T9=30/30 PROD=1/1 ERR=3/3 PANEL=6/6
+M2_VERDICT: PASS

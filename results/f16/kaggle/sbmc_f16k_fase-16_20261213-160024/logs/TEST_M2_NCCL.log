@@ -1,0 +1,1740 @@
+H layout: PASS
+H panels: PASS
+H parameters: PASS
+H instance and options: PASS
+H INT32 row bound: PASS
+H dense beyond G2 host limit: PASS
+PROD all candidates: PASS
+T9 inputs: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO ENV/Plugin: Could not find: libnccl-env.so
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap: Using eth0:172.19.2.2<0>
+7d97447749aa:14215:14215 [0] NCCL INFO cudaDriverVersion 13000
+7d97447749aa:14216:14216 [1] NCCL INFO ENV/Plugin: Could not find: libnccl-env.so
+7d97447749aa:14216:14216 [1] NCCL INFO cudaDriverVersion 13000
+7d97447749aa:14215:14215 [0] NCCL INFO NCCL version 2.28.9+cuda13.0
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap: Using eth0:172.19.2.2<0>
+7d97447749aa:14216:14216 [1] NCCL INFO NCCL version 2.28.9+cuda13.0
+7d97447749aa:14215:14215 [0] NCCL INFO NET/Plugin: Could not find: libnccl-net.so
+7d97447749aa:14216:14216 [1] NCCL INFO NET/Plugin: Could not find: libnccl-net.so
+7d97447749aa:14215:14215 [0] NCCL INFO NET/IB : No device found.
+7d97447749aa:14215:14215 [0] NCCL INFO NET/IB : Using [RO]; OOB eth0:172.19.2.2<0>
+7d97447749aa:14215:14215 [0] NCCL INFO Failed to initialize NET plugin IB
+7d97447749aa:14216:14216 [1] NCCL INFO NET/IB : No device found.
+7d97447749aa:14216:14216 [1] NCCL INFO NET/IB : Using [RO]; OOB eth0:172.19.2.2<0>
+7d97447749aa:14216:14216 [1] NCCL INFO Failed to initialize NET plugin IB
+7d97447749aa:14215:14215 [0] NCCL INFO NET/Socket : Using [0]eth0:172.19.2.2<0>
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO NET/Socket : Using [0]eth0:172.19.2.2<0>
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x78ac33005556de00 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x78ac33005556de00 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO RAS client listening socket at ::1<28028>
+7d97447749aa:14216:14216 [1] NCCL INFO RAS client listening socket at ::1<28028>
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.010283 (create 0.005198, send 0.000164, recv 0.004138, ring 0.000213, delay 0.000003)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.009107 (create 0.000083, send 0.008088, recv 0.000218, ring 0.000045, delay 0.000002)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14230 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14231 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14232 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14233 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14215:14215 [0] NCCL INFO TUNER/Plugin: Could not find: libnccl-tuner.so
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO TUNER/Plugin: Could not find: libnccl-tuner.so
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x78ac33005556de00 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.28 (kernels 0.23, alloc 0.03, bootstrap 0.01, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x78ac33005556de00 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.28 (kernels 0.23, alloc 0.03, bootstrap 0.01, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 R=1 first=0 limit=1073741824: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xf49820fd04b4eeae - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xf49820fd04b4eeae - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000847 (create 0.000042, send 0.000118, recv 0.000505, ring 0.000021, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000738 (create 0.000057, send 0.000094, recv 0.000350, ring 0.000033, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14237 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14238 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14216:14236 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14235 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xf49820fd04b4eeae - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xf49820fd04b4eeae - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 G1 R=1 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xf6820e929a8cf131 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xf6820e929a8cf131 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000626 (create 0.000043, send 0.000122, recv 0.000235, ring 0.000024, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000642 (create 0.000052, send 0.000109, recv 0.000166, ring 0.000039, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14241 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14242 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14216:14240 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14243 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xf6820e929a8cf131 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.04 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.03, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xf6820e929a8cf131 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.04 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.03, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 R=33 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xca4930282997269f - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xca4930282997269f - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000692 (create 0.000055, send 0.000170, recv 0.000146, ring 0.000036, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000673 (create 0.000045, send 0.000157, recv 0.000247, ring 0.000024, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14245 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14246 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14215:14248 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14247 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xca4930282997269f - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xca4930282997269f - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 R=33 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x9abc7ad35796ac66 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x9abc7ad35796ac66 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000763 (create 0.000051, send 0.000177, recv 0.000212, ring 0.000055, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000723 (create 0.000067, send 0.000140, recv 0.000270, ring 0.000029, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14252 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14251 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14215:14253 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14250 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x9abc7ad35796ac66 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x9abc7ad35796ac66 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 R=130 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xe85907d3b27ec79d - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xe85907d3b27ec79d - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000758 (create 0.000064, send 0.000144, recv 0.000173, ring 0.000044, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000694 (create 0.000043, send 0.000126, recv 0.000298, ring 0.000026, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14256 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14255 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14258 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14257 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xe85907d3b27ec79d - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xe85907d3b27ec79d - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 G1 R=130 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x33f4eef8751342a8 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x33f4eef8751342a8 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000679 (create 0.000060, send 0.000126, recv 0.000156, ring 0.000045, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000639 (create 0.000042, send 0.000115, recv 0.000246, ring 0.000030, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14260 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14261 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14262 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14263 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x33f4eef8751342a8 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x33f4eef8751342a8 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=1 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x6cf09353ec1f436b - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x6cf09353ec1f436b - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000733 (create 0.000048, send 0.000137, recv 0.000195, ring 0.000048, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000728 (create 0.000068, send 0.000098, recv 0.000321, ring 0.000063, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14266 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14267 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14215:14269 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14268 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x6cf09353ec1f436b - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x6cf09353ec1f436b - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=1 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x58fd7869702a4f07 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x58fd7869702a4f07 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000721 (create 0.000045, send 0.000141, recv 0.000171, ring 0.000040, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000640 (create 0.000043, send 0.000124, recv 0.000214, ring 0.000024, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14273 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14272 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14275 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14274 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x58fd7869702a4f07 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x58fd7869702a4f07 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=33 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x67ff9bae551a1a1d - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x67ff9bae551a1a1d - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000798 (create 0.000065, send 0.000121, recv 0.000225, ring 0.000059, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000766 (create 0.000068, send 0.000142, recv 0.000292, ring 0.000038, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14279 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14278 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14277 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14280 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x67ff9bae551a1a1d - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x67ff9bae551a1a1d - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=33 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x2d2ca17ae878859b - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x2d2ca17ae878859b - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000699 (create 0.000044, send 0.000157, recv 0.000178, ring 0.000029, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000662 (create 0.000050, send 0.000122, recv 0.000275, ring 0.000026, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14283 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14282 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14285 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14284 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x2d2ca17ae878859b - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x2d2ca17ae878859b - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=130 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xb6655fbd9a921ebc - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xb6655fbd9a921ebc - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000662 (create 0.000044, send 0.000126, recv 0.000185, ring 0.000036, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000563 (create 0.000046, send 0.000113, recv 0.000200, ring 0.000024, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14289 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14288 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14287 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14290 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xb6655fbd9a921ebc - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xb6655fbd9a921ebc - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=130 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x3f99b950f2bdd0c7 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x3f99b950f2bdd0c7 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.002227 (create 0.000045, send 0.000129, recv 0.001860, ring 0.000019, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.002179 (create 0.000064, send 0.000103, recv 0.001765, ring 0.000021, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14292 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14293 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14295 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14294 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x3f99b950f2bdd0c7 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x3f99b950f2bdd0c7 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense200 R=1 first=0 limit=1073741824: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xbaa458c807aa4c94 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xbaa458c807aa4c94 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000971 (create 0.000063, send 0.000173, recv 0.000438, ring 0.000026, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000625 (create 0.000059, send 0.000142, recv 0.000187, ring 0.000027, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14300 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14299 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14298 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14301 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xbaa458c807aa4c94 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xbaa458c807aa4c94 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 dense200 R=1 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xd9c179a5a81e8a29 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xd9c179a5a81e8a29 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000732 (create 0.000044, send 0.000157, recv 0.000197, ring 0.000027, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000760 (create 0.000066, send 0.000119, recv 0.000329, ring 0.000045, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14305 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14304 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14307 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14306 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xd9c179a5a81e8a29 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xd9c179a5a81e8a29 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense200 R=33 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x71a2f75aa61b38b1 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000788 (create 0.000070, send 0.000129, recv 0.000252, ring 0.000033, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x71a2f75aa61b38b1 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000663 (create 0.000048, send 0.000133, recv 0.000239, ring 0.000026, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14309 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14310 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14215:14312 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14311 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x71a2f75aa61b38b1 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x71a2f75aa61b38b1 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 dense200 R=33 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8b362d3fc8cc279 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8b362d3fc8cc279 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000821 (create 0.000051, send 0.000187, recv 0.000214, ring 0.000033, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000839 (create 0.000081, send 0.000194, recv 0.000312, ring 0.000043, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14316 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14317 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14314 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14315 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8b362d3fc8cc279 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8b362d3fc8cc279 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense200 R=130 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x3f8d472434746668 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x3f8d472434746668 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000782 (create 0.000056, send 0.000181, recv 0.000318, ring 0.000022, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000764 (create 0.000047, send 0.000159, recv 0.000205, ring 0.000029, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14320 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14319 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14322 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14321 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x3f8d472434746668 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x3f8d472434746668 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 dense200 R=130 first=4096 limit=1073741824: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xcb1d84d6ad67577b - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xcb1d84d6ad67577b - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000929 (create 0.000046, send 0.000164, recv 0.000248, ring 0.000078, delay 0.000002)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000822 (create 0.000054, send 0.000162, recv 0.000256, ring 0.000032, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14327 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14324 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14216:14326 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14325 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xcb1d84d6ad67577b - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xcb1d84d6ad67577b - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 sparse R=1 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8d3a3d255a7625b1 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8d3a3d255a7625b1 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000754 (create 0.000046, send 0.000133, recv 0.000187, ring 0.000048, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000708 (create 0.000047, send 0.000125, recv 0.000307, ring 0.000025, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14330 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14329 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14332 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14331 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8d3a3d255a7625b1 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8d3a3d255a7625b1 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 sparse R=1 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x32143c009a538bb2 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x32143c009a538bb2 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000779 (create 0.000050, send 0.000139, recv 0.000207, ring 0.000043, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000666 (create 0.000052, send 0.000125, recv 0.000237, ring 0.000025, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14334 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14335 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14336 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14337 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x32143c009a538bb2 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x32143c009a538bb2 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 sparse R=33 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x771a2cde17ce5bb4 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x771a2cde17ce5bb4 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000655 (create 0.000066, send 0.000109, recv 0.000168, ring 0.000047, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000625 (create 0.000057, send 0.000113, recv 0.000236, ring 0.000023, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14340 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14341 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14216:14339 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14342 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x771a2cde17ce5bb4 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x771a2cde17ce5bb4 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 sparse R=33 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x9bad7fa9b5a5c396 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x9bad7fa9b5a5c396 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000667 (create 0.000063, send 0.000165, recv 0.000229, ring 0.000025, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000681 (create 0.000075, send 0.000150, recv 0.000157, ring 0.000030, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14345 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14346 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14216:14344 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14347 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x9bad7fa9b5a5c396 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x9bad7fa9b5a5c396 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 sparse R=130 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x9fe55f0a5241e562 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x9fe55f0a5241e562 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000747 (create 0.000054, send 0.000162, recv 0.000167, ring 0.000025, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000726 (create 0.000054, send 0.000113, recv 0.000298, ring 0.000024, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14351 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14350 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14349 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14352 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x9fe55f0a5241e562 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x9fe55f0a5241e562 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 sparse R=130 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8964fdaf661a1c9e - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8964fdaf661a1c9e - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000624 (create 0.000042, send 0.000144, recv 0.000150, ring 0.000026, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000603 (create 0.000052, send 0.000098, recv 0.000244, ring 0.000031, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14355 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14354 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14216:14356 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14357 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8964fdaf661a1c9e - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8964fdaf661a1c9e - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 host R=1 first=0 limit=1073741824: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8ccc5545e86b2754 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8ccc5545e86b2754 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000673 (create 0.000057, send 0.000126, recv 0.000164, ring 0.000031, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000629 (create 0.000045, send 0.000096, recv 0.000245, ring 0.000082, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14361 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14360 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14215:14362 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14359 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8ccc5545e86b2754 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8ccc5545e86b2754 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 G1 host R=1 first=4096 limit=1073741824: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x345a76157f63490e - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x345a76157f63490e - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000622 (create 0.000072, send 0.000114, recv 0.000225, ring 0.000034, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000650 (create 0.000044, send 0.000137, recv 0.000166, ring 0.000026, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14364 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14365 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14367 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14366 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x345a76157f63490e - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x345a76157f63490e - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 host R=33 first=0 limit=1073741824: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x7bae48761981b462 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x7bae48761981b462 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.002777 (create 0.000062, send 0.000124, recv 0.002370, ring 0.000031, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.002909 (create 0.000062, send 0.000143, recv 0.002388, ring 0.000029, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14369 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14371 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14372 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14370 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x7bae48761981b462 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x7bae48761981b462 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.02 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 host R=33 first=4096 limit=1073741824: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xcdbe899aecddfa48 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xcdbe899aecddfa48 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000957 (create 0.000048, send 0.000142, recv 0.000432, ring 0.000075, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000631 (create 0.000045, send 0.000129, recv 0.000189, ring 0.000080, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14374 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14215:14377 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14376 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14216:14375 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xcdbe899aecddfa48 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xcdbe899aecddfa48 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 G1 host R=130 first=0 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8082fe68faf3386f - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8082fe68faf3386f - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000755 (create 0.000044, send 0.000174, recv 0.000191, ring 0.000049, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000724 (create 0.000056, send 0.000132, recv 0.000295, ring 0.000025, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14379 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14382 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14215:14380 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14381 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x8082fe68faf3386f - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x8082fe68faf3386f - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 host R=130 first=4096 limit=1073741824: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x749a9c7ac3b90e38 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x749a9c7ac3b90e38 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000670 (create 0.000048, send 0.000138, recv 0.000177, ring 0.000026, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000630 (create 0.000048, send 0.000112, recv 0.000256, ring 0.000036, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14384 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14385 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14215:14387 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14386 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x749a9c7ac3b90e38 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x749a9c7ac3b90e38 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 R=33 first=0 limit=1: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xce14bd09b7af4194 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xce14bd09b7af4194 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000758 (create 0.000046, send 0.000177, recv 0.000170, ring 0.000030, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000703 (create 0.000068, send 0.000110, recv 0.000278, ring 0.000028, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14390 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14389 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14216:14391 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14392 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xce14bd09b7af4194 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xce14bd09b7af4194 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+T9 G1 R=33 first=0 limit=393216: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x7ff5b7b72eef5567 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x7ff5b7b72eef5567 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000708 (create 0.000045, send 0.000114, recv 0.000347, ring 0.000021, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000710 (create 0.000041, send 0.000142, recv 0.000193, ring 0.000024, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14396 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14395 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14394 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14397 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x7ff5b7b72eef5567 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x7ff5b7b72eef5567 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 G1 R=33 first=0 limit=0: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xb72d57f59e1c742f - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xb72d57f59e1c742f - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000693 (create 0.000053, send 0.000142, recv 0.000167, ring 0.000046, delay 0.000001)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000702 (create 0.000065, send 0.000134, recv 0.000255, ring 0.000023, delay 0.000028)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14401 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14402 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14399 [0] NCCL INFO [Proxy Service] Device 0 CPU core 2
+7d97447749aa:14216:14400 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xb72d57f59e1c742f - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xb72d57f59e1c742f - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=33 first=0 limit=1: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x3a4d6a23feb3216d - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x3a4d6a23feb3216d - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000693 (create 0.000044, send 0.000134, recv 0.000157, ring 0.000033, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000640 (create 0.000048, send 0.000098, recv 0.000291, ring 0.000019, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14405 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+7d97447749aa:14215:14406 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 2
+7d97447749aa:14216:14407 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+7d97447749aa:14215:14404 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x3a4d6a23feb3216d - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x3a4d6a23feb3216d - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=33 first=0 limit=655360: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x1328a9e17abb67a6 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x1328a9e17abb67a6 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000675 (create 0.000067, send 0.000131, recv 0.000212, ring 0.000026, delay 0.000000)
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000579 (create 0.000049, send 0.000106, recv 0.000209, ring 0.000040, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14409 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14215:14410 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14215:14412 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14411 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x1328a9e17abb67a6 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x1328a9e17abb67a6 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+T9 dense1031 R=33 first=0 limit=0: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Initialized NET plugin Socket
+7d97447749aa:14215:14215 [0] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14215:14215 [0] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO Assigned NET plugin Socket to comm
+7d97447749aa:14216:14216 [1] NCCL INFO Using network Socket
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xfa69ccdbc300f679 - Init START
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xfa69ccdbc300f679 - Init START
+7d97447749aa:14216:14216 [1] NCCL INFO Bootstrap timings total 0.000711 (create 0.000047, send 0.000119, recv 0.000311, ring 0.000061, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO Bootstrap timings total 0.000720 (create 0.000041, send 0.000176, recv 0.000181, ring 0.000049, delay 0.000000)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+7d97447749aa:14215:14215 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+7d97447749aa:14216:14216 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+7d97447749aa:14216:14216 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+7d97447749aa:14216:14216 [1] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01/02 : 0 1
+7d97447749aa:14215:14215 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+7d97447749aa:14215:14215 [0] NCCL INFO P2P Chunksize set to 131072
+7d97447749aa:14215:14215 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14216:14216 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 1
+7d97447749aa:14215:14415 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+7d97447749aa:14216:14416 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+7d97447749aa:14215:14417 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+7d97447749aa:14216:14414 [0] NCCL INFO [Proxy Service] Device 1 CPU core 3
+7d97447749aa:14216:14216 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14216:14216 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+7d97447749aa:14215:14215 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+7d97447749aa:14215:14215 [0] NCCL INFO CC Off, workFifoBytes 1048576
+7d97447749aa:14216:14216 [1] NCCL INFO ncclCommInitRank comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0xfa69ccdbc300f679 - Init COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+7d97447749aa:14215:14215 [0] NCCL INFO ncclCommInitRank comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0xfa69ccdbc300f679 - Init COMPLETE
+7d97447749aa:14215:14215 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.01 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+ERR setup: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+7d97447749aa:14215:14215 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+7d97447749aa:14216:14216 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+7d97447749aa:14215:14215 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+ERR propagation: PASS
+ERR subsequent run: PASS
+7d97447749aa:14215:14215 [0] NCCL INFO comm 0x5912e7d108d0 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+M2_SUMMARY: H=6/6 T9=30/30 PROD=1/1 ERR=3/3 PANEL=6/6
+M2_VERDICT: PASS
+7d97447749aa:14216:14216 [1] NCCL INFO comm 0x5c3a6262a3d0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+7d97447749aa:14216:14216 [1] NCCL INFO ENV/Plugin: Closing env plugin ncclEnvDefault
+7d97447749aa:14215:14215 [0] NCCL INFO ENV/Plugin: Closing env plugin ncclEnvDefault
