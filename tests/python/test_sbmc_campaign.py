@@ -155,7 +155,13 @@ def main() -> int:
     base_instance = instance_text("fx", root / "tests/data/torus_4x6_pm1.rudy")
     sa = '[[method]]\nid = "sa"\nvariant = "c2"\na = [1.0]\nb = [2.0]\nsteps = { fx = [10] }\n'
     dsb = '[[method]]\nid = "dsb"\nvariant = "g2"\nf = [1.0]\nc0 = ["sigma"]\n'
+    bsb = dsb.replace('"dsb"', '"bsb"').replace('"g2"', '"g6-fp16"') + 'steps = { fx = [10] }\n'
     cases = {
+        "missing eval_every": (base_instance, bsb, "", ""),
+        "negative eval_every": (base_instance, bsb + "eval_every = -1\n", "", ""),
+        "boolean eval_every": (base_instance, bsb + "eval_every = true\n", "", ""),
+        "dsb eval_every": (base_instance, dsb + "steps = { fx = [5] }\neval_every = 0\n", "", ""),
+        "sa eval_every": (base_instance, sa + "eval_every = 0\n", "", ""),
         "unknown key": (base_instance, sa, "", "x = 1"),
         "missing key": (base_instance, sa, "", "DROP seed"),
         "wrong type": (base_instance, sa.replace("a = [1.0]", 'a = ["1"]'), "", ""),
@@ -166,7 +172,7 @@ def main() -> int:
                                 + "steps = { fx = [10] }\n", "", ""),
         "repeated configuration id": (base_instance, sa.replace("a = [1.0]", "a = [1.0, 1.0]"),
                                       "", ""),
-        "unknown method": (base_instance, sa.replace('id = "sa"', 'id = "bsb"'), "", ""),
+        "unknown method": (base_instance, sa.replace('id = "sa"', 'id = "xyz"'), "", ""),
         "variant of another method": (base_instance, sa.replace('"c2"', '"c1"'), "", ""),
         "unknown target": (base_instance.replace("target = 40", 'target = "best"'), sa, "", ""),
         "stage called grid": (base_instance, sa, '[[stage]]\nname = "grid"\ninstance = "fx"\n'
@@ -192,6 +198,32 @@ def main() -> int:
             ok = ok and "allowed: c1, g1, g2, g5" in first[0]
         report.check(f"validation, {name}: exit 2, no file", ok,
                      f"exit {result.returncode}: {first}")
+
+    selection = work / "bsb.csv"
+    selection.write_text("tuning_instance,evaluation_instance,method,config_id,a,b,f,c0_rule,"
+                         "steps\nfy,fx,bsb,bsb_f0.5_clambda_M20,,,0.5,lambda,20\n")
+    selected = ('[[method]]\nid = "bsb"\nvariant = "c1"\neval_every = 0\n'
+                f'selection = "{selection}"\nsteps = "selected"\n')
+    stage = ('[[stage]]\nname = "start"\ninstance = "fx"\n'
+             'runs = [{method="bsb", f=0.25, c0="sigma", steps=5}]\n')
+    for name, spec, variant, every, ids in (
+            ("grid", bsb + "eval_every = 50\n" + stage, "g6-fp16", 50,
+             ["start_bsb_f0.25_csigma_M5", "bsb_f1.0_csigma_M10"]),
+            ("selection", selected, "c1", 0, ["bsb_f0.5_clambda_M20"])):
+        path = work / f"bsb_{name}.toml"
+        path.write_text(campaign_text("ballistic", work / "ballistic", tools, base_instance, spec))
+        result = run("run", str(path), "--dry-run", "--notes", "bsb")
+        commands = [shlex.split(line[5:]) for line in result.stdout.splitlines()]
+        ok = result.returncode == 0 and len(commands) == len(ids)
+        for args_run, tag in zip(commands, ids):
+            point = tag.removeprefix("start_").split("_")
+            params = ["--algo", "bsb", "--variant", variant, "--steps", point[3][1:],
+                      "--dt", "auto", "--dt-factor", point[1][1:], "--c0",
+                      "auto" if "sigma" in tag else "lambda", "--eval-every", str(every)]
+            start = args_run.index("--algo")
+            ok = (ok and args_run[start:start + len(params)] == params
+                  and args_run[args_run.index("--tag") + 1] == tag)
+        report.check(f"bsb {name} commands and ids", ok, result.stderr or result.stdout)
 
     # 3. --dry-run: 16 lines in the order of section 5.2.
     output = work / "dry_out"

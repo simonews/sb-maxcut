@@ -3,6 +3,97 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F18-R3] - 2026-12-14
+
+### Added
+
+- G7, opt-in full-run CUDA Graph capture for G1-G6. Report node count and graph setup time.
+- Bitwise result comparisons, final-state, repeatability and CLI tests, and synthetic E10 tests.
+- Resumable laptop validation and E10 measurements on seven G-set instances. Plot direct and
+  graph times per step and report speedup separately from the graph setup cost per step.
+
+### Changed
+
+- Share the step loop and final evaluation between direct execution and capture. Instantiate
+  during preparation, launch once during the run, and keep final checks outside the graph.
+- Require zero trace steps during capture. Reserve 32 MiB for cuBLAS only for G1 with graphs.
+- Accept --cuda-graph for GPU variants of sbmc_run. Add one stderr report per captured call.
+  Keep the existing CSV schemas and direct execution by default.
+
+### Notes
+
+- CPU and CPU-strict passed 45/45 each. Expected counts for CUDA and T4 are 65 and 62,
+  or 73 and 70 with MPI and NCCL. CUDA builds, GPU tests, memcheck and hardware timings
+  were not run here. The laptop workflow was exercised with simulated tools.
+- G5 tests use an explicit graph with the dense couplings. E10 fixes G6-FP16 to one Lt
+  candidate because separate processes do not share the tuned algorithm cache.
+- Review (cldArchitect): the seven E10 instances are read from data/gset, where they are
+  committed (the data/raw/gset path in F18-C3 was wrong); clang-format 18 on two files;
+  sbmc_e10.py docstring describes e10.csv, e10_summary.csv and the stdout lines.
+
+## [F18-R2] - 2026-12-13
+
+### Added
+
+- E8 FP32 tuning on G23, G58 and G60 and four precision campaigns on G22, G63 and G55.
+  Evaluate signs every 50 steps and at the end, about 2% more products. Use final-only
+  evaluation for dense step timings.
+- E8 analysis of Wilson and bootstrap intervals, Newcombe differences, TTS99 ratios,
+  best-cut distributions, transferred settings and padded dense throughput.
+- Optional CPU comparison of final cuts with simulated-bifurcation, default and scaled
+  pressure schedules, installed by scripts/setup_python.sh --sbref.
+- Resumable laptop validation in scripts/laptop/f18r2.sh and synthetic analysis tests.
+
+### Changed
+
+- Allow bSB on C1 or G6 in the campaign runner. Require eval_every on the method for
+  grids, stages and selections. Extend E2 tuning plots and selection to bSB.
+
+### Notes
+
+- Expected tests: CPU 44, CUDA 63, T4 60, CUDA/T4 with MPI and NCCL 71/68.
+- Both CPU presets passed. Dry runs, synthetic schema-2 analyses and simulated laptop
+  runs covered interruption and resume. No CUDA builds, GPU measurements or actual
+  PyTorch and simulated-bifurcation runs were possible in the execution environment.
+- Review by cldArchitect before the commit: sbmc_sbref.py run for real with torch 2.15.0 and
+  simulated-bifurcation 2.0.0 (C1 on G1 and G11, R 256, M 1000; the two settings coincide at
+  M = 1000) and test_sbmc_sbref with torch PASS; full docstrings of sbmc_sbref.py and
+  sbmc_e8.py; sbmc_e8.py leaves out, with a line on stdout, an evaluation instance whose tuning
+  instance has no selection instead of stopping. Tests registered: 44 cpu (all PASS), 63 cuda,
+  60 t4, 71 and 68 with MPI and NCCL.
+
+## [F18-R1] - 2026-12-13
+
+### Added
+
+- G6 ballistic GPU solver with cuBLASLt FP32, TF32, FP16 and BF16 fields, FP32 state,
+  separate exact sign evaluations and a device check. Cache the first tuned algorithm
+  per precision, device, shape and candidate counts within a process.
+- Four g6-* variants of sbmc_run, solver and CLI tests, and scripts/laptop/f18r1.sh for
+  clean builds, regressions, sanitizers, isolated large products, statistics and timings.
+
+### Changed
+
+- Extend the shared engine with a compile-time bSB path. Keep the dSB kernels and CSV
+  schemas unchanged. Reject single-GPU G2 matrices over INT32_MAX bytes before upload
+  and direct large graphs to panelled M2.
+
+### Notes
+
+- Registered tests expected: CPU 42, CUDA 61, T4 58, CUDA/T4 with MPI and NCCL 69/66.
+- Both CPU presets passed. Host stand-ins passed the requested FP32 comparison with C0.
+  In an extra OpenBLAS simulation, the dense FP16 and BF16 traces exceeded 1e-4. With
+  double accumulation of those products both passed. Keep the original GPU test threshold.
+- No CUDA toolkit, GPU or clang-format here. CUDA, T4 and MPI/NCCL builds, real GPU
+  tests, Compute Sanitizer and laptop measurements remain for hardware validation.
+- Review by cldArchitect before the commit: TR of test_sb_ballistic checks FP16 and BF16 with
+  one host step from every state of the GPU trace (rounded operand, double dot product, C0's
+  update, 1e-5), because a multi-step reference with rounded operands drifts by one unit in the
+  last place of the operand; FP32 keeps the 20 steps against C0 (1e-4) and adds the same
+  one-step check. clang-format 18 on five files (layout only). Builds without warnings:
+  cpu-strict and cpu 42, cuda-strict and cuda 61, t4 58, t4 with MPI and NCCL 66 tests
+  (cuda with MPI and NCCL configured: 69); without a GPU test_sb_ballistic gives H 9/9, then 77.
+
 ## [F16-R4] - 2026-12-13
 
 ### Fixed

@@ -1,0 +1,31 @@
+F18R2 2026-12-13T22:59:23Z branch=fase-18 commit=ba14db7 NOTES=E8 on AC power, Performance profile
+MODES: PASS
+POWER: PASS (95.00 W)
+BUILD_cuda: PASS (63/63, skipped 0, warnings 0, 257 s)
+DENSE n=8000 R=1 ms_per_step g6-fp32=1.4769 g6-tf32=1.47395 g6-fp16=0.74565 g6-bf16=0.7449 g1=1.5091 g2=0.38985
+DENSE n=8000 R=2048 ms_per_step g6-fp32=37.2092 g6-tf32=22.9964 g6-fp16=12.6181 g6-bf16=12.6313 g1=37.9387 g2=5.34675
+DENSE n=20000 R=1 ms_per_step g6-fp32=9.0931 g6-tf32=9.1067 g6-fp16=4.5515 g6-bf16=4.5537 g1=9.15005 g2=2.31515
+DENSE n=20000 R=2048 ms_per_step g6-fp32=230.142 g6-tf32=133.616 g6-fp16=70.1533 g6-bf16=70.054 g1=230.625 g2=27.0346
+E2 G23 bsb level=995 config=bsb_f0.5_clambda_M250 tts99_ms=317.733
+E2 G58 bsb level=990 config=bsb_f0.5_csigma_M1000 tts99_ms=7388.436
+E2 G60 bsb level=990 config=bsb_f1.0_csigma_M1000 tts99_ms=14058.912
+SBREF_VERSIONS torch=2.15.0+cpu simulated-bifurcation=2.0.0
+SBREF G23 default: mean ours=13292.902344 package=12567.456055 best ours=13329 package=12807 z=308.389 D=1 D_crit=0.0861786 ms_per_step ours=1.30242 package=17.2483
+SBREF G23 scaled: mean ours=13292.902344 package=13076.914062 best ours=13329 package=13181 z=189.442 D=1 D_crit=0.0861786 ms_per_step ours=1.30242 package=17.1916
+SBREF G22 default: mean ours=13289.139648 package=12561.512695 best ours=13341 package=12779 z=309.168 D=1 D_crit=0.0861786 ms_per_step ours=1.27773 package=17.9457
+SBREF G22 scaled: mean ours=13289.139648 package=13071.885742 best ours=13341 package=13177 z=184.157 D=1 D_crit=0.0861786 ms_per_step ours=1.27773 package=17.5249
+SBREF_VERDICT: INFO
+E8 G22 fp32 level=995 p_s=0.39414063 tts99_ms=317.146 ms_per_step=1.268584 ratio_vs_fp32=1
+E8 G22 tf32 level=995 p_s=0.39492187 tts99_ms=210.667 ms_per_step=0.842668 ratio_vs_fp32=0.66425873
+E8 G22 fp16 level=995 p_s=0.39570312 tts99_ms=149.981 ms_per_step=0.599924 ratio_vs_fp32=0.47290838
+E8 G22 bf16 level=995 p_s=0.39492187 tts99_ms=149.851 ms_per_step=0.599404 ratio_vs_fp32=0.47249847
+E8 G63 fp32 level=990 p_s=0.011328125 tts99_ms=14402.042 ms_per_step=14.402042 ratio_vs_fp32=1
+E8 G63 tf32 level=990 p_s=0.011328125 tts99_ms=8462.583 ms_per_step=8.462583 ratio_vs_fp32=0.58759605
+E8 G63 fp16 level=990 p_s=0.010351562 tts99_ms=4726.335 ms_per_step=4.726335 ratio_vs_fp32=0.32817117
+E8 G63 bf16 level=990 p_s=0.012695312 tts99_ms=4724.916 ms_per_step=4.724916 ratio_vs_fp32=0.32807264
+E8 G55 fp32 level=990 p_s=0.25703125 tts99_ms=8014.211 ms_per_step=8.014211 ratio_vs_fp32=1
+E8 G55 tf32 level=990 p_s=0.26347656 tts99_ms=4601.734 ms_per_step=4.601734 ratio_vs_fp32=0.57419676
+E8 G55 fp16 level=990 p_s=0.26035156 tts99_ms=2660.323 ms_per_step=2.660323 ratio_vs_fp32=0.33195071
+E8 G55 bf16 level=990 p_s=0.25136719 tts99_ms=2660.496 ms_per_step=2.660496 ratio_vs_fp32=0.33197229
+GIT_STATUS: PASS (222 entries in results/f18/e8/ and results/f18/r2/)
+F18R2_VERDICT: PASS (total 13175 s; full logs: /home/simone/sbmc_logs/f18r2/run.3lxfpLUw)

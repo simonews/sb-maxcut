@@ -1,0 +1,6 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda/apps/sbmc_run --dense 3001 --instance-seed 1 --variant g6-fp16 --algo bsb --replicas 2048 --steps 5 --dt 1.25 --c0 auto --eval-every 2 --warmup 0 --reps 1 --target none --no-telemetry --out results/f18/r1/memcheck_fp16.csv
+========= COMPUTE-SANITIZER
+sbmc_run: g6-fp16 call=1 replicas=2048 product=lt_fp16 candidates=8 chosen=4 tuning_ms=1317.623 algorithm=id=21 tile=24 splitk=1 stages=9
+rep 0: best_cut 47632 mean_cut 44687.562 t_solve_ms 2384.204 t_run_ms 423.531 t_check_ms 42.204
+========= ERROR SUMMARY: 0 errors
+exit 0

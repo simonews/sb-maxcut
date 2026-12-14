@@ -1,0 +1,34 @@
+# E8 evaluation on held-out graphs with the FP32 tuning selection.
+
+[campaign]
+name = "f18_e8_fp16"
+output = "results/f18/e8/fp16"
+sbmc_run = "build/cuda/apps/sbmc_run"
+sbmc_spectrum = "build/cuda/apps/sbmc_spectrum"
+replicas = 1024
+threads = 16
+reps = 5
+warmup = 1
+seed = 1
+
+[[instance]]
+id = "G22"
+args = ["--instance", "data/raw/gset/G22"]
+target = "best-known"
+
+[[instance]]
+id = "G63"
+args = ["--instance", "data/raw/gset/G63"]
+target = "best-known"
+
+[[instance]]
+id = "G55"
+args = ["--instance", "data/raw/gset/G55"]
+target = "best-known"
+
+[[method]]
+id = "bsb"
+variant = "g6-fp16"
+eval_every = 50
+selection = "results/f18/e8/tune/selected.csv"
+steps = "selected"

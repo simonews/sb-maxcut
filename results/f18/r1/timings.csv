@@ -1,0 +1,25 @@
+variant,R,median_ms_per_step,algorithm0,algorithm1,algorithm2
+g6-fp32,1,9.14295,id=13 tile=0 splitk=4 stages=0,id=13 tile=0 splitk=4 stages=0,id=13 tile=0 splitk=4 stages=0
+g6-tf32,1,9.1438,id=13 tile=0 splitk=4 stages=0,id=13 tile=0 splitk=4 stages=0,id=13 tile=0 splitk=4 stages=0
+g6-fp16,1,4.57485,id=13 tile=0 splitk=1 stages=0,id=13 tile=0 splitk=1 stages=0,id=13 tile=0 splitk=1 stages=0
+g6-bf16,1,4.5832,id=13 tile=0 splitk=1 stages=0,id=13 tile=0 splitk=1 stages=0,id=13 tile=0 splitk=1 stages=0
+g1,1,9.209950000000001,NN,NN,NN
+g2,1,2.6478,id=21 tile=18 splitk=1 stages=21,id=21 tile=18 splitk=1 stages=21,id=21 tile=18 splitk=1 stages=21
+g6-fp32,64,9.9611,id=0 tile=18 splitk=2 stages=0,id=0 tile=18 splitk=2 stages=0,id=0 tile=18 splitk=2 stages=0
+g6-tf32,64,9.651349999999999,id=21 tile=21 splitk=1 stages=4,id=21 tile=21 splitk=1 stages=4,id=21 tile=21 splitk=1 stages=4
+g6-fp16,64,4.93285,id=21 tile=21 splitk=1 stages=10,id=21 tile=21 splitk=1 stages=10,id=21 tile=21 splitk=1 stages=10
+g6-bf16,64,4.9315,id=21 tile=21 splitk=1 stages=10,id=21 tile=21 splitk=1 stages=10,id=21 tile=21 splitk=1 stages=10
+g1,64,11.49395,NN,NN,NN
+g2,64,2.5995,id=21 tile=18 splitk=1 stages=21,id=21 tile=18 splitk=1 stages=21,id=21 tile=18 splitk=1 stages=21
+g6-fp32,1024,117.87995000000001,id=20 tile=23 splitk=2 stages=26,id=20 tile=23 splitk=2 stages=26,id=20 tile=23 splitk=2 stages=26
+g6-tf32,1024,67.1737,id=21 tile=23 splitk=3 stages=3,id=21 tile=23 splitk=3 stages=3,id=21 tile=23 splitk=3 stages=3
+g6-fp16,1024,34.7844,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15
+g6-bf16,1024,34.881,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15
+g1,1024,115.5613,NN,NN,NN
+g2,1024,14.266499999999999,id=21 tile=24 splitk=1 stages=15,id=21 tile=24 splitk=1 stages=15,id=21 tile=24 splitk=1 stages=15
+g6-fp32,2048,230.33094999999997,id=0 tile=20 splitk=1 stages=0,id=0 tile=20 splitk=1 stages=0,id=0 tile=20 splitk=1 stages=0
+g6-tf32,2048,133.0355,id=21 tile=23 splitk=1 stages=3,id=21 tile=23 splitk=1 stages=3,id=21 tile=23 splitk=1 stages=3
+g6-fp16,2048,70.2036,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15
+g6-bf16,2048,70.2919,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15,id=6 tile=20 splitk=1 stages=15
+g1,2048,231.1008,NN,NN,NN
+g2,2048,27.0192,id=21 tile=24 splitk=1 stages=15,id=21 tile=24 splitk=1 stages=15,id=21 tile=24 splitk=1 stages=15

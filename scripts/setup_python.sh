@@ -6,7 +6,7 @@
 # python/sbmc_dwave.py). The Python tests (tests/python) use .venv/bin/python when CMake finds it
 # at configure time.
 #
-# Usage: scripts/setup_python.sh [--python INTERPRETER] [--dwave]
+# Usage: scripts/setup_python.sh [--python INTERPRETER] [--dwave] [--sbref]
 #
 # The base interpreter is python3 from the PATH, or the one given with --python; it must be
 # Python 3.12 or newer (NumPy 2.5.4 requires it).
@@ -22,6 +22,7 @@
 # "matplotlib: <version>", with --dwave also "dwave-samplers: <version>", then "setup_python: OK".
 # Exit status 0 on success, 1 on error. A second run reuses the virtual environment ("existing");
 # --dwave can be given to a later run, which adds the optional packages to the existing one.
+# --sbref adds the optional CPU implementation for E8 after the base packages.
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -38,7 +39,7 @@ die() {
 
 usage() {
   cat <<EOF
-Usage: scripts/setup_python.sh [--python INTERPRETER] [--dwave]
+Usage: scripts/setup_python.sh [--python INTERPRETER] [--dwave] [--sbref]
 
 Creates or reuses the virtual environment ${venv_dir}
 and installs python/requirements.txt into it from wheels only (pip --only-binary=:all:).
@@ -48,6 +49,7 @@ Options:
                         PATH); Python 3.12 or newer
   --dwave               also install python/requirements-dwave.txt (dwave-samplers, dimod,
                         networkx), the optional external check of python/sbmc_dwave.py
+  --sbref               also install CPU torch and simulated-bifurcation for E8
   -h, --help            show this help
 EOF
 }
@@ -81,12 +83,17 @@ python_recent_enough() {
 # ---------------------------------------------------------------------------------------------
 base_python="python3"
 with_dwave=0
+with_sbref=0
 while (($# > 0)); do
   case "$1" in
     --python)
       (($# >= 2)) || die "--python needs a value (see --help)"
       base_python="$2"
       shift 2
+      ;;
+    --sbref)
+      with_sbref=1
+      shift
       ;;
     --dwave)
       with_dwave=1
@@ -222,6 +229,23 @@ if ((with_dwave)); then
       "pins ${dwave_pin}"
   "${venv_python}" -I -c 'from dwave.samplers import SimulatedAnnealingSampler' 2>/dev/null ||
     die "dwave.samplers cannot be imported from ${venv_dir}"
+fi
+
+if ((with_sbref)); then
+  sbref="${repo_root}/python/requirements-sbref.txt"
+  [[ -f "$sbref" ]] || die "$sbref not found"
+  echo "==> Installing the CPU torch wheel (about 200 MB) and the E8 reference"
+  "${venv_python}" -m pip install --disable-pip-version-check --no-input --only-binary=:all: \
+    --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu' ||
+    die "installation of CPU torch failed"
+  "${venv_python}" -m pip install --disable-pip-version-check --no-input --only-binary=:all: \
+    -r "${requirements}" -r "$sbref" 'torch==2.15.0+cpu' ||
+    die "pip install -r $sbref failed"
+  "${venv_python}" -I -c 'import numpy, torch, simulated_bifurcation as sb
+print("torch:", torch.__version__)
+print("simulated-bifurcation:", sb.__version__)
+assert torch.__version__ == "2.15.0+cpu" and numpy.__version__ == "2.5.4"
+assert sb.__version__ == "2.0.0"' || die "unexpected CPU reference environment"
 fi
 
 echo "python: ${venv_version} (${venv_python})"

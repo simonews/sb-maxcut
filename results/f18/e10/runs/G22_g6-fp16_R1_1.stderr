@@ -1,0 +1,12 @@
+sbmc_run: g6-fp16 call=1 replicas=1 product=lt_fp16 candidates=1 chosen=0 tuning_ms=0.382 algorithm=id=13 tile=0 splitk=1 stages=0
+sbmc_run: graph call=1 nodes=4005 graph_ms=17.117
+sbmc_run: g6-fp16 call=2 replicas=1 product=lt_fp16 candidates=1 chosen=0 tuning_ms=0.002 algorithm=id=13 tile=0 splitk=1 stages=0
+sbmc_run: graph call=2 nodes=4005 graph_ms=9.780
+sbmc_run: g6-fp16 call=3 replicas=1 product=lt_fp16 candidates=1 chosen=0 tuning_ms=0.003 algorithm=id=13 tile=0 splitk=1 stages=0
+sbmc_run: graph call=3 nodes=4005 graph_ms=9.971
+sbmc_run: g6-fp16 call=4 replicas=1 product=lt_fp16 candidates=1 chosen=0 tuning_ms=0.003 algorithm=id=13 tile=0 splitk=1 stages=0
+sbmc_run: graph call=4 nodes=4005 graph_ms=9.346
+sbmc_run: g6-fp16 call=5 replicas=1 product=lt_fp16 candidates=1 chosen=0 tuning_ms=0.003 algorithm=id=13 tile=0 splitk=1 stages=0
+sbmc_run: graph call=5 nodes=4005 graph_ms=7.679
+sbmc_run: g6-fp16 call=6 replicas=1 product=lt_fp16 candidates=1 chosen=0 tuning_ms=0.003 algorithm=id=13 tile=0 splitk=1 stages=0
+sbmc_run: graph call=6 nodes=4005 graph_ms=8.297

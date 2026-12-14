@@ -1,0 +1,29 @@
+F18R3 2026-12-14T09:15:13Z branch=fase-18 commit=a3330e7 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS  POWER: PASS (95.00 W)
+BUILD_cpu-strict: PASS (45/45, skipped 0, warnings 0, 109 s)
+BUILD_cpu: PASS (45/45, skipped 0, warnings 0, 101 s)
+BUILD_cuda-strict: PASS (65/65, skipped 0, warnings 0, 312 s)
+BUILD_cuda: PASS (65/65, skipped 0, warnings 0, 274 s)
+TEST_SB_GRAPH_cuda-strict: PASS (H=5/5 EQ=297/297 CHK=33/33 REP=33/33; exit 0)
+TEST_SB_GRAPH_cuda: PASS (H=5/5 EQ=297/297 CHK=33/33 REP=33/33; exit 0)
+cuda-strict: gpu=PASS bits=PASS tile=PASS wmma=PASS sparse=PASS ballistic=PASS
+SANITIZER_graph: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_GRAPH_VERDICT: PASS)
+SANITIZER_g5: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_g6-fp16: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+E10_RUNS: 280 (reused 0)
+EQ_GRAPH: PASS (140 pairs x 5 repetitions)
+E10 G1 g2 R=1 off_ms=0.0210995 on_ms=0.0078545 speedup=2.6863 graph_ms=10.549	E10 G1 g2 R=1024 off_ms=0.0495465 on_ms=0.045492 speedup=1.0891 graph_ms=11.263	E10 G11 g2 R=1 off_ms=0.0220465 on_ms=0.0079025 speedup=2.7898 graph_ms=10.459	E10 G11 g2 R=1024 off_ms=0.048476 on_ms=0.0453235 speedup=1.0696 graph_ms=11.759
+E10 G14 g2 R=1 off_ms=0.0183215 on_ms=0.0079965 speedup=2.2912 graph_ms=13.52	E10 G14 g2 R=1024 off_ms=0.048116 on_ms=0.04586 speedup=1.0492 graph_ms=13.962	E10 G43 g2 R=1 off_ms=0.019791 on_ms=0.008755 speedup=2.2605 graph_ms=10.389	E10 G43 g2 R=1024 off_ms=0.063688 on_ms=0.0627975 speedup=1.0142 graph_ms=12.378
+E10 G22 g2 R=1 off_ms=0.0226255 on_ms=0.012762 speedup=1.7729 graph_ms=11.096	E10 G22 g2 R=1024 off_ms=0.3259375 on_ms=0.3188415 speedup=1.0223 graph_ms=14.644	E10 G48 g2 R=1 off_ms=0.0321495 on_ms=0.025985 speedup=1.2372 graph_ms=11.522	E10 G48 g2 R=1024 off_ms=0.5886 on_ms=0.5851995 speedup=1.0058 graph_ms=11.791
+E10 G55 g2 R=1 off_ms=0.101157 on_ms=0.099534 speedup=1.0163 graph_ms=12.839	E10 G55 g2 R=1024 off_ms=1.209938 on_ms=1.20672 speedup=1.0027 graph_ms=11.544	E10 G1 g4 R=1 off_ms=0.028285 on_ms=0.009557 speedup=2.9596 graph_ms=11.637	E10 G1 g4 R=1024 off_ms=0.0629885 on_ms=0.0607235 speedup=1.0373 graph_ms=16.069
+E10 G11 g4 R=1 off_ms=0.0257785 on_ms=0.0095945 speedup=2.6868 graph_ms=12.959	E10 G11 g4 R=1024 off_ms=0.0630385 on_ms=0.0604165 speedup=1.0434 graph_ms=12.066	E10 G14 g4 R=1 off_ms=0.026665 on_ms=0.009573 speedup=2.7854 graph_ms=13.083	E10 G14 g4 R=1024 off_ms=0.063274 on_ms=0.060725 speedup=1.042 graph_ms=13.134
+E10 G43 g4 R=1 off_ms=0.0232195 on_ms=0.011992 speedup=1.9362 graph_ms=12.303	E10 G43 g4 R=1024 off_ms=0.0871415 on_ms=0.085917 speedup=1.0143 graph_ms=12.794	E10 G22 g4 R=1 off_ms=0.023718 on_ms=0.018537 speedup=1.2795 graph_ms=17.104	E10 G22 g4 R=1024 off_ms=0.40029 on_ms=0.39794 speedup=1.0059 graph_ms=15.111
+E10 G48 g4 R=1 off_ms=0.03144 on_ms=0.028127 speedup=1.1178 graph_ms=14.892	E10 G48 g4 R=1024 off_ms=0.7603795 on_ms=0.7567165 speedup=1.0048 graph_ms=13.837	E10 G55 g4 R=1 off_ms=0.0537285 on_ms=0.0509095 speedup=1.0554 graph_ms=13.199	E10 G55 g4 R=1024 off_ms=1.738383 on_ms=1.733934 speedup=1.0026 graph_ms=13.358
+E10 G1 g5 R=1 off_ms=0.023358 on_ms=0.0168535 speedup=1.3859 graph_ms=13.263	E10 G1 g5 R=1024 off_ms=0.078513 on_ms=0.0761335 speedup=1.0313 graph_ms=9.001	E10 G11 g5 R=1 off_ms=0.029396 on_ms=0.016438 speedup=1.7883 graph_ms=12.635	E10 G11 g5 R=1024 off_ms=0.04827 on_ms=0.040352 speedup=1.1962 graph_ms=21.496
+E10 G14 g5 R=1 off_ms=0.022609 on_ms=0.014768 speedup=1.5309 graph_ms=12.964	E10 G14 g5 R=1024 off_ms=0.0575745 on_ms=0.0547735 speedup=1.0511 graph_ms=20.758	E10 G43 g5 R=1 off_ms=0.0228625 on_ms=0.014679 speedup=1.5575 graph_ms=13.407	E10 G43 g5 R=1024 off_ms=0.076566 on_ms=0.075424 speedup=1.0151 graph_ms=10.096
+E10 G22 g5 R=1 off_ms=0.023423 on_ms=0.0095235 speedup=2.4595 graph_ms=13.086	E10 G22 g5 R=1024 off_ms=0.333486 on_ms=0.3314515 speedup=1.0061 graph_ms=10.293	E10 G48 g5 R=1 off_ms=0.031246 on_ms=0.0093585 speedup=3.3388 graph_ms=13.797	E10 G48 g5 R=1024 off_ms=0.4662205 on_ms=0.462317 speedup=1.0084 graph_ms=18.59
+E10 G55 g5 R=1 off_ms=0.0281525 on_ms=0.0097395 speedup=2.8905 graph_ms=15.93	E10 G55 g5 R=1024 off_ms=0.9212115 on_ms=0.9177755 speedup=1.0037 graph_ms=16.723	E10 G1 g6-fp16 R=1 off_ms=0.0193155 on_ms=0.009096 speedup=2.1235 graph_ms=7.092	E10 G1 g6-fp16 R=1024 off_ms=0.0897145 on_ms=0.0881095 speedup=1.0182 graph_ms=7.719
+E10 G11 g6-fp16 R=1 off_ms=0.015281 on_ms=0.0092065 speedup=1.6598 graph_ms=7.56	E10 G11 g6-fp16 R=1024 off_ms=0.08903 on_ms=0.087757 speedup=1.0145 graph_ms=8.542	E10 G14 g6-fp16 R=1 off_ms=0.0128865 on_ms=0.0090725 speedup=1.4204 graph_ms=7.256	E10 G14 g6-fp16 R=1024 off_ms=0.0894515 on_ms=0.0876525 speedup=1.0205 graph_ms=8.534
+E10 G43 g6-fp16 R=1 off_ms=0.0148805 on_ms=0.0113215 speedup=1.3144 graph_ms=9.262	E10 G43 g6-fp16 R=1024 off_ms=0.1164505 on_ms=0.1164735 speedup=0.9998 graph_ms=8.624	E10 G22 g6-fp16 R=1 off_ms=0.0197055 on_ms=0.0484605 speedup=0.40663 graph_ms=9.346	E10 G22 g6-fp16 R=1024 off_ms=0.583954 on_ms=0.5829615 speedup=1.0017 graph_ms=12.233
+E10 G48 g6-fp16 R=1 off_ms=0.1053925 on_ms=0.103662 speedup=1.0167 graph_ms=7.79	E10 G48 g6-fp16 R=1024 off_ms=1.07699 on_ms=1.075235 speedup=1.0016 graph_ms=9.399	E10 G55 g6-fp16 R=1 off_ms=0.2824065 on_ms=0.2807985 speedup=1.0057 graph_ms=7.919	E10 G55 g6-fp16 R=1024 off_ms=2.574595 on_ms=2.570979 speedup=1.0014 graph_ms=8.949
+F18R3_VERDICT: PASS (total 1515 s; full logs: /home/simone/sbmc_logs/f18r3/run.fNbVKREL/)

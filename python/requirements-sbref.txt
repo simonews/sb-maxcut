@@ -1,0 +1,6 @@
+# Optional CPU reference for bSB (E8). scripts/setup_python.sh --sbref installs the CPU
+# torch wheel first and keeps NumPy pinned by requirements.txt. Without the reference
+# packages python/sbmc_sbref.py reports SKIP and writes no files.
+simulated-bifurcation==2.0.0
+sympy==1.14.0
+tqdm==4.70.1

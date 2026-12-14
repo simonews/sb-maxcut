@@ -1,0 +1,12 @@
+2026-12-14T02:38:35Z start instance=- config=- seconds=- exit=- campaign=f18_sbref stage=all configurations=2 notes=E8 on AC power, Performance profile
+2026-12-14T02:38:35Z run instance=G23 config=bsb_f0.5_clambda_M250 seconds=- exit=-
+rep 0: best_cut 13329 mean_cut 13292.902 t_solve_ms 369.285 t_run_ms 325.605 t_check_ms 4.120
+sbmc_run: g6-fp32 call=1 replicas=1024 product=lt_fp32 candidates=8 chosen=2 tuning_ms=50.155 algorithm=id=0 tile=18 splitk=1 stages=0
+sbmc_run: g6-fp32 call=2 replicas=1024 product=lt_fp32 candidates=8 chosen=2 tuning_ms=0.003 algorithm=id=0 tile=18 splitk=1 stages=0
+2026-12-14T02:38:37Z done instance=G23 config=bsb_f0.5_clambda_M250 seconds=1.351 exit=0
+2026-12-14T02:38:37Z run instance=G22 config=bsb_f0.5_clambda_M250 seconds=- exit=-
+rep 0: best_cut 13341 mean_cut 13289.140 t_solve_ms 442.220 t_run_ms 319.433 t_check_ms 2.211
+sbmc_run: g6-fp32 call=1 replicas=1024 product=lt_fp32 candidates=8 chosen=2 tuning_ms=40.800 algorithm=id=0 tile=18 splitk=1 stages=0
+sbmc_run: g6-fp32 call=2 replicas=1024 product=lt_fp32 candidates=8 chosen=2 tuning_ms=0.007 algorithm=id=0 tile=18 splitk=1 stages=0
+2026-12-14T02:38:38Z done instance=G22 config=bsb_f0.5_clambda_M250 seconds=1.409 exit=0
+2026-12-14T02:38:38Z stop instance=- config=- seconds=2.968 exit=0 complete; manifest of 2 files

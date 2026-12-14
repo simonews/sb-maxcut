@@ -1,0 +1,85 @@
+n,variant,R,ms_per_step,algorithm
+8000,g6-fp32,1,1.4769,id=13 tile=0 splitk=1 stages=0
+8000,g6-fp32,4,1.4956,id=11 tile=0 splitk=1 stages=0
+8000,g6-fp32,16,1.5949,id=1 tile=13 splitk=2 stages=0
+8000,g6-fp32,64,1.6872,id=0 tile=18 splitk=3 stages=0
+8000,g6-fp32,256,4.455299999999999,id=0 tile=18 splitk=3 stages=0
+8000,g6-fp32,1024,19.439500000000002,id=0 tile=18 splitk=1 stages=0
+8000,g6-fp32,2048,37.20925,id=0 tile=20 splitk=1 stages=0
+8000,g6-tf32,1,1.4739499999999999,id=13 tile=0 splitk=1 stages=0
+8000,g6-tf32,4,1.4959500000000001,id=21 tile=15 splitk=1 stages=12
+8000,g6-tf32,16,1.53055,id=21 tile=21 splitk=1 stages=4
+8000,g6-tf32,64,1.5939999999999999,id=21 tile=21 splitk=1 stages=4
+8000,g6-tf32,256,2.9146,id=21 tile=20 splitk=3 stages=9
+8000,g6-tf32,1024,11.476099999999999,id=21 tile=23 splitk=3 stages=3
+8000,g6-tf32,2048,22.9964,id=21 tile=19 splitk=1 stages=4
+8000,g6-fp16,1,0.74565,id=13 tile=0 splitk=1 stages=0
+8000,g6-fp16,4,0.7611,id=21 tile=5 splitk=1 stages=19
+8000,g6-fp16,16,0.7877500000000001,id=21 tile=5 splitk=1 stages=19
+8000,g6-fp16,64,0.9005000000000001,id=6 tile=18 splitk=1 stages=12
+8000,g6-fp16,256,1.7764,id=6 tile=24 splitk=5 stages=9
+8000,g6-fp16,1024,6.28725,id=21 tile=24 splitk=1 stages=9
+8000,g6-fp16,2048,12.61805,id=6 tile=20 splitk=1 stages=15
+8000,g6-bf16,1,0.7449,id=13 tile=0 splitk=1 stages=0
+8000,g6-bf16,4,0.76115,id=21 tile=5 splitk=1 stages=19
+8000,g6-bf16,16,0.7882,id=21 tile=5 splitk=1 stages=19
+8000,g6-bf16,64,0.8769,id=6 tile=18 splitk=1 stages=12
+8000,g6-bf16,256,1.6675999999999997,id=6 tile=24 splitk=5 stages=9
+8000,g6-bf16,1024,6.38,id=21 tile=24 splitk=1 stages=9
+8000,g6-bf16,2048,12.6313,id=6 tile=20 splitk=1 stages=15
+8000,g1,1,1.5090999999999999,NN
+8000,g1,4,1.5157,NN
+8000,g1,16,1.5689,NN
+8000,g1,64,1.8013000000000001,NN
+8000,g1,256,4.6152999999999995,NN
+8000,g1,1024,19.16445,NN
+8000,g1,2048,37.93875,NN
+8000,g2,1,0.38985,id=21 tile=18 splitk=1 stages=21
+8000,g2,4,0.39295,id=21 tile=18 splitk=1 stages=21
+8000,g2,16,0.4135,id=21 tile=18 splitk=1 stages=21
+8000,g2,64,0.47030000000000005,id=21 tile=18 splitk=1 stages=21
+8000,g2,256,1.0095,id=21 tile=24 splitk=1 stages=15
+8000,g2,1024,2.83995,id=21 tile=24 splitk=1 stages=15
+8000,g2,2048,5.34675,id=21 tile=24 splitk=1 stages=15
+20000,g6-fp32,1,9.0931,id=13 tile=0 splitk=1 stages=0
+20000,g6-fp32,4,9.169799999999999,id=11 tile=0 splitk=1 stages=0
+20000,g6-fp32,16,9.5253,id=1 tile=13 splitk=1 stages=0
+20000,g6-fp32,64,9.9433,id=0 tile=18 splitk=2 stages=0
+20000,g6-fp32,256,31.6017,id=0 tile=18 splitk=1 stages=0
+20000,g6-fp32,1024,118.19295,id=20 tile=23 splitk=2 stages=26
+20000,g6-fp32,2048,230.1416,id=0 tile=20 splitk=1 stages=0
+20000,g6-tf32,1,9.1067,id=13 tile=0 splitk=1 stages=0
+20000,g6-tf32,4,9.24335,id=21 tile=21 splitk=1 stages=4
+20000,g6-tf32,16,9.32245,id=21 tile=21 splitk=1 stages=4
+20000,g6-tf32,64,9.620149999999999,id=21 tile=21 splitk=1 stages=4
+20000,g6-tf32,256,16.7868,id=21 tile=23 splitk=1 stages=3
+20000,g6-tf32,1024,67.16245,id=21 tile=23 splitk=3 stages=3
+20000,g6-tf32,2048,133.6162,id=21 tile=23 splitk=1 stages=3
+20000,g6-fp16,1,4.5515,id=13 tile=0 splitk=1 stages=0
+20000,g6-fp16,4,4.5920000000000005,id=21 tile=5 splitk=1 stages=19
+20000,g6-fp16,16,4.67755,id=21 tile=5 splitk=1 stages=19
+20000,g6-fp16,64,4.9311,id=21 tile=21 splitk=1 stages=10
+20000,g6-fp16,256,8.7975,id=6 tile=20 splitk=1 stages=15
+20000,g6-fp16,1024,34.89505,id=6 tile=20 splitk=1 stages=15
+20000,g6-fp16,2048,70.1533,id=6 tile=20 splitk=1 stages=15
+20000,g6-bf16,1,4.5537,id=13 tile=0 splitk=1 stages=0
+20000,g6-bf16,4,4.59725,id=21 tile=5 splitk=1 stages=20
+20000,g6-bf16,16,4.68565,id=21 tile=5 splitk=1 stages=19
+20000,g6-bf16,64,4.9428,id=21 tile=24 splitk=1 stages=9
+20000,g6-bf16,256,8.8658,id=21 tile=24 splitk=1 stages=9
+20000,g6-bf16,1024,34.9764,id=6 tile=20 splitk=1 stages=15
+20000,g6-bf16,2048,70.054,id=6 tile=20 splitk=1 stages=15
+20000,g1,1,9.15005,NN
+20000,g1,4,9.22245,NN
+20000,g1,16,9.33065,NN
+20000,g1,64,11.444700000000001,NN
+20000,g1,256,29.48225,NN
+20000,g1,1024,115.16234999999999,NN
+20000,g1,2048,230.62510000000003,NN
+20000,g2,1,2.31515,id=21 tile=18 splitk=1 stages=21
+20000,g2,4,2.3662,id=64 tile=20 splitk=1 stages=8
+20000,g2,16,2.3916,id=21 tile=18 splitk=1 stages=21
+20000,g2,64,2.5892,id=21 tile=18 splitk=1 stages=21
+20000,g2,256,4.4097,id=21 tile=24 splitk=1 stages=15
+20000,g2,1024,14.213249999999999,id=21 tile=24 splitk=1 stages=15
+20000,g2,2048,27.03465,id=21 tile=24 splitk=1 stages=15

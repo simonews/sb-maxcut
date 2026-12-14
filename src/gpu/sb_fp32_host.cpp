@@ -1,3 +1,7 @@
+// G6 instantiates the same engine for bSB. Its product and launches live in sb_ballistic*.
+// It uses a separate sign product for every evaluation and an immediate copy of the best
+// signs. The double buffering and delayed copy described below apply to dSB only.
+//
 // Common host engine of G1, G2, G3/G3c, G3b/G3bc and G4: the
 // preconditions, the field product (FP32, INT8 or bits; the product owns J, built in panels and
 // uploaded), the loop of the steps with the kernels of sb_fp32.cu, the copies of the results and
@@ -22,6 +26,7 @@
 // cudaStreamSynchronize, so that step 0 starts from the state of the init.
 // The instance is checked by total_weight (e) and, with automatic c0, by auto_c0 (g), as in C0.
 // The panel fill and the final check use unchecked code; INT8 graph panels use dense_rows_int8.
+// G7 captures the same sequence before t1 and launches it once at t1. No trace in G7.
 // Run [t1, t2): for m = 0, ..., M - 1 with cur = m mod 2, the field product
 // on s[cur] and the step kernel (or the fused step of the product with p[m] read from the host
 // copy of p), the balance kernel, and with m < trace_steps the copies of x and
@@ -57,6 +62,7 @@
 
 #include "gpu/check.hpp"
 #include "gpu/resources.hpp"
+#include "gpu/sb_ballistic.hpp"
 #include "gpu/sb_bits.hpp"
 #include "gpu/sb_fp32.hpp"
 #include "gpu/sb_int8.hpp"
@@ -577,26 +583,34 @@ class Fp32Product {
   using S = float;
   using F = float;
   static constexpr const char* kRun = "run_sb_gpu_fp32";
-  struct Plan {};
+  struct Plan {
+    std::int64_t workspace_bytes;
+  };
   static void check_options(const SbGpuOptions&, const SbParams&) {}
-  static Plan check_instance(const Instance& inst, const SbGpuOptions&) {
+  static Plan check_instance(const Instance& inst, const SbGpuOptions& options) {
     const std::int64_t norm = coupling_row_norm_max(inst);
     if (norm > kMaxRowNorm) {
       invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
                             " exceeds 2^24: the FP32 product would not be exact");
     }
-    return {};
+    return {options.cuda_graph ? 32 * kMiB : 0};
   }
-  static std::int64_t device_bytes(const Plan&, std::int64_t n_pad, int replicas, int steps) {
-    return sb_fp32_device_bytes(n_pad, replicas, steps);
+  static std::int64_t device_bytes(const Plan& plan, std::int64_t n_pad, int replicas, int steps) {
+    const auto bytes = sb_fp32_device_bytes(n_pad, replicas, steps);
+    return std::min(bytes, INT64_MAX - plan.workspace_bytes) + plan.workspace_bytes;
   }
 
-  Fp32Product(const Instance& inst, const Plan&, std::int64_t n_pad, int replicas,
+  Fp32Product(const Instance& inst, const Plan& plan, std::int64_t n_pad, int replicas,
               const SbGpuOptions&, std::span<const std::int8_t> dense_rows, cudaStream_t stream)
       : j_(upload_unchecked<float>(inst, n_pad, dense_rows)), n_(n_pad), r_(replicas) {
     SBMC_CUBLAS_CHECK(cublasSetStream(handle_.get(), stream));
     SBMC_CUBLAS_CHECK(cublasSetMathMode(handle_.get(), CUBLAS_DEFAULT_MATH));
     SBMC_CUBLAS_CHECK(cublasSetPointerMode(handle_.get(), CUBLAS_POINTER_MODE_HOST));
+    if (plan.workspace_bytes != 0) {
+      // cublasSetStream resets the workspace. Install it afterwards, before capture.
+      workspace_ = DeviceBuffer<unsigned char>(static_cast<std::size_t>(plan.workspace_bytes));
+      SBMC_CUBLAS_CHECK(cublasSetWorkspace(handle_.get(), workspace_.data(), workspace_.bytes()));
+    }
   }
   void prepare(const float*, float*) const {}
   void run(const float* s, float* f) const { field_fp32(handle_.get(), j_.data(), s, f, n_, r_); }
@@ -604,6 +618,7 @@ class Fp32Product {
 
  private:
   DeviceBuffer<float> j_;
+  DeviceBuffer<unsigned char> workspace_;
   CublasHandle handle_;
   std::int64_t n_;
   int r_;
@@ -622,6 +637,12 @@ class Int8Product {
     if (norm > std::numeric_limits<std::int32_t>::max()) {
       invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
                             " exceeds 2^31 - 1: the INT32 product would not be exact");
+    }
+    const auto n = sb_fp32_padded(spins_of(inst));
+    if (n * n > INT32_MAX) {
+      invalid_run(kRun, "J of " + std::to_string(n * n) +
+                            " bytes exceeds 2^31 - 1: cuBLASLt faults beyond (phase 16); "
+                            "use sbmc_multi --mode m2");
     }
     return {};
   }
@@ -680,6 +701,9 @@ namespace {
 
 // The optional parts of a product (phase 13), detected at compile time.
 template <class P>
+concept Ballistic = requires { requires P::kBallistic; };
+
+template <class P>
 concept RowMajorProduct = requires { requires P::kRowMajor; };
 
 template <class P>
@@ -707,7 +731,11 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
 
   // (a) - (c): the parameters.
   check_params(params, trace_steps, kRun);
-  if (params.algorithm != SbAlgorithm::discrete) {
+  if constexpr (Ballistic<Product>) {
+    if (params.algorithm != SbAlgorithm::ballistic) {
+      invalid_run(kRun, "only bSB (dSB on the GPU: G1-G5)");
+    }
+  } else if (params.algorithm != SbAlgorithm::discrete) {
     invalid_run(kRun, "only dSB (bSB on the GPU: phase 18)");
   }
   if (options.device < 0) {
@@ -722,6 +750,9 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
                 "lt_candidates = " + std::to_string(options.lt_candidates) + " is outside [1, 8]");
   }
   Product::check_options(options, params);
+  if (options.cuda_graph && trace_steps > 0) {
+    invalid_run(kRun, "cuda_graph needs trace_steps = 0 (trace copies go to host memory)");
+  }
   // (d) - (g): the instance.
   const auto* dense = std::get_if<DenseSpinGlass>(&inst);
   if (dense != nullptr && dense->n > kMaxDenseSpins) {
@@ -791,7 +822,8 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
 
   const DeviceBuffer<float> x(elements);
   const DeviceBuffer<float> y(elements);
-  const DeviceBuffer<S> s0(elements);
+  constexpr bool alias = Ballistic<Product> && std::is_same_v<S, float>;
+  const DeviceBuffer<S> s0(alias ? 0 : elements);
   const DeviceBuffer<S> s1(elements);
   const DeviceBuffer<F> f(elements);
   const DeviceBuffer<std::int8_t> best(elements);
@@ -809,7 +841,11 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   d.replicas = replicas;
   d.x = x.data();
   d.y = y.data();
-  d.s[0] = s0.data();
+  if constexpr (alias) {
+    d.s[0] = d.x;
+  } else {
+    d.s[0] = s0.data();
+  }
   d.s[1] = s1.data();
   d.f = f.data();
   d.best = best.data();
@@ -841,7 +877,10 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   std::vector<int> host_best_step(ur);
   std::vector<CheckStatus> status(ur);
 
-  if constexpr (RowMajorProduct<Product>) {
+  using Bsb = detail::BallisticLaunch<S>;
+  if constexpr (Ballistic<Product>) {
+    Bsb::init(d, params.seed, params.first_replica, sm_count, stream.get());
+  } else if constexpr (RowMajorProduct<Product>) {
     detail::launch_sb_rows_init(d, params.seed, params.first_replica, sm_count, stream.get());
   } else {
     detail::launch_sb_fp32_init(d, params.seed, params.first_replica, sm_count, stream.get());
@@ -856,51 +895,92 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     product.prepare(d.s[0], d.f);
   }
 
+  // Keep the entire evaluation on the same stream. The sign buffer is reused only
+  // after copying improved signs, including on the final evaluation.
+  const auto evaluate = [&](int m, bool final) {
+    if constexpr (Ballistic<Product>) {
+      Bsb::signs(d, stream.get());
+      product.run(d.s[1], d.f);
+      Bsb::energy(d, stream.get());
+      Bsb::balance(d, m, final, stream.get());
+      Bsb::copy_best(d, stream.get());
+    }
+  };
+
+  const int last = steps % 2;  // s(M)
+  const auto enqueue = [&] {
+    for (int m = 0; m < steps; ++m) {
+      if constexpr (Ballistic<Product>) {
+        if (params.eval_every > 0 && m % params.eval_every == 0) {
+          evaluate(m, false);
+        }
+        product.run(d.s[0], d.f);
+        Bsb::step(d, m, dt, c0, dt_a0, stream.get());
+      } else {
+        const int cur = m % 2;
+        if constexpr (FusedStepProduct<Product>) {
+          product.step(d, cur, m, p_host[static_cast<std::size_t>(m)], dt, c0, dt_a0, stream.get());
+        } else {
+          product.run(d.s[cur], d.f);
+          if constexpr (RowMajorProduct<Product>) {
+            detail::launch_sb_rows_step(d, cur, m, dt, c0, dt_a0, true, sm_count, stream.get());
+          } else {
+            detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
+          }
+        }
+        detail::launch_sb_fp32_balance(d, m, false, stream.get());
+      }
+      if (m < trace_steps) {
+        const std::size_t at = static_cast<std::size_t>(m) * un * ur;
+        if constexpr (RowMajorProduct<Product>) {
+          const auto bytes = un * ur * sizeof(float);
+          SBMC_CUDA_CHECK(cudaMemcpyAsync(result.trace_x.data() + at, d.x, bytes,
+                                          cudaMemcpyDeviceToHost, stream.get()));
+          SBMC_CUDA_CHECK(cudaMemcpyAsync(result.trace_y.data() + at, d.y, bytes,
+                                          cudaMemcpyDeviceToHost, stream.get()));
+        } else {
+          SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_x.data() + at, un * sizeof(float), d.x,
+                                            un_pad * sizeof(float), un * sizeof(float), ur,
+                                            cudaMemcpyDeviceToHost, stream.get()));
+          SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_y.data() + at, un * sizeof(float), d.y,
+                                            un_pad * sizeof(float), un * sizeof(float), ur,
+                                            cudaMemcpyDeviceToHost, stream.get()));
+        }
+      }
+    }
+    if constexpr (Ballistic<Product>) {
+      evaluate(steps, true);
+    } else {
+      product.run(d.s[last], d.f);
+      if constexpr (RowMajorProduct<Product>) {
+        detail::launch_sb_rows_step(d, last, steps, dt, c0, dt_a0, false, sm_count, stream.get());
+      } else {
+        detail::launch_sb_fp32_step(d, last, steps, dt, c0, dt_a0, false, stream.get());
+      }
+      detail::launch_sb_fp32_balance(d, steps, true, stream.get());
+      if constexpr (RowMajorProduct<Product>) {
+        detail::launch_sb_rows_copy_best(d, last, sm_count, stream.get());
+      } else {
+        detail::launch_sb_fp32_copy_best(d, last, stream.get());
+      }
+    }
+  };
+
+  RunGraph graph;
+  std::size_t graph_nodes = 0;
+  double graph_ms = 0.0;
+  if (options.cuda_graph) {
+    const auto start = Clock::now();
+    graph_nodes = graph.capture(stream.get(), kRun, enqueue);
+    graph_ms = milliseconds(start, Clock::now());
+  }
+
   // Run.
   const Clock::time_point t1 = Clock::now();
-  for (int m = 0; m < steps; ++m) {
-    const int cur = m % 2;
-    if constexpr (FusedStepProduct<Product>) {
-      product.step(d, cur, m, p_host[static_cast<std::size_t>(m)], dt, c0, dt_a0, stream.get());
-    } else {
-      product.run(d.s[cur], d.f);
-      if constexpr (RowMajorProduct<Product>) {
-        detail::launch_sb_rows_step(d, cur, m, dt, c0, dt_a0, true, sm_count, stream.get());
-      } else {
-        detail::launch_sb_fp32_step(d, cur, m, dt, c0, dt_a0, true, stream.get());
-      }
-    }
-    detail::launch_sb_fp32_balance(d, m, false, stream.get());
-    if (m < trace_steps) {
-      const std::size_t at = static_cast<std::size_t>(m) * un * ur;
-      if constexpr (RowMajorProduct<Product>) {
-        const auto bytes = un * ur * sizeof(float);
-        SBMC_CUDA_CHECK(cudaMemcpyAsync(result.trace_x.data() + at, d.x, bytes,
-                                        cudaMemcpyDeviceToHost, stream.get()));
-        SBMC_CUDA_CHECK(cudaMemcpyAsync(result.trace_y.data() + at, d.y, bytes,
-                                        cudaMemcpyDeviceToHost, stream.get()));
-      } else {
-        SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_x.data() + at, un * sizeof(float), d.x,
-                                          un_pad * sizeof(float), un * sizeof(float), ur,
-                                          cudaMemcpyDeviceToHost, stream.get()));
-        SBMC_CUDA_CHECK(cudaMemcpy2DAsync(result.trace_y.data() + at, un * sizeof(float), d.y,
-                                          un_pad * sizeof(float), un * sizeof(float), ur,
-                                          cudaMemcpyDeviceToHost, stream.get()));
-      }
-    }
-  }
-  const int last = steps % 2;  // s(M)
-  product.run(d.s[last], d.f);
-  if constexpr (RowMajorProduct<Product>) {
-    detail::launch_sb_rows_step(d, last, steps, dt, c0, dt_a0, false, sm_count, stream.get());
+  if (options.cuda_graph) {
+    graph.launch(stream.get());
   } else {
-    detail::launch_sb_fp32_step(d, last, steps, dt, c0, dt_a0, false, stream.get());
-  }
-  detail::launch_sb_fp32_balance(d, steps, true, stream.get());
-  if constexpr (RowMajorProduct<Product>) {
-    detail::launch_sb_rows_copy_best(d, last, sm_count, stream.get());
-  } else {
-    detail::launch_sb_fp32_copy_best(d, last, stream.get());
+    enqueue();
   }
   SBMC_CUDA_CHECK(cudaStreamSynchronize(stream.get()));
   const Clock::time_point t2 = Clock::now();
@@ -909,18 +989,24 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   const bool device_check = options.check == SbGpuCheck::device;
   std::vector<long long> host_check_e;
   if (device_check) {
-    const int k = 1 - last;
     host_check_e.resize(ur);
-    if constexpr (RowMajorProduct<Product>) {
-      detail::launch_sb_rows_check_load(d, k, sm_count, stream.get());
+    if constexpr (Ballistic<Product>) {
+      Bsb::check_load(d, stream.get());
+      product.run(d.s[1], d.f);
+      Bsb::energy(d, stream.get());
     } else {
-      detail::launch_sb_fp32_check_load(d, k, stream.get());
-    }
-    product.run(detail::sb_fp32_signs(d, k), d.f);
-    if constexpr (RowMajorProduct<Product>) {
-      detail::launch_sb_rows_check_energy(d, k, sm_count, stream.get());
-    } else {
-      detail::launch_sb_fp32_check_energy(d, k, stream.get());
+      const int k = 1 - last;
+      if constexpr (RowMajorProduct<Product>) {
+        detail::launch_sb_rows_check_load(d, k, sm_count, stream.get());
+      } else {
+        detail::launch_sb_fp32_check_load(d, k, stream.get());
+      }
+      product.run(detail::sb_fp32_signs(d, k), d.f);
+      if constexpr (RowMajorProduct<Product>) {
+        detail::launch_sb_rows_check_energy(d, k, sm_count, stream.get());
+      } else {
+        detail::launch_sb_fp32_check_energy(d, k, stream.get());
+      }
     }
     copy_to_host_async(std::span<long long>(host_check_e), e_acc, stream);
   }
@@ -1003,8 +1089,28 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   result.times.check_ms = milliseconds(t2, t3);
   if (options.report != nullptr) {
     *options.report = product.report();
+    if (options.cuda_graph) {
+      options.report->graph = true;
+      options.report->graph_nodes = static_cast<std::int64_t>(graph_nodes);
+      options.report->graph_ms = graph_ms;
+    }
   }
   return result;
+}
+
+SbResult run_sb_gpu_ballistic(const Instance& inst, const SbParams& params,
+                              const SbGpuOptions& options, int trace_steps) {
+  switch (options.precision) {
+    case SbPrecision::tf32:
+      return run_engine<BallisticProduct<SbPrecision::tf32>>(inst, params, options, trace_steps);
+    case SbPrecision::fp16:
+      return run_engine<BallisticProduct<SbPrecision::fp16>>(inst, params, options, trace_steps);
+    case SbPrecision::bf16:
+      return run_engine<BallisticProduct<SbPrecision::bf16>>(inst, params, options, trace_steps);
+    case SbPrecision::fp32:
+    default:  // check_options rejects invalid values in (c), after (a) and (b).
+      return run_engine<BallisticProduct<SbPrecision::fp32>>(inst, params, options, trace_steps);
+  }
 }
 
 SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params, const SbGpuOptions& options,

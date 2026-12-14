@@ -1,0 +1,12 @@
+sbmc_run: g2 call=1 replicas=1 candidates=4 chosen=2 tuning_ms=4.220 algorithm=id=23 tile=18 splitk=1 stages=21
+sbmc_run: graph call=1 nodes=6004 graph_ms=30.327
+sbmc_run: g2 call=2 replicas=1 candidates=4 chosen=1 tuning_ms=2.070 algorithm=id=21 tile=18 splitk=1 stages=21
+sbmc_run: graph call=2 nodes=6004 graph_ms=11.528
+sbmc_run: g2 call=3 replicas=1 candidates=4 chosen=1 tuning_ms=2.146 algorithm=id=21 tile=18 splitk=1 stages=21
+sbmc_run: graph call=3 nodes=6004 graph_ms=15.019
+sbmc_run: g2 call=4 replicas=1 candidates=4 chosen=1 tuning_ms=2.077 algorithm=id=21 tile=18 splitk=1 stages=21
+sbmc_run: graph call=4 nodes=6004 graph_ms=11.254
+sbmc_run: g2 call=5 replicas=1 candidates=4 chosen=1 tuning_ms=2.236 algorithm=id=21 tile=18 splitk=1 stages=21
+sbmc_run: graph call=5 nodes=6004 graph_ms=15.861
+sbmc_run: g2 call=6 replicas=1 candidates=4 chosen=1 tuning_ms=2.075 algorithm=id=21 tile=18 splitk=1 stages=21
+sbmc_run: graph call=6 nodes=6004 graph_ms=12.839

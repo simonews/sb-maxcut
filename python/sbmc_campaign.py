@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """sbmc_campaign: the resumable runner of the measurement campaigns of sbmc_run.
 
+Phase 18 adds bSB (c1 or g6-fp32, g6-tf32, g6-fp16, g6-bf16). Use the dSB keys with
+id = "bsb" and a required integer eval_every >= 0. Grid, selection and stage runs take
+--algo bsb and append --eval-every K to the dSB parameters. IDs start with bsb_ instead
+of dsb_. The optional [sbref] table is read only by sbmc_sbref.py.
 Phase 11 adds GPU dSB and grids with different sets of instances for each method.
 
 Usage (from the repository root, or with --root):
@@ -166,7 +170,8 @@ EXIT_OK, EXIT_DATA, EXIT_USAGE = 0, 1, 2
 NAME_RE = re.compile(r"[a-z0-9_]+\Z")
 ID_RE = re.compile(r"[A-Za-z0-9_]+\Z")
 DECIMAL_RE = re.compile(r"[0-9]+\Z")
-METHODS = {"sa": ("c2",), "dsb": ("c1", "g1", "g2", "g5")}
+METHODS = {"sa": ("c2",), "dsb": ("c1", "g1", "g2", "g5"),
+           "bsb": ("c1", "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16")}
 C0_RULES = {"sigma": "auto", "lambda": "lambda"}  # rule -> value of --c0
 GRID = "grid"
 BEST_KNOWN_FILE = "data/best_known.csv"
@@ -239,6 +244,7 @@ class Method:
     c0: tuple[str, ...] = ()
     steps: tuple[tuple[str, tuple[int, ...]], ...] | None = None  # None: "selected"
     selection: str | None = None
+    eval_every: int | None = None
 
     def steps_of(self, instance: str) -> tuple[int, ...] | None:
         return None if self.steps is None else dict(self.steps).get(instance)
@@ -318,6 +324,7 @@ class Config:
     id: str
     series: Series | None = None
     threads: int | None = None  # None: the threads of [campaign]
+    eval_every: int | None = None
 
     def team(self, campaign: Campaign) -> int:
         """The value of --threads."""
@@ -344,7 +351,7 @@ def config_id(method: str, steps: int, a: float | None = None, b: float | None =
               f: float | None = None, c0: str | None = None) -> str:
     if method == "sa":
         return f"sa_a{a!r}_b{b!r}_S{steps}"
-    return f"dsb_f{f!r}_c{c0}_M{steps}"
+    return f"{method}_f{f!r}_c{c0}_M{steps}"
 
 
 class _Checker:
@@ -446,11 +453,13 @@ def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Metho
         check.fail("missing key 'id'")
     method = check.table["id"]
     if method not in METHODS:
-        check.fail(f"key 'id': unknown method {method!r} (sa or dsb)")
+        check.fail(f"key 'id': unknown method {method!r} (sa, dsb or bsb)")
     relative = ("a", "b") if method == "sa" else ("f", "c0")
     selection = "selection" in check.table
-    check.keys(["id", "variant", "steps"] + ([] if selection else list(relative)),
+    required = ["id", "variant", "steps"] + (["eval_every"] if method == "bsb" else [])
+    check.keys(required + ([] if selection else list(relative)),
                ["selection"] if selection else [])
+    every = check.integer("eval_every", 0) if method == "bsb" else None
     variant = check.string("variant")
     if variant not in METHODS[method]:
         check.fail(f"key 'variant': {variant!r} is invalid for {method} "
@@ -483,10 +492,12 @@ def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Metho
             lists.append((instance_id, tuple(values)))
         steps = tuple(lists)
     if selection:
-        return Method(method, variant, steps=steps, selection=check.string("selection"))
+        return Method(method, variant, steps=steps, selection=check.string("selection"),
+                      eval_every=every)
     if method == "sa":
         return Method(method, variant, a=check.numbers("a"), b=check.numbers("b"), steps=steps)
-    return Method(method, variant, f=check.numbers("f"), c0=check.rules("c0"), steps=steps)
+    return Method(method, variant, f=check.numbers("f"), c0=check.rules("c0"), steps=steps,
+                  eval_every=every)
 
 
 def _stage(path: Path, k: int, table: object, campaign: dict, instance_ids: list[str],
@@ -582,7 +593,7 @@ def load_campaign(path: Path) -> Campaign:
     except tomllib.TOMLDecodeError as error:
         raise UsageError(f"{path}: not valid TOML: {error}") from error
     top = _Checker(path, "top level", data)
-    top.keys(["campaign", "instance", "method"], ["stage", "dwave", "series"])
+    top.keys(["campaign", "instance", "method"], ["stage", "dwave", "series", "sbref"])
     with_series = "series" in data
     c = _Checker(path, "[campaign]", data["campaign"])
     c.keys(["name", "output", "sbmc_run", "sbmc_spectrum", "replicas", "reps", "warmup", "seed"]
@@ -713,12 +724,14 @@ def _expand(campaign: Campaign, root: Path | None,
     configs: list[Config] = []
     for s_index, stage in enumerate(campaign.stages):
         instance = campaign.instance(stage.instance)
-        variant_of = {m.id: m.variant for m in campaign.methods}
+        methods = {m.id: m for m in campaign.methods}
         for run in stage.runs:
             base = config_id(run.method, run.steps, run.a, run.b, run.f, run.c0)
             configs.append(Config(stage.name, -(s_index + 1), instance, run.method,
-                                  variant_of[run.method], run.steps, run.a, run.b, run.f, run.c0,
-                                  run.reps, run.warmup, stage.target, f"{stage.name}_{base}"))
+                                  methods[run.method].variant, run.steps, run.a, run.b, run.f,
+                                  run.c0, run.reps, run.warmup, stage.target,
+                                  f"{stage.name}_{base}",
+                                  eval_every=methods[run.method].eval_every))
     index = 0
     selections: dict[str, list[dict[str, str]]] = {}
     for instance in campaign.instances:
@@ -763,7 +776,8 @@ def _expand(campaign: Campaign, root: Path | None,
                         name = base if series is None else f"{base}_{series.id}_T{threads}"
                         configs.append(Config(GRID, index, instance, method.id, method.variant,
                                               steps, a, b, f, c0, campaign.reps, campaign.warmup,
-                                              instance.target, name, series, threads))
+                                              instance.target, name, series, threads,
+                                              method.eval_every))
                         index += 1
     return configs
 
@@ -929,8 +943,11 @@ def parameters(config: Config, scales: dict[str, tuple[float, int | None]]) -> l
         return ["--algo", "sa", "--variant", config.variant, "--sweeps", str(config.steps),
                 "--beta0", repr(config.a / h), "--beta1", repr(config.b / w)]
     assert config.c0 is not None
-    return ["--algo", "dsb", "--variant", config.variant, "--steps", str(config.steps), "--dt",
-            "auto", "--dt-factor", repr(config.f), "--c0", C0_RULES[config.c0]]
+    args = ["--algo", config.method, "--variant", config.variant, "--steps", str(config.steps),
+            "--dt", "auto", "--dt-factor", repr(config.f), "--c0", C0_RULES[config.c0]]
+    if config.method == "bsb":
+        args += ["--eval-every", str(config.eval_every)]
+    return args
 
 
 class WindowsCopy:
@@ -1438,7 +1455,8 @@ class Parser(argparse.ArgumentParser):
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser = Parser(prog=PROG,
-                    description="Resumable sbmc_run campaigns. dSB variants: c1, g1, g2, g5.")
+                    description="Resumable sbmc_run campaigns. dSB variants: c1, g1, g2, g5. "
+                                "bSB variants: c1, g6-fp32, g6-tf32, g6-fp16, g6-bf16.")
     parser.add_argument("--root", default=".", help="repository root (default: the current "
                                                     "directory)")
     commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser)

@@ -85,8 +85,10 @@ def write_config(sc, folder: Path, instance: str, config: str, steps: int, times
             "first_replica": str(rep * replicas), "threads": "2", "t_prep_ms": "0.5",
             "t_run_ms": repr(t_run), "t_check_ms": "0.5", "cpu_affinity": "0-1",
             "run_tag": config, "notes": "fake"})
-        if method == "dsb":
+        if method in ("dsb", "bsb"):
             row.update(beta0="", beta1="", dt="0.5", c0="0.1", dt_rule="auto", c0_rule="sigma")
+        if method == "bsb":
+            row.update(eval_every="50")
         if target is None:
             row["target_source"] = "none"
         else:
@@ -263,6 +265,25 @@ def main() -> int:
     report.check("mixed grid: only configured pairs in selected.csv, stdout and plots", ok,
                  f"exit {result.returncode}: {result.stderr.strip()[:300]}")
     report.check("dSB uses its G2 label", e2.method_label("dsb", "g2") == "dSB (G2)", "")
+
+    ballistic = work / "ballistic"
+    toml = work / "ballistic.toml"
+    toml.write_text(content.split("[[instance]]")[0].replace(str(mixed), str(ballistic))
+                    + '[[instance]]\nid = "fx"\nargs = ["--instance", "fx.rudy"]\n'
+                    'target = 200\nfamily = "fy"\n[[method]]\nid = "bsb"\n'
+                    'variant = "g6-fp32"\nf = [1.0]\nc0 = ["sigma"]\neval_every = 50\n'
+                    'steps = {fx = [1000]}\n')
+    write_config(sc, ballistic, "fx", "bsb_f1.0_csigma_M1000", 1000, times, cuts, 200, 1,
+                 method="bsb", variant="g6-fp32")
+    result = analyze(toml)
+    ok = result.returncode == 0
+    if ok:
+        choice = read(ballistic / "selected.csv")[0]
+        ok = (choice["method"] == "bsb" and choice["evaluation_instance"] == "fy"
+              and choice["config_id"] == "bsb_f1.0_csigma_M1000" and choice["f"] == "1.0"
+              and choice["c0_rule"] == "sigma" and choice["level_permille"] == "1000"
+              and (ballistic / "plots/sens_fx_bsb.pdf").is_file())
+    report.check("bSB tuning and transfer", ok, result.stderr[:300])
 
     verdict = "PASS" if report.failures == 0 else "FAIL"
     print(f"E2_VERDICT: {verdict}")

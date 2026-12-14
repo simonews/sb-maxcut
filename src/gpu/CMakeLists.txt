@@ -38,7 +38,7 @@ add_library(sbmc_gpu STATIC check.cpp gpu_info.cpp gpu_sampler.cpp
                             sb_fp32.cu sb_fp32_host.cpp sb_int8_host.cpp
                             sb_bits.cu sb_bits_host.cpp sb_tile_host.cpp
                             sb_wmma.cu sb_wmma_host.cpp sb_rows.cu sb_sparse_host.cpp
-                            dense_gen.cu)
+                            dense_gen.cu sb_ballistic.cu sb_ballistic_host.cpp)
 add_library(sbmc::gpu ALIAS sbmc_gpu)
 target_include_directories(sbmc_gpu PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(sbmc_gpu

@@ -4,6 +4,9 @@
 Usage (from the repository root, or with --root):
   python3 python/sbmc_e2.py analyze CONFIG [--bootstrap B] [--seed S]
 
+Phase 18 also tunes bSB (G6) with the same f, c0 rule and steps as dSB. The choice
+transfers via selected.csv to the four E8 precision campaigns.
+
 CONFIG is a tuning campaign (bench/configs/f07_e2.toml or f11_e2.toml, run by sbmc_campaign.py).
 For every configuration of the grid (the stages are excluded) and every level f in {1000, 995,
 990} (thousandths of the target): the successes from the replica file, P_s with its Wilson
@@ -70,7 +73,7 @@ SELECTED_COLUMNS = [
     "f", "c0_rule", "steps", "p_s", "p_s_lo", "p_s_hi", "t_batch_ms", "tts99_ms", "tts99_lo_ms",
     "tts99_hi_ms", "tts99_boot_lo_ms", "tts99_boot_hi_ms", "target", "target_source",
 ]
-METHOD_LABELS = {"sa": "SA (C2)", "dsb": "dSB (C1)"}
+METHOD_LABELS = {"sa": "SA (C2)", "dsb": "dSB (C1)", "bsb": "bSB (G6)"}
 FIGURE_SIZE = (6.4, 4.8)
 WIDE_FIGURE_SIZE = (11.0, 4.4)
 PNG_DPI = 150
@@ -319,7 +322,7 @@ def group_label(config: sc.Config) -> str:
 
 
 def method_label(method: str, variant: str) -> str:
-    name = {"sa": "SA", "dsb": "dSB"}[method]
+    name = {"sa": "SA", "dsb": "dSB", "bsb": "bSB"}[method]
     return f"{name} ({variant.upper()})"
 
 
@@ -395,14 +398,17 @@ def plot_selected(stem: Path, instances: list[str],
     """The TTS99 of the chosen configuration of every instance and method (bars, log y)."""
     plt = pyplot()
     fig, ax = plt.subplots(figsize=FIGURE_SIZE)
-    width = 0.38
+    methods = ("dsb", "sa")
+    if any(method == "bsb" for _, method in chosen):
+        methods = tuple(m for m in (*methods, "bsb") if any(k[1] == m for k in chosen))
+    width = min(0.38, 0.8 / len(methods))
     labeled: set[str] = set()
-    for j, method in enumerate(("dsb", "sa")):
+    for j, method in enumerate(methods):
         for k, instance in enumerate(instances):
             key = (instance, method)
             if key not in chosen:
                 continue
-            x = k + (j - 0.5) * width
+            x = k + (j - (len(methods) - 1) / 2) * width
             entry = chosen[key]
             if entry is None or entry[1].levels[entry[0]].tts99 is None:
                 ax.text(x, 0.02, f"{method}: none", ha="center", va="bottom", fontsize=7,

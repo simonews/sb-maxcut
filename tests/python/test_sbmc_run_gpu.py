@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import ctypes
 import math
 import os
 import re
@@ -242,6 +243,46 @@ def tile_probe(invoke, work):
     return False, reason
 
 
+def g6_checks(run, invoke, base):
+    """Check device zero through the driver, respecting CUDA_VISIBLE_DEVICES."""
+    driver = ctypes.CDLL("libcuda.so.1")
+    device, major, minor = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+    require(driver.cuInit(0) == 0 and driver.cuDeviceGet(ctypes.byref(device), 0) == 0,
+            "cannot query CUDA device 0")
+    # CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR and MINOR.
+    for attr, value in ((75, major), (76, minor)):
+        require(driver.cuDeviceGetAttribute(ctypes.byref(value), attr, device) == 0,
+                "cannot query compute capability")
+    common = base(GSET, 33, 20, "0.8")
+    common[common.index("dsb")] = "bsb"
+    opts = ["--eval-every", "10", "--lt-candidates", "2", "--no-telemetry",
+            "--gpu-check", "device", "--threads", "2", "--device", "0"]
+    for precision in ("fp32", "fp16", "bf16", "tf32"):
+        variant = "g6-" + precision
+        if precision in ("tf32", "bf16") and major.value < 8:
+            proc = invoke(common + ["--variant", variant] + opts)
+            reason = (f"run_sb_gpu_ballistic: {precision} needs compute capability 8.0, "
+                      f"device 0 has {major.value}.{minor.value}")
+            require(proc.returncode == 1 and reason in proc.stderr, proc.stderr)
+            print(f"{variant}: exit 1 with '{reason}'")
+            continue
+        rows, _, proc = run(variant, common, variant, opts)
+        require(all(row["eval_every"] == "10" and row["variant"] == variant for row in rows),
+                f"{variant}: invalid evaluation metadata")
+        lines = [line for line in proc.stderr.splitlines()
+                 if line.startswith(f"sbmc_run: {variant} call=")]
+        require(len(lines) == 2, f"{variant}: expected two reports, got {lines}")
+        for call, line in enumerate(lines, 1):
+            match = re.fullmatch(rf"sbmc_run: {variant} call={call} replicas=33 "
+                                 rf"product=lt_{precision} candidates=(\d+) chosen=(\d+) "
+                                 r"tuning_ms=\d+\.\d{3} algorithm=id=\d+ tile=\d+ "
+                                 r"splitk=\d+ stages=\d+", line)
+            require(match is not None, line)
+            count, chosen = map(int, match.groups())
+            require(0 <= chosen < count <= 2, line)
+        print(f"{variant} G1: PASS")
+
+
 def main(args):
     work = args.workdir.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -432,6 +473,28 @@ def main(args):
             require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
             print(f"{variant} {name} check modes: PASS")
     g4_checks(run, invoke, base, work)
+    g6_checks(run, invoke, base)
+    for variant in ("g2", "g6-fp16"):
+        common = base(GSET, 33, 97)
+        opts = ["--no-telemetry"]
+        if variant == "g6-fp16":
+            common[common.index("dsb")] = "bsb"
+            # Separate processes cannot share the G6 algorithm cache.
+            opts += ["--eval-every", "0", "--lt-candidates", "1"]
+        off, _, normal = run(variant + "_off", common, variant, opts)
+        on, _, captured = run(variant + "_on", common, variant, opts + ["--cuda-graph"])
+        compare(off, on, ["best_cut", "mean_cut"])
+        require("sbmc_run: graph " not in normal.stderr, normal.stderr)
+        lines = [line for line in captured.stderr.splitlines() if line.startswith("sbmc_run: ")]
+        reports = [line for line in lines if line.startswith("sbmc_run: graph ")]
+        require(len(reports) == 2, captured.stderr)
+        for k, line in enumerate(reports, 1):
+            match = re.fullmatch(rf"sbmc_run: graph call={k} nodes=(\d+) graph_ms=(\d+\.\d+)",
+                                 line)
+            require(match and int(match[1]) >= 194 and float(match[2]) > 0, line)
+            at = lines.index(line)
+            require(at > 0 and lines[at - 1].startswith(f"sbmc_run: {variant} call={k} "), line)
+        print(f"{variant} G1 graph: PASS")
     diluted = ["--sparse", "1031", "--density", "0.05", "--instance-seed", "7"]
     for name, common in (("G1", base(GSET)), ("diluted", diluted + base(GSET)[2:])):
         ref, _, _ = run(f"g5_ref_{name}", common, "g2", ["--no-telemetry"])

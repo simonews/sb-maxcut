@@ -274,6 +274,12 @@ sbmc_add_python_test(test_sbmc_g5 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g5")
 sbmc_add_python_test(test_sbmc_e11 cpu
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e11")
+sbmc_add_python_test(test_sbmc_e8 cpu
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e8")
+sbmc_add_python_test(test_sbmc_e10 cpu
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e10")
+sbmc_add_python_test(test_sbmc_sbref python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/sbref")
 if(SBMC_ENABLE_CUDA)
   sbmc_add_python_test(test_sbmc_run_gpu "gpu;apps" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
                        ARGS "--sbmc-run" "$<TARGET_FILE:sbmc_run>"
@@ -501,6 +507,33 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_sparse COMMAND test_sb_sparse)
   set_tests_properties(test_sb_sparse PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_sparse>")
+
+  add_executable(test_sb_ballistic gpu/test_sb_ballistic.cu)
+  set_target_properties(test_sb_ballistic PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_ballistic PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_ballistic PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_ballistic COMMAND test_sb_ballistic)
+  set_tests_properties(test_sb_ballistic PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_ballistic>")
+
+  add_executable(test_sb_graph gpu/test_sb_graph.cu)
+  set_target_properties(test_sb_graph PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_graph PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  if(SBMC_WITH_TILE)
+    target_compile_definitions(test_sb_graph PRIVATE SBMC_WITH_TILE)
+  endif()
+  target_link_libraries(test_sb_graph PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_graph COMMAND test_sb_graph)
+  set_tests_properties(test_sb_graph PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_graph>")
 
   add_executable(test_dense_gen gpu/test_dense_gen.cu)
   set_target_properties(test_dense_gen PROPERTIES RUNTIME_OUTPUT_DIRECTORY
