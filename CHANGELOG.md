@@ -3,6 +3,32 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R1] - 2026-12-14
+
+### Added
+
+- G8 simulated annealing with one thread per replica on CSR rows or one block on dense
+  INT8 rows. Use host acceptance thresholds, device Philox streams and best-sweep replay.
+- Add host emulation, CUDA equivalence and repeatability checks, global replica comparisons,
+  E2-level TTS99 summaries and a resumable laptop validation and measurement script.
+
+### Changed
+
+- Accept SA variant g8 in sbmc_run and the campaign runner. Report the layout and memory
+  plan on stderr and expose --sa-warps for dense rows. Keep both CSV schemas unchanged.
+
+### Notes
+
+- CPU and CPU-strict passed 47/47 each. The CUDA and T4 test registrations count 69 and 66,
+  or 77 and 74 with MPI and NCCL. Host emulation passed. The laptop script used mock tools.
+- CUDA builds, device execution, compute-sanitizer, laptop timings and clang-format 18
+  were unavailable here. The automatic warp count remains provisional pending the scan.
+- Review by cldArchitect before the commit: clang-format 18 on four C++ files (layout only);
+  with g8, --cuda-graph now reports "--cuda-graph is not available with g8" (as o1) instead of
+  "--cuda-graph requires a GPU variant". cpu-strict and cpu 47/47, cuda-strict 69/69 and cuda
+  69 tests, no warnings; registered T4 66, CUDA/T4 with MPI and NCCL 77/74; test_sa_gpu H 12/12
+  without a GPU.
+
 ## [F19-R2] - 2026-12-14
 
 ### Added

@@ -225,6 +225,13 @@ def main() -> int:
                   and args_run[args_run.index("--tag") + 1] == tag)
         report.check(f"bsb {name} commands and ids", ok, result.stderr or result.stdout)
 
+    g8 = work / "g8.toml"
+    g8.write_text(campaign_text("g8", output, tools, base_instance, sa.replace('"c2"', '"g8"')))
+    result = run("run", str(g8), "--dry-run", "--notes", "g8")
+    report.check("G8 command", result.returncode == 0 and
+                 "--algo sa --variant g8 --sweeps 10 --beta0 0.5 --beta1 2.0 "
+                 "--replicas 8 --threads 2" in result.stdout, result.stderr or result.stdout)
+
     # 3. --dry-run: 16 lines in the order of section 5.2.
     output = work / "dry_out"
     toml = work / "dry.toml"

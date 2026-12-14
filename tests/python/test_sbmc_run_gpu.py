@@ -429,6 +429,24 @@ def main(args):
         bad = invoke(minimal + ["--device", "-1", "--out", str(path)])
         require(bad.returncode == 2 and not path.exists(), bad.stderr)
         print("device: PASS")
+    for layout, instance, warps in (
+            ("thread", ["--instance", GSET], 0),
+            ("block", ["--dense", "257", "--instance-seed", "1"], 2)):
+        common = instance + ["--algo", "sa", "--replicas", "33", "--sweeps", "3",
+                             "--beta0", "0.1", "--beta1", "3", "--warmup", "1", "--target", "0"]
+        _, reference, _ = run("c2_" + layout, common, "c2", ["--threads", "2"])
+        rows, per, proc = run("g8_" + layout, common, "g8",
+                              ["--no-telemetry", "--threads", "1", "--sa-warps", "2"])
+        require(all(r["threads"] == "1" and r["steps"] == "3" for r in rows), layout)
+        require(all(a[c] == b[c] for a, b in zip(reference, per) for c in REPLICA_EQUAL), layout)
+        reports = [line for line in proc.stderr.splitlines() if line.startswith("sbmc_run: g8 ")]
+        require(len(reports) == 3, proc.stderr)
+        for k, line in enumerate(reports, 1):
+            require(re.fullmatch(
+                rf"sbmc_run: g8 call={k} replicas=33 layout={layout} warps={warps} "
+                r"acc_bits=16 table_bytes=[0-9]+ shared_bytes=[0-9]+ device_bytes=[0-9]+",
+                line), line)
+        print(f"G8 {layout}: PASS")
     for name, common in (("gset", base(GSET)),
                          ("dense", ["--dense", "300", "--instance-seed", "1", "--algo", "dsb",
                                     "--replicas", "33", "--steps", "100", "--dt", "0.5",

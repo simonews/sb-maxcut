@@ -870,6 +870,13 @@ def main() -> int:
     out_relative = ["--out", os.path.relpath(workdir / "unused.csv", root)]
     replica_out = ["--replica-out", str(workdir / "unused_replicas.csv")]
     sa_usage_cases = [
+        ("g8 dsb", four + base + ["--variant", "g8"], "--variant g8 requires --algo sa"),
+        ("sa warps", four + sa + ["--variant", "c2", "--sa-warps", "1"],
+         "--sa-warps requires --variant g8"),
+        ("graph g8", four + sa + ["--variant", "g8", "--cuda-graph"],
+         "--cuda-graph is not available with g8"),
+        ("check g8", four + sa + ["--variant", "g8", "--gpu-check", "host"],
+         "--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("o1 bsb", four + ["--algo", "bsb", *base[2:], "--variant", "o1"],
          "--variant o1 requires --algo dsb"),
         ("panel with g2", four + base + ["--variant", "g2", "--panel-bytes", "1"],
@@ -920,7 +927,7 @@ def main() -> int:
          "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
          "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
-         "g6-bf16,o1}"),
+         "g6-bf16,o1,g8}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -933,9 +940,9 @@ def main() -> int:
          "--variant g1 requires --algo dsb"),
         ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
         ("device with c0", four + base + ["--device", "0"],
-         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, o1 or g8"),
         ("no telemetry with c0", four + base + ["--no-telemetry"],
-         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, o1 or g8"),
     ]
     if args.cuda == "0":
         sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
@@ -952,6 +959,8 @@ def main() -> int:
                                "--lt-candidates", "1"], "--lt-candidates requires --variant g2"))
     else:
         sa_usage_cases.extend([
+            ("g8 without CUDA", four + sa + ["--variant", "g8"],
+             "--variant g8 requires a CUDA build (SBMC_ENABLE_CUDA)"),
             ("o1 without CUDA", four + base + ["--variant", "o1"],
              "--variant o1 requires a CUDA build (SBMC_ENABLE_CUDA)"),
             ("g2 without CUDA", four + base + ["--variant", "g2"],

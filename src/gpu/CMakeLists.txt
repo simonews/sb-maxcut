@@ -35,6 +35,7 @@
 find_package(Threads REQUIRED)
 
 add_library(sbmc_gpu STATIC check.cpp gpu_info.cpp gpu_sampler.cpp
+                            sa_gpu.cu sa_gpu_host.cpp
                             sb_fp32.cu sb_fp32_host.cpp sb_int8_host.cpp sb_stream_host.cpp
                             sb_bits.cu sb_bits_host.cpp sb_tile_host.cpp
                             sb_wmma.cu sb_wmma_host.cpp sb_rows.cu sb_sparse_host.cpp
