@@ -17,6 +17,7 @@
 #include <cusparse.h>
 
 #include <cstddef>
+#include <exception>
 #include <limits>
 #include <span>
 #include <string>
@@ -79,6 +80,56 @@ inline void forget_release_error(cudaError_t status) noexcept {
 }
 
 }  // namespace detail
+
+// A single capture per engine call. End even an invalidated capture on its original
+// thread. Keep any returned graph owned until unwinding, including on an enqueue error.
+class RunGraph {
+ public:
+  RunGraph() = default;
+  RunGraph(const RunGraph&) = delete;
+  RunGraph& operator=(const RunGraph&) = delete;
+  ~RunGraph() {
+    if (exec_ != nullptr) {
+      detail::forget_release_error(cudaGraphExecDestroy(exec_));
+    }
+    if (graph_ != nullptr) {
+      detail::forget_release_error(cudaGraphDestroy(graph_));
+    }
+  }
+
+  template <class Enqueue>
+  std::size_t capture(cudaStream_t stream, const char* product, const Enqueue& enqueue) {
+    try {
+      SBMC_CUDA_CHECK(cudaStreamBeginCapture(stream, cudaStreamCaptureModeThreadLocal));
+      try {
+        enqueue();
+      } catch (...) {
+        detail::forget_release_error(cudaStreamEndCapture(stream, &graph_));
+        throw;
+      }
+      SBMC_CUDA_CHECK(cudaStreamEndCapture(stream, &graph_));
+      std::size_t count = 0;
+      SBMC_CUDA_CHECK(cudaGraphGetNodes(graph_, nullptr, &count));
+      SBMC_CUDA_CHECK(cudaGraphInstantiate(&exec_, graph_, 0));
+      return count;
+    } catch (const GpuError& e) {
+      throw GpuError(e.library(), e.code(), e.name(), e.message(),
+                     std::string(product) + ": " + e.expression(), e.file(), e.line());
+    } catch (const std::exception& e) {
+      throw GpuError("CUDA", cudaErrorUnknown, "cudaErrorUnknown", e.what(),
+                     std::string(product) + ": graph capture", __FILE__, __LINE__);
+    } catch (...) {
+      throw GpuError("CUDA", cudaErrorUnknown, "cudaErrorUnknown", "unknown capture error",
+                     std::string(product) + ": graph capture", __FILE__, __LINE__);
+    }
+  }
+
+  void launch(cudaStream_t stream) const { SBMC_CUDA_CHECK(cudaGraphLaunch(exec_, stream)); }
+
+ private:
+  cudaGraph_t graph_ = nullptr;
+  cudaGraphExec_t exec_ = nullptr;
+};
 
 // count elements of T in device memory; count 0: no allocation, data() == nullptr.
 template <class T>

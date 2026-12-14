@@ -870,6 +870,8 @@ def main() -> int:
     out_relative = ["--out", os.path.relpath(workdir / "unused.csv", root)]
     replica_out = ["--replica-out", str(workdir / "unused_replicas.csv")]
     sa_usage_cases = [
+        ("--cuda-graph with c1", four + base + ["--variant", "c1", "--cuda-graph"],
+         "--cuda-graph requires a GPU variant"),
         ("--sweeps missing with sa", four + sa[:4] + sa[6:], "--sweeps is required with --algo sa"),
         ("--beta0 missing with sa", four + sa[:6] + sa[8:], "--beta0 is required with --algo sa"),
         ("--beta1 missing with sa", four + sa[:8], "--beta1 is required with --algo sa"),

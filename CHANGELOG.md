@@ -3,6 +3,34 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F18-R3] - 2026-12-14
+
+### Added
+
+- G7, opt-in full-run CUDA Graph capture for G1-G6. Report node count and graph setup time.
+- Bitwise result comparisons, final-state, repeatability and CLI tests, and synthetic E10 tests.
+- Resumable laptop validation and E10 measurements on seven G-set instances. Plot direct and
+  graph times per step and report speedup separately from the graph setup cost per step.
+
+### Changed
+
+- Share the step loop and final evaluation between direct execution and capture. Instantiate
+  during preparation, launch once during the run, and keep final checks outside the graph.
+- Require zero trace steps during capture. Reserve 32 MiB for cuBLAS only for G1 with graphs.
+- Accept --cuda-graph for GPU variants of sbmc_run. Add one stderr report per captured call.
+  Keep the existing CSV schemas and direct execution by default.
+
+### Notes
+
+- CPU and CPU-strict passed 45/45 each. Expected counts for CUDA and T4 are 65 and 62,
+  or 73 and 70 with MPI and NCCL. CUDA builds, GPU tests, memcheck and hardware timings
+  were not run here. The laptop workflow was exercised with simulated tools.
+- G5 tests use an explicit graph with the dense couplings. E10 fixes G6-FP16 to one Lt
+  candidate because separate processes do not share the tuned algorithm cache.
+- Review (cldArchitect): the seven E10 instances are read from data/gset, where they are
+  committed (the data/raw/gset path in F18-C3 was wrong); clang-format 18 on two files;
+  sbmc_e10.py docstring describes e10.csv, e10_summary.csv and the stdout lines.
+
 ## [F18-R2] - 2026-12-13
 
 ### Added

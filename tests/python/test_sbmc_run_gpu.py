@@ -474,6 +474,27 @@ def main(args):
             print(f"{variant} {name} check modes: PASS")
     g4_checks(run, invoke, base, work)
     g6_checks(run, invoke, base)
+    for variant in ("g2", "g6-fp16"):
+        common = base(GSET, 33, 97)
+        opts = ["--no-telemetry"]
+        if variant == "g6-fp16":
+            common[common.index("dsb")] = "bsb"
+            # Separate processes cannot share the G6 algorithm cache.
+            opts += ["--eval-every", "0", "--lt-candidates", "1"]
+        off, _, normal = run(variant + "_off", common, variant, opts)
+        on, _, captured = run(variant + "_on", common, variant, opts + ["--cuda-graph"])
+        compare(off, on, ["best_cut", "mean_cut"])
+        require("sbmc_run: graph " not in normal.stderr, normal.stderr)
+        lines = [line for line in captured.stderr.splitlines() if line.startswith("sbmc_run: ")]
+        reports = [line for line in lines if line.startswith("sbmc_run: graph ")]
+        require(len(reports) == 2, captured.stderr)
+        for k, line in enumerate(reports, 1):
+            match = re.fullmatch(rf"sbmc_run: graph call={k} nodes=(\d+) graph_ms=(\d+\.\d+)",
+                                 line)
+            require(match and int(match[1]) >= 194 and float(match[2]) > 0, line)
+            at = lines.index(line)
+            require(at > 0 and lines[at - 1].startswith(f"sbmc_run: {variant} call={k} "), line)
+        print(f"{variant} G1 graph: PASS")
     diluted = ["--sparse", "1031", "--density", "0.05", "--instance-seed", "7"]
     for name, common in (("G1", base(GSET)), ("diluted", diluted + base(GSET)[2:])):
         ref, _, _ = run(f"g5_ref_{name}", common, "g2", ["--no-telemetry"])

@@ -16,7 +16,7 @@
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
 //            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4|g5|g6-P]
 //            [--threads T] [--a0 X]
-//            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry]
+//            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry] [--cuda-graph]
 //            [--lt-candidates K] [--gpu-check device|host] [--bit-encoding auto|1|2]
 //            [--bit-config auto|warp_rows|tile_small|tile_large]
 //            [--wmma-config auto|NAME] [--tile-config auto|NAME]
@@ -83,6 +83,8 @@
 // warp_rows (R <= 32 only), tile_small and tile_large, forced. An encoding the instance does not
 // allow (1 on a graph that is not complete) is an error of the solver (exit status 1).
 // G3b and G3bc report wmma_fused and wmma_int8 with the WMMA shape index and name.
+// G7: --cuda-graph captures the entire run once per call, including warm-ups. It adds
+// "sbmc_run: graph call=<k> nodes=<n> graph_ms=<t>" to stderr after any product line.
 // All GPU variants populate the GPU columns. After every call of the solver, warm-ups
 // included, G2 writes on stderr "sbmc_run: g2 call=<k> replicas=<R> candidates=<c> chosen=<i>
 // tuning_ms=<t> algorithm=<text>", G4 "sbmc_run: g4 call=<k> replicas=<R> product=<popc_b1|popc_b2>
@@ -199,6 +201,7 @@ struct Options {
   std::string wmma_config = "auto";   // g3b and g3bc: auto or a name of kSbWmmaConfigs
   std::string tile_config = "auto";   // g3 and g3c: auto or a name of kSbTileConfigs
   bool no_telemetry = false;
+  bool cuda_graph = false;
   std::string a0 = "1";
   std::string c0 = "auto";
   int eval_every = 0;
@@ -778,26 +781,21 @@ int run(const Options& options, bool dense) {
 #endif
       const sbmc::SbResult result = [&] {
 #if SBMC_WITH_GPU
+        sbmc::gpu::SbGpuOptions opt{options.device, options.threads, false, 8, &report, check};
+        opt.cuda_graph = options.cuda_graph;
         if (options.variant == "g3" || options.variant == "g3c") {
-          return sbmc::gpu::run_sb_gpu_tile(
-              instance, sb_params,
-              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, 8, &report, check,
-                                      sbmc::gpu::SbBitEncoding::automatic, -1,
-                                      options.variant == "g3",
-                                      tile_config_index(options.tile_config)});
+          opt.tile_fused = options.variant == "g3";
+          opt.tile_config = tile_config_index(options.tile_config);
+          return sbmc::gpu::run_sb_gpu_tile(instance, sb_params, opt);
         }
         if (options.variant == "g3b" || options.variant == "g3bc") {
-          return sbmc::gpu::run_sb_gpu_wmma(
-              instance, sb_params,
-              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, 8, &report, check,
-                                      sbmc::gpu::SbBitEncoding::automatic, -1, true, -1,
-                                      options.variant == "g3b",
-                                      wmma_config_index(options.wmma_config)});
+          opt.wmma_fused = options.variant == "g3b";
+          opt.wmma_config = wmma_config_index(options.wmma_config);
+          return sbmc::gpu::run_sb_gpu_wmma(instance, sb_params, opt);
         }
         if (options.variant.starts_with("g6-")) {
           using sbmc::gpu::SbPrecision;
-          sbmc::gpu::SbGpuOptions opt{options.device,        options.threads, false,
-                                      options.lt_candidates, &report,         check};
+          opt.lt_candidates = options.lt_candidates;
           opt.precision = options.variant == "g6-tf32"   ? SbPrecision::tf32
                           : options.variant == "g6-fp16" ? SbPrecision::fp16
                           : options.variant == "g6-bf16" ? SbPrecision::bf16
@@ -805,28 +803,21 @@ int run(const Options& options, bool dense) {
           return sbmc::gpu::run_sb_gpu_ballistic(instance, sb_params, opt);
         }
         if (options.variant == "g5") {
-          sbmc::gpu::SbGpuOptions sparse_options{options.device, options.threads, false, 8, &report,
-                                                 check};
-          sparse_options.spmm_alg = options.spmm_alg == "auto" ? -1 : options.spmm_alg.back() - '1';
-          return sbmc::gpu::run_sb_gpu_sparse(instance, sb_params, sparse_options);
+          opt.spmm_alg = options.spmm_alg == "auto" ? -1 : options.spmm_alg.back() - '1';
+          return sbmc::gpu::run_sb_gpu_sparse(instance, sb_params, opt);
         }
         if (options.variant == "g4") {
-          return sbmc::gpu::run_sb_gpu_bits(
-              instance, sb_params,
-              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, 8, &report, check,
-                                      bit_encoding_of(options.bit_encoding),
-                                      bit_config_index(options.bit_config)});
+          opt.bit_encoding = bit_encoding_of(options.bit_encoding);
+          opt.bit_config = bit_config_index(options.bit_config);
+          return sbmc::gpu::run_sb_gpu_bits(instance, sb_params, opt);
         }
         if (options.variant == "g2") {
-          return sbmc::gpu::run_sb_gpu_int8(
-              instance, sb_params,
-              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, options.lt_candidates,
-                                      &report, check});
+          opt.lt_candidates = options.lt_candidates;
+          return sbmc::gpu::run_sb_gpu_int8(instance, sb_params, opt);
         }
         if (options.variant == "g1") {
-          return sbmc::gpu::run_sb_gpu_fp32(
-              instance, sb_params,
-              sbmc::gpu::SbGpuOptions{options.device, options.threads, false, 8, nullptr, check});
+          opt.report = options.cuda_graph ? &report : nullptr;
+          return sbmc::gpu::run_sb_gpu_fp32(instance, sb_params, opt);
         }
 #endif
         return options.variant == "c1" ? sbmc::run_sb_openmp(instance, sb_params, options.threads)
@@ -850,6 +841,13 @@ int run(const Options& options, bool dense) {
                   << " candidates=" << report.candidates << " chosen=" << report.chosen
                   << " tuning_ms=" << fixed3(report.tuning_ms) << " algorithm=" << report.algorithm
                   << '\n';
+      }
+      if (options.cuda_graph) {
+        if (options.variant == "g1") {
+          ++gpu_calls;
+        }
+        std::cerr << "sbmc_run: graph call=" << gpu_calls << " nodes=" << report.graph_nodes
+                  << " graph_ms=" << fixed3(report.graph_ms) << '\n';
       }
 #endif
       outcome.c0 = shortest(result.c0);
@@ -1277,6 +1275,8 @@ int main(int argc, char** argv) {
                             ->type_name("D")
                             ->transform(decimal)
                             ->check(CLI::NonNegativeNumber);
+  app.add_flag("--cuda-graph", options.cuda_graph,
+               "Capture all steps and the final evaluation once per call (GPU only)");
   CLI::Option* no_telemetry =
       app.add_flag("--no-telemetry", options.no_telemetry, "Do not start nvidia-smi (GPU only)");
   CLI::Option* lt_candidates =
@@ -1428,6 +1428,9 @@ int main(int argc, char** argv) {
     if (const int status = apply_affinity(options.affinity); status != kExitOk) {
       return status;
     }
+  }
+  if (options.cuda_graph && !gpu_variant_of(options.variant)) {
+    return usage_error("--cuda-graph requires a GPU variant");
   }
   if (options.variant.starts_with("g6-") && options.algo != "bsb") {
     return usage_error("--variant " + options.variant + " requires --algo bsb");

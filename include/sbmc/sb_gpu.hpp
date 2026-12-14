@@ -56,7 +56,14 @@
 //
 // G6 (phase 18): ballistic dynamics with J x in FP32, TF32, FP16 or BF16 via cuBLASLt.
 // Accumulation, field and x/y are FP32. J sign(x) is a separate, exact energy product.
+//
+// G7 (phase 18), optional for G1-G6: capture all steps and the final evaluation on the
+// engine stream. Preparation includes capture and instantiation (graph_ms). Run launches
+// this graph once and waits for it. Initialization and checks stay outside the graph.
+// G1 adds 32 MiB to (i) for a private cuBLAS workspace only when capture is enabled.
 #pragma once
+
+#include <cstdint>
 
 #include <string>
 
@@ -86,6 +93,9 @@ struct SbGpuReport {
   // index of the chosen tile shape (kSbTileConfigs of src/gpu/sb_tile.hpp).
   int chosen = 0;
   double tuning_ms = 0.0;
+  bool graph = false;
+  std::int64_t graph_nodes = 0;
+  double graph_ms = 0.0;  // capture and instantiation, included in prep_ms
 };
 
 enum class SbGpuCheck { device, host };
@@ -127,6 +137,7 @@ struct SbGpuOptions {
   int wmma_config = -1;                       // -1: measured in prep; 0..K-1: forced
   int spmm_alg = -1;                          // G5: -1 measures candidates, 0..2 force CSR_ALG1..3.
   SbPrecision precision = SbPrecision::fp32;  // G6 only, ignored by all other products.
+  bool cuda_graph = false;                    // G7, all products. Requires trace_steps == 0.
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -142,6 +153,8 @@ struct SbGpuOptions {
 // cuts for all replicas, as before. threads is the host check team, requested as the minimum
 // of the selected replica count and T_req (check_threads or omp_get_max_threads() at entry).
 //
+// For all products below, the last check of (c), after product-specific options, is
+// trace_steps == 0 when cuda_graph is true (trace copies go to host memory).
 // Preconditions, checked in this order and before any large allocation on the host or on the GPU
 // (InvalidArgument, with a message that starts with "run_sb_gpu_fp32: "; the errors of the public
 // functions called in (e) and (g) keep their own text after this prefix):
