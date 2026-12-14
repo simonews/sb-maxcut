@@ -188,7 +188,8 @@ function(sbmc_add_python_test name label)
     set(_sbmc_command "${_sbmc_python}" -I -B "${CMAKE_CURRENT_SOURCE_DIR}/python/${name}.py"
                       ${_sbmc_ARGS})
   else()
-    set(_sbmc_command bash -c "echo '${name}: no Python interpreter: run scripts/setup_python.sh, then configure again' && exit 77")
+    set(_sbmc_command bash -c "echo '${name}: no Python interpreter: run \
+scripts/setup_python.sh, then configure again' && exit 77")
   endif()
   if(_sbmc_WORKING_DIRECTORY)
     add_test(NAME ${name} COMMAND ${_sbmc_command} WORKING_DIRECTORY "${_sbmc_WORKING_DIRECTORY}")
@@ -276,6 +277,8 @@ sbmc_add_python_test(test_sbmc_e11 cpu
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e11")
 sbmc_add_python_test(test_sbmc_e8 cpu
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e8")
+sbmc_add_python_test(test_sbmc_e12 cpu
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e12")
 sbmc_add_python_test(test_sbmc_e10 cpu
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e10")
 sbmc_add_python_test(test_sbmc_sbref python
@@ -519,6 +522,18 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_ballistic COMMAND test_sb_ballistic)
   set_tests_properties(test_sb_ballistic PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_ballistic>")
+
+  add_executable(test_sb_stream gpu/test_sb_stream.cu)
+  set_target_properties(test_sb_stream PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_stream PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_stream PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_stream COMMAND test_sb_stream)
+  set_tests_properties(test_sb_stream PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_stream>")
 
   add_executable(test_sb_graph gpu/test_sb_graph.cu)
   set_target_properties(test_sb_graph PROPERTIES RUNTIME_OUTPUT_DIRECTORY

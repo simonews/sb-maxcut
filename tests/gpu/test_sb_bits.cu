@@ -695,10 +695,12 @@ void part_h_preconditions(bool has_gpu) {
   expect_invalid(kH, "PRE order (b) before (c)", run(four, ballistic, o),
                  prefix + "only dSB (bSB on the GPU: phase 18)");
   // (d), (e).
-  expect_invalid(kH, "PRE (d) dense 32769", run(DenseSpinGlass{32769, 1}, ok),
-                 prefix + "n = 32769: the final check", Match::prefix);
+  if (!has_gpu) {
+    expect_invalid(kH, "PRE (h) dense 32769", run(DenseSpinGlass{32769, 1}, ok),
+                   prefix + "no CUDA device (or no usable driver)");
+  }
   o = bit_options(SbBitEncoding::automatic, 3);
-  expect_invalid(kH, "PRE order (c) before (d)", run(DenseSpinGlass{32769, 1}, ok, o),
+  expect_invalid(kH, "PRE (c) large dense", run(DenseSpinGlass{32769, 1}, ok, o),
                  prefix + "bit_config = 3 is outside [-1, 2]");
   expect_invalid(
       kH, "PRE (e) invalid edge", run(Graph{3, {Edge{1, 1, 1}}}, ok),

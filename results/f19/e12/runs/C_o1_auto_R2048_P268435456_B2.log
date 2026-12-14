@@ -1,0 +1,1 @@
+sbmc_run: /home/simone/projects/sb-maxcut/src/gpu/resources.hpp:190: CUDA error 2 (cudaErrorMemoryAllocation: out of memory) in 'run_sb_gpu_stream: pinned panel 245 MiB, total 8334 MiB: cudaMallocHost(&raw, bytes)'

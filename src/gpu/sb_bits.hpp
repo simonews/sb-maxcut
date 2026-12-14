@@ -190,6 +190,7 @@ class BitsProduct {
  public:
   using S = std::int8_t;
   using F = std::int32_t;
+  static constexpr bool kOwnRows = true;
   static constexpr const char* kRun = "run_sb_gpu_bits";
   struct Plan {
     SbBitEncoding encoding = SbBitEncoding::two_bit;  // the effective encoding

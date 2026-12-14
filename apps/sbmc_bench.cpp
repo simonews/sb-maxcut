@@ -8,7 +8,12 @@
 //   sbmc_bench layout [--gset DIR] [--components product,update,transpose,pack] and the same
 //              common options
 //
-// Protocol of every point: warm-up with the same work until --warmup-ms have passed (at least one
+//   sbmc_bench pinned [--max-gib 14] [--quick] [--device D] [--out FILE] [--notes TEXT]
+// Standalone pinned probe (excluded from all): allocation limits, isolated and concurrent
+// H2D and INT8 GEMM. One warm-up and five samples. Quick limits allocations to 1 GiB and
+// uses a smaller GEMM. Micro schema 1 keeps GOP/s, divide by 1000 for TOP/s.
+//
+// Other points: warm-up with the same work until --warmup-ms have passed (at least one
 // repetition; the GPU starts from an idle state), then repetitions until there are at least
 // --min-reps of them and at least --min-time-ms have passed (wall clock); the time of every
 // repetition comes from two CUDA events around the work (from the host clock for the launch
@@ -123,6 +128,7 @@
 #include "gpu/check.hpp"
 #include "gpu/gpu_sampler.hpp"
 #include "gpu/resources.hpp"
+#include "gpu/sb_int8.hpp"
 
 #ifndef SBMC_CUDA_COMPILER_VERSION
 #define SBMC_CUDA_COMPILER_VERSION "unknown"
@@ -235,6 +241,7 @@ struct Options {
   std::string bench;
   int device = 0;
   bool quick = false;
+  int max_gib = 14;
   int warmup_ms = 500;
   int min_time_ms = 1000;
   int min_reps = 5;
@@ -515,6 +522,8 @@ class Runner {
       bandwidth();
     } else if (which == "pcie") {
       pcie();
+    } else if (which == "pinned") {
+      pinned();
     } else if (which == "compute") {
       compute();
     } else if (which == "launch") {
@@ -606,7 +615,8 @@ class Runner {
 
   void record(std::string_view bench_name, std::string_view kernel,
               std::optional<std::size_t> size_bytes, std::optional<double> bytes,
-              std::optional<double> ops, const Measured& measured, bool check) {
+              std::optional<double> ops, const Measured& measured, bool check,
+              const std::string& detail = {}) {
     sbmc::gpu::TelemetryWindow window;
     bool telemetry = false;
     if (sampler_ != nullptr) {
@@ -666,7 +676,7 @@ class Runner {
                       : std::string());
     row.push_back(telemetry ? std::to_string(window.samples) : std::string());
     row.push_back(check ? "PASS" : "FAIL");
-    row.push_back(options_.notes);
+    row.push_back(detail.empty() ? options_.notes : options_.notes + " stop=" + detail);
     if (!options_.out.empty()) {
       append_row(options_.out, header_, kMicroSchema, row);
     }
@@ -783,6 +793,163 @@ class Runner {
           return rep;
         },
         0);
+  }
+
+  // Probe allocations separately. The cap leaves at least one GiB of available host RAM.
+  void pinned_allocations() {
+    constexpr std::size_t gib = 1024 * kMiB, chunk = gib / 4;
+    std::ifstream mem("/proc/meminfo");
+    std::size_t available = 0;
+    for (std::string key; mem >> key;) {
+      if (key == "MemAvailable:") {
+        mem >> available;
+        break;
+      }
+      std::string rest;
+      std::getline(mem, rest);
+    }
+    if (!available) {
+      throw sbmc::IoError("cannot read MemAvailable from /proc/meminfo");
+    }
+    const auto limit = (options_.quick ? 1 : options_.max_gib) * gib;
+    const auto cap = std::min(limit, available * 1024 - std::min(gib, available * 1024));
+    std::size_t total = 0;
+    Measured chunks;
+    chunks.first = Clock::now();
+    std::string reason = "cap";
+    {
+      std::vector<PinnedBuffer<unsigned char>> blocks;
+      while (total + chunk <= cap) {
+        try {
+          blocks.emplace_back(chunk);
+          total += chunk;
+        } catch (const sbmc::GpuError& e) {
+          reason = e.what();
+          sbmc::gpu::detail::forget_release_error(static_cast<cudaError_t>(e.code()));
+          break;
+        }
+      }
+      chunks.last = Clock::now();
+      chunks.ms.push_back(ms_since(chunks.first));
+    }
+    record("pinned", "alloc_chunks", total, {}, {}, chunks, total >= gib, reason);
+
+    Measured single;
+    single.first = Clock::now();
+    auto size = total;
+    while (size) {
+      try {
+        PinnedBuffer<unsigned char> block(size);
+        break;
+      } catch (const sbmc::GpuError& e) {
+        sbmc::gpu::detail::forget_release_error(static_cast<cudaError_t>(e.code()));
+        size -= std::min(size, gib);
+      }
+    }
+    single.last = Clock::now();
+    single.ms.push_back(ms_since(single.first));
+    record("pinned", "alloc_single", size, {}, {}, single, size != 0);
+  }
+
+  void pinned() {
+    pinned_allocations();
+    constexpr std::size_t bytes = 256 * kMiB;
+    constexpr auto words = bytes / sizeof(std::uint32_t);
+    PinnedBuffer<std::uint32_t> host(words);
+    DeviceBuffer<std::uint32_t> dst(words);
+    std::iota(host.data(), host.data() + words, std::uint32_t{0});
+    const auto iota = [](std::size_t j) { return static_cast<std::uint32_t>(j); };
+    const std::int64_t n = options_.quick ? 4096 : 20096;
+    const int r = options_.quick ? 256 : 1024;
+    const double ops = 2.0 * n * n * r;
+    DeviceBuffer<std::int8_t> j(n * n), signs(n * r);
+    DeviceBuffer<std::int32_t> f(n * r);
+    sbmc::gpu::CublasLtHandle handle;
+    sbmc::gpu::LtInt8Field field(handle.get(), n, r, 8);
+    DeviceBuffer<unsigned char> workspace(sbmc::gpu::kSbInt8WorkspaceBytes);
+    sbmc::gpu::Stream copy;
+    SBMC_CUDA_CHECK(cudaMemsetAsync(j.data(), 1, j.bytes(), stream()));
+    SBMC_CUDA_CHECK(cudaMemsetAsync(signs.data(), 1, signs.bytes(), stream()));
+    synchronize();
+    const auto transfer = [&] {
+      SBMC_CUDA_CHECK(
+          cudaMemcpyAsync(dst.data(), host.data(), bytes, cudaMemcpyHostToDevice, copy.get()));
+    };
+    const auto gemm = [&] {
+      field.run(0, j.data(), signs.data(), f.data(), workspace.data(), stream());
+    };
+    const auto correct = [&] {
+      std::vector<std::int32_t> out(f.size());
+      to_host(out.data(), f.data(), f.bytes());
+      return std::all_of(out.begin(), out.end(), [n](auto x) { return x == n; });
+    };
+    const auto isolated = [](cudaStream_t queue, const auto& op) {
+      sbmc::gpu::EventTimer timer;
+      Measured result;
+      op();
+      SBMC_CUDA_CHECK(cudaStreamSynchronize(queue));
+      result.first = Clock::now();
+      for (int i = 0; i < 5; ++i) {
+        timer.start(queue);
+        op();
+        timer.stop(queue);
+        result.ms.push_back(timer.elapsed_ms());
+        result.ok = result.ok && result.ms.back() > 0;
+      }
+      result.last = Clock::now();
+      return result;
+    };
+    const auto h2d = isolated(copy.get(), transfer);
+    record("pinned", "h2d_alone", bytes, bytes, {}, h2d,
+           h2d.ok && device_words_are(dst.data(), words, iota));
+    const auto solo = isolated(stream(), gemm);
+    record("pinned", "gemm_alone", j.bytes(), {}, ops, solo, solo.ok && correct());
+    if (!solo.ok || !h2d.ok) {
+      throw sbmc::Error("invalid isolated timings for pinned probe");
+    }
+
+    // Match the durations of the two batches using the isolated medians. Enqueue both
+    // before waiting for either stop event. Store time per copy and per GEMM, respectively.
+    const auto copy_ms = quantile(sorted_copy(h2d.ms), 0.5);
+    const auto gemm_ms = quantile(sorted_copy(solo.ms), 0.5);
+    constexpr int copies = 4;
+    const int products =
+        static_cast<int>(std::clamp(copies * copy_ms / gemm_ms + 0.5, 1.0, 100000.0));
+    sbmc::gpu::EventTimer copy_timer, gemm_timer;
+    Measured transfers, products_time;
+    SBMC_CUDA_CHECK(cudaMemsetAsync(dst.data(), 0, bytes, copy.get()));
+    SBMC_CUDA_CHECK(cudaMemsetAsync(f.data(), 0, f.bytes(), stream()));
+    for (int rep = 0; rep < 6; ++rep) {
+      if (rep == 1) {
+        transfers.first = products_time.first = Clock::now();
+      }
+      copy_timer.start(copy.get());
+      for (int i = 0; i < copies; ++i) {
+        transfer();
+      }
+      copy_timer.stop(copy.get());
+      gemm_timer.start(stream());
+      for (int i = 0; i < products; ++i) {
+        gemm();
+      }
+      gemm_timer.stop(stream());
+      const double a = copy_timer.elapsed_ms() / copies;
+      const double b = gemm_timer.elapsed_ms() / products;
+      if (rep > 0) {
+        transfers.ms.push_back(a);
+        products_time.ms.push_back(b);
+        transfers.ok = transfers.ok && a > 0;
+        products_time.ok = products_time.ok && b > 0;
+      }
+    }
+    transfers.last = products_time.last = Clock::now();
+    record("pinned", "h2d_during_gemm", bytes, bytes, {}, transfers,
+           transfers.ok && device_words_are(dst.data(), words, iota));
+    record("pinned", "gemm_during_h2d", j.bytes(), {}, ops, products_time,
+           products_time.ok && correct());
+    std::printf("PINNED n=%lld R=%d gemm_alone_tops=%.6f gemm_during_h2d_tops=%.6f\n",
+                static_cast<long long>(n), r, ops / gemm_ms / 1e9,
+                ops / quantile(sorted_copy(products_time.ms), 0.5) / 1e9);
   }
 
   void pcie() {
@@ -1981,9 +2148,14 @@ int main(int argc, char** argv) {
       "columns of the CSV are described at the top of apps/sbmc_bench.cpp.");
   const CLI::Validator decimal = decimal_integer();
   app.add_option("bench", options.bench,
-                 "bandwidth, pcie, compute, launch, all (the four) or layout")
+                 "bandwidth, pcie, compute, launch, all (the four), layout or pinned")
       ->required()
-      ->check(CLI::IsMember({"bandwidth", "pcie", "compute", "launch", "all", "layout"}));
+      ->check(CLI::IsMember({"bandwidth", "pcie", "compute", "launch", "all", "layout", "pinned"}));
+  auto* max_gib =
+      app.add_option("--max-gib", options.max_gib, "Pinned allocation cap in GiB (1 with --quick)")
+          ->capture_default_str()
+          ->transform(decimal)
+          ->check(CLI::PositiveNumber);
   app.add_option("--device", options.device, "CUDA device")
       ->capture_default_str()
       ->type_name("D")
@@ -1991,7 +2163,7 @@ int main(int argc, char** argv) {
       ->check(CLI::Range(0, 1023));
   app.add_flag("--quick", options.quick,
                "Small arrays (at most 64 MiB) and short times, for the tests; layout: N 1031, G22, "
-               "R 1, 4, 33");
+               "R 1, 4, 33; pinned: 1 GiB cap, 256 MiB copies");
   CLI::Option* warmup = app.add_option("--warmup-ms", options.warmup_ms,
                                        "Warm-up of every point, in ms (20 with --quick)")
                             ->capture_default_str()
@@ -2045,6 +2217,9 @@ int main(int argc, char** argv) {
     return app.exit(e) == kExitPass ? kExitPass : kExitUsage;
   }
   const bool layout = options.bench == "layout";
+  if (max_gib->count() && options.bench != "pinned") {
+    return usage_error("--max-gib requires pinned");
+  }
   if (!layout && (gset->count() > 0 || components->count() > 0)) {
     return usage_error("--gset and --components apply only to layout");
   }

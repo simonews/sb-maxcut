@@ -1,0 +1,35 @@
+F19R2 2026-12-14T13:10:37Z branch=fase-19 commit=3e4cfd1 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS  POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (46/46, skipped 0, warnings 0, 104 s)
+BUILD_cpu: PASS (46/46, skipped 0, warnings 0, 104 s)
+BUILD_cuda-strict: PASS (67/67, skipped 0, warnings 0, 328 s)
+BUILD_cuda: PASS (67/67, skipped 0, warnings 0, 296 s)
+TEST_SB_STREAM_cuda-strict: PASS (H=31/31 EQ=26/26 REP=2/2 CHK=2/2 G4=1/1 BIG=0/0; exit 0)
+TEST_SB_STREAM_cuda: PASS (H=31/31 EQ=26/26 REP=2/2 CHK=2/2 G4=1/1 BIG=0/0; exit 0)
+REGRESSIONS: PASS
+SANITIZER_memcheck_g4: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+E12_RUNS: 60 configurations, reused 0, skipped 1
+EQ_E12: PASS
+E12A R=1 g2=6.13085 zero=83.959 auto=6.0067 copy=79.44231 overlap=0.9462036
+E12A R=16 g2=6.28335 zero=83.90535 auto=6.0969 copy=79.44231 overlap=0.9468086
+E12A R=64 g2=6.3993 zero=84.05495 auto=6.42835 copy=79.44231 overlap=0.9451235
+E12A R=256 g2=10.35345 zero=83.8566 auto=11.35875 copy=79.44231 overlap=0.947359
+E12A R=512 g2=17.68475 zero=84.00675 auto=18.39885 copy=79.44231 overlap=0.9456658
+E12A R=1024 g2=32.1185 zero=84.3974 auto=34.42955 copy=79.44231 overlap=0.9412886
+E12A R=1536 g2=46.5818 zero=84.30955 auto=48.04755 copy=79.44231 overlap=0.9422694
+E12A R=2048 g2=61.11935 zero=84.4376 auto=63.02655 copy=79.44231 overlap=0.9408404
+E12A R=3072 g2=90.0248 zero=99.19905 auto=92.294 copy=79.44231 overlap=0.930392
+E12A R=4096 g2=118.9676 zero=128.7272 auto=121.5631 copy=79.44231 overlap=0.9443459
+E12A R=6144 g2=177.0217 zero=188.4985 auto=181.5539 copy=79.44231 overlap=0.9631583
+E12A R=8192 g2=235.0231 zero=246.3419 auto=244.6125 copy=79.44231 overlap=0.9929801
+E12_RSTAR measured=2619.358 r10=3072 model=2660.499 B=12.88986 P=68.5869
+E12B R=1 zero=536.5824 auto=179.2719 g4=15.8274
+E12B R=64 zero=526.5331 auto=177.2862 g4=19.6501
+E12B R=256 zero=527.9631 auto=201.2218 g4=68.4381
+E12B R=1024 zero=531.1976 auto=291.9198 g4=270.4172
+E12B R=2048 zero=538.1553 auto=400.6445 g4=540.5175
+E12C R=1 ms=465.4471 resident=17/40 pinned_mib=5400.688
+E12C R=1024 ms=597.3699 resident=11/40 pinned_mib=6866.938
+E12C R=2048 ms=NA resident=NA/NA pinned_mib=NA
+E12_DONE
+F19R2_VERDICT: PASS (total 3578 s; full logs: /home/simone/sbmc_logs/f19r2/)

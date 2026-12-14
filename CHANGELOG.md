@@ -3,6 +3,49 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F19-R2] - 2026-12-14
+
+### Added
+
+- E12 laptop campaign with per-configuration recovery, memory skips and exact comparisons
+  of best and mean cuts. Estimate the transfer crossover and report panel and residency costs.
+- Synthetic analysis tests and a bitwise comparison of G4 and O1 on 40,000 dense spins.
+
+### Changed
+
+- Warm up the first O1 candidate on panel zero before tuning, within the preparation time.
+- Let G4 build dense matrices in panels and check cuts directly, removing the 32,768-spin
+  dense limit. Separate row ownership from the optional product shape check.
+
+### Notes
+
+- CPU and CPU-strict passed 46/46 each. Expected counts for CUDA and T4 are 67 and 64,
+  or 75 and 72 with MPI and NCCL. The laptop workflow was tested with simulated tools.
+- CUDA builds, device tests, compute-sanitizer and E12 hardware measurements were not run here.
+
+## [F19-R1] - 2026-12-14
+
+### Added
+
+- O1 for discrete SB. Keep a prefix of INT8 row panels on the GPU and stream the rest
+  from pinned memory through two or three slots. Reuse the G2 updates and INT32 field.
+- A standalone pinned memory probe for allocation capacity and isolated and concurrent
+  H2D and INT8 GEMM throughput. Keep the six rows in micro schema 1.
+- Host plan tests, bitwise G2 comparisons, a large sampled field check and laptop validation.
+
+### Changed
+
+- Allow a product to own its rows and check its field span. O1 validates dense cuts directly.
+- Expose o1 placement and isolated panel timings in the API and sbmc_run reports.
+  Keep existing products, kernels, CSV schemas and the sbmc_bench all selection unchanged.
+
+### Notes
+
+- CPU and CPU-strict passed 45/45 each. Expected counts are 66 for CUDA and 63 for T4,
+  or 74 and 71 with MPI and NCCL. The host FIFO emulation and simulated laptop checks passed.
+- No CUDA toolkit, GPU or clang-format here. CUDA, T4 and multi-GPU builds, hardware tests,
+  compute-sanitizer, pinned capacity and throughput measurements remain unverified.
+
 ## [F18-R3] - 2026-12-14
 
 ### Added

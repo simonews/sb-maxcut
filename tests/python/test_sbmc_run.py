@@ -870,6 +870,22 @@ def main() -> int:
     out_relative = ["--out", os.path.relpath(workdir / "unused.csv", root)]
     replica_out = ["--replica-out", str(workdir / "unused_replicas.csv")]
     sa_usage_cases = [
+        ("o1 bsb", four + ["--algo", "bsb", *base[2:], "--variant", "o1"],
+         "--variant o1 requires --algo dsb"),
+        ("panel with g2", four + base + ["--variant", "g2", "--panel-bytes", "1"],
+         "--panel-bytes requires --variant o1"),
+        ("buffers with c1", four + base + ["--variant", "c1", "--stream-buffers", "2"],
+         "--stream-buffers requires --variant o1"),
+        ("resident with g2", four + base + ["--variant", "g2", "--resident-bytes", "0"],
+         "--resident-bytes requires --variant o1"),
+        ("graph with o1", four + base + ["--variant", "o1", "--cuda-graph"],
+         "--cuda-graph is not available with o1"),
+        ("bad panel", four + base + ["--variant", "o1", "--panel-bytes", "0"],
+         "--panel-bytes must be in [1, 2^30]"),
+        ("bad buffers", four + base + ["--variant", "o1", "--stream-buffers", "1"],
+         "--stream-buffers must be 2 or 3"),
+        ("bad resident", four + base + ["--variant", "o1", "--resident-bytes", "-1"],
+         "--resident-bytes must be auto or a nonnegative integer"),
         ("--cuda-graph with c1", four + base + ["--variant", "c1", "--cuda-graph"],
          "--cuda-graph requires a GPU variant"),
         ("--sweeps missing with sa", four + sa[:4] + sa[6:], "--sweeps is required with --algo sa"),
@@ -904,7 +920,7 @@ def main() -> int:
          "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
          "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
-         "g6-bf16}"),
+         "g6-bf16,o1}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -936,6 +952,8 @@ def main() -> int:
                                "--lt-candidates", "1"], "--lt-candidates requires --variant g2"))
     else:
         sa_usage_cases.extend([
+            ("o1 without CUDA", four + base + ["--variant", "o1"],
+             "--variant o1 requires a CUDA build (SBMC_ENABLE_CUDA)"),
             ("g2 without CUDA", four + base + ["--variant", "g2"],
              "--variant g2 requires a CUDA build (SBMC_ENABLE_CUDA)"),
             ("lt with g1 without CUDA", four + base + ["--variant", "g1", "--lt-candidates", "1"],

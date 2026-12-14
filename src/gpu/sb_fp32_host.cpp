@@ -1,3 +1,6 @@
+// O1 owns its rows. The product builds resident and pinned panels and streams the latter
+// into the same INT32 field used by G2. No full host J is needed for dense validation.
+//
 // G6 instantiates the same engine for bSB. Its product and launches live in sb_ballistic*.
 // It uses a separate sign product for every evaluation and an immediate copy of the best
 // signs. The double buffering and delayed copy described below apply to dSB only.
@@ -68,6 +71,7 @@
 #include "gpu/sb_int8.hpp"
 #include "gpu/sb_rows.hpp"
 #include "gpu/sb_sparse.hpp"
+#include "gpu/sb_stream.hpp"
 #include "gpu/sb_tile.hpp"
 #include "gpu/sb_wmma.hpp"
 
@@ -512,6 +516,17 @@ static void check_int8_weights(const Instance& inst, const char* function, bool 
   }
 }
 
+// Share G2's weight checks and diagnostics without imposing its single-matrix span limit.
+StreamProduct::Plan StreamProduct::check_instance(const Instance& inst, const SbGpuOptions& o) {
+  check_int8_weights(inst, kRun);
+  const auto norm = coupling_row_norm_max(inst);
+  if (norm > INT32_MAX) {
+    invalid_run(kRun, "L = max_i sum_j |J_ij| = " + std::to_string(norm) +
+                          " exceeds 2^31 - 1: the INT32 product would not be exact");
+  }
+  return {o.stream_panel_bytes, o.stream_buffers, o.stream_resident_bytes};
+}
+
 DeviceBuffer<std::int8_t> upload_dense_j_int8(const Instance& inst, std::int64_t n_pad,
                                               std::span<const std::int8_t> dense_rows) {
   constexpr const char* fn = "upload_dense_j_int8";
@@ -704,6 +719,14 @@ template <class P>
 concept Ballistic = requires { requires P::kBallistic; };
 
 template <class P>
+concept OwnRowsProduct = requires { requires P::kOwnRows; };
+
+template <class P>
+concept ShapeCheckedProduct = requires(typename P::Plan& plan, std::int64_t n, const SbParams& p) {
+  P::check_shape(plan, n, p);
+};
+
+template <class P>
 concept RowMajorProduct = requires { requires P::kRowMajor; };
 
 template <class P>
@@ -755,15 +778,22 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   }
   // (d) - (g): the instance.
   const auto* dense = std::get_if<DenseSpinGlass>(&inst);
-  if (dense != nullptr && dense->n > kMaxDenseSpins) {
-    invalid_run(
-        kRun,
-        "n = " + std::to_string(dense->n) +
-            ": the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts "
-            "n <= 32768");
+  if constexpr (!OwnRowsProduct<Product>) {
+    if (dense != nullptr && dense->n > kMaxDenseSpins) {
+      invalid_run(
+          kRun,
+          "n = " + std::to_string(dense->n) +
+              ": the final check uses the INT8 rows of a DenseSpinGlass on the host and accepts "
+              "n <= 32768");
+    }
   }
   const std::int64_t total = with_run_prefix(kRun, [&] { return total_weight(inst); });
-  const typename Product::Plan plan = Product::check_instance(inst, options);
+  using Plan = typename Product::Plan;
+  std::conditional_t<ShapeCheckedProduct<Product>, Plan, const Plan> plan =
+      Product::check_instance(inst, options);
+  if constexpr (ShapeCheckedProduct<Product>) {
+    Product::check_shape(plan, sb_fp32_padded(spins_of(inst)), params);
+  }
   const float c0 =
       params.c0 > 0.0f ? params.c0 : with_run_prefix(kRun, [&] { return auto_c0(inst); });
   // (h) - (i): the device, with (h0) before (h) and (h1) after it for the products that have them.
@@ -810,9 +840,11 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   const std::size_t elements = un_pad * ur;
 
   std::vector<std::int8_t> dense_rows;
-  if (dense != nullptr) {
-    dense_rows.resize(un * un_pad);
-    dense_rows_int8(*dense, 0, n, n_pad, dense_rows);
+  if constexpr (!OwnRowsProduct<Product>) {
+    if (dense != nullptr) {
+      dense_rows.resize(un * un_pad);
+      dense_rows_int8(*dense, 0, n, n_pad, dense_rows);
+    }
   }
   const Stream stream;
   Product product(inst, plan, n_pad, replicas, options, dense_rows, stream.get());
@@ -1055,13 +1087,19 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
     selected = detail::host_check_replicas(cuts);
   }
   if (energy_mismatch < 0 && dense != nullptr) {
-    const std::span<const std::int8_t> rows(dense_rows);
-    result.threads = check_cuts(
-        result, threads_requested,
-        [&](std::span<const Spin> s) {
-          return sbmc::detail::cut_dense_rows_unchecked(rows, n, n_pad, s);
-        },
-        status, selected);
+    if constexpr (OwnRowsProduct<Product>) {
+      result.threads = check_cuts(
+          result, threads_requested, [&](std::span<const Spin> s) { return cut_direct(*dense, s); },
+          status, selected);
+    } else {
+      const std::span<const std::int8_t> rows(dense_rows);
+      result.threads = check_cuts(
+          result, threads_requested,
+          [&](std::span<const Spin> s) {
+            return sbmc::detail::cut_dense_rows_unchecked(rows, n, n_pad, s);
+          },
+          status, selected);
+    }
   } else if (energy_mismatch < 0) {
     const Graph& g = std::get<Graph>(inst);
     result.threads = check_cuts(
@@ -1148,6 +1186,11 @@ SbResult run_sb_gpu_wmma(const Instance& inst, const SbParams& params, const SbG
 SbResult run_sb_gpu_sparse(const Instance& inst, const SbParams& params,
                            const SbGpuOptions& options, int trace_steps) {
   return run_engine<SparseProduct>(inst, params, options, trace_steps);
+}
+
+SbResult run_sb_gpu_stream(const Instance& inst, const SbParams& params,
+                           const SbGpuOptions& options, int trace_steps) {
+  return run_engine<StreamProduct>(inst, params, options, trace_steps);
 }
 
 }  // namespace sbmc::gpu

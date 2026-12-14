@@ -61,6 +61,11 @@
 // engine stream. Preparation includes capture and instantiation (graph_ms). Run launches
 // this graph once and waits for it. Initialization and checks stay outside the graph.
 // G1 adds 32 MiB to (i) for a private cuBLAS workspace only when capture is enabled.
+//
+// O1 (phase 19): exact INT8 dSB with a resident prefix of J and pinned host panels.
+// Two or three device slots overlap copies on a second stream with the panel products.
+// Preparation includes placement, tuning and isolated timings. Run includes all step and
+// final evaluation transfers. The device energy check, with its transfers, stays in check.
 #pragma once
 
 #include <cstdint>
@@ -96,6 +101,13 @@ struct SbGpuReport {
   bool graph = false;
   std::int64_t graph_nodes = 0;
   double graph_ms = 0.0;  // capture and instantiation, included in prep_ms
+  std::int64_t stream_panels = 0;
+  std::int64_t stream_panel_rows = 0;
+  std::int64_t stream_resident_panels = 0;
+  int stream_buffers = 0;
+  std::int64_t stream_pinned_bytes = 0;
+  double stream_copy_ms = 0.0;   // one full panel, isolated H2D (zero if fully resident)
+  double stream_panel_ms = 0.0;  // chosen full panel product, isolated
 };
 
 enum class SbGpuCheck { device, host };
@@ -138,6 +150,10 @@ struct SbGpuOptions {
   int spmm_alg = -1;                          // G5: -1 measures candidates, 0..2 force CSR_ALG1..3.
   SbPrecision precision = SbPrecision::fp32;  // G6 only, ignored by all other products.
   bool cuda_graph = false;                    // G7, all products. Requires trace_steps == 0.
+  // O1 only. Other products ignore these options.
+  std::int64_t stream_panel_bytes = std::int64_t{1} << 28;  // [1, 2^30], at least 128 rows
+  int stream_buffers = 2;                                   // 2 or 3
+  std::int64_t stream_resident_bytes = -1;  // -1 automatic, 0 none, positive: upper bound
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -210,7 +226,8 @@ SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
 //   (a) those of run_sb_sequential on parameters and trace_steps, in the same order;
 //   (b) algorithm discrete; (c) device >= 0, check_threads >= 0, 1 <= lt_candidates <= 8 (the
 //       texts of G2; then ignored), bit_encoding one of the three values, -1 <= bit_config <= 2,
-//       bit_config 0 only with replicas <= 32; (d) n <= 32768 for DenseSpinGlass;
+//       bit_config 0 only with replicas <= 32;
+//   (d) no dense size cap (phase 19): J is built by panels, the host check uses cut_direct;
 //   (e) total_weight(inst), once; (f) for a Graph |w| = 1 on every edge ("weights must be +1 or -1
 //       for the bit product"), then, with one_bit, a complete matrix (a DenseSpinGlass, or a Graph
 //       with n (n - 1) / 2 edges); (g) c0 as G2; (h) at least one CUDA device ("no CUDA device")
@@ -289,5 +306,14 @@ SbResult run_sb_gpu_sparse(const Instance& inst, const SbParams& params,
 // modes as G2. Dense product cost O(N_pad^2 R) per step and per sign evaluation.
 SbResult run_sb_gpu_ballistic(const Instance& inst, const SbParams& params,
                               const SbGpuOptions& options = {}, int trace_steps = 0);
+
+// O1: G2's contract and bitwise result (except times and threads), with the prefix
+// "run_sb_gpu_stream: ". In (c) after lt_candidates check stream_panel_bytes, stream_buffers,
+// stream_resident_bytes, then reject CUDA Graphs. No dense size cap in (d): generate J by
+// panels and use cut_direct for the host check. In (f) check G2 weights and row norm, then
+// 4 N_pad R <= 2^31 - 1 instead of the J size. In (i) check the device plan (zero resident
+// panels for automatic placement). Pinned allocation errors report panel and total MiB.
+SbResult run_sb_gpu_stream(const Instance& inst, const SbParams& params,
+                           const SbGpuOptions& options, int trace_steps = 0);
 
 }  // namespace sbmc::gpu

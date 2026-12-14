@@ -1,0 +1,30 @@
+F19R1 2026-12-14T11:18:28Z branch=fase-19 commit=3bb9667 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS  POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (45/45, skipped 0, warnings 0, 102 s)
+BUILD_cpu: PASS (45/45, skipped 0, warnings 0, 102 s)
+BUILD_cuda-strict: PASS (66/66, skipped 0, warnings 0, 314 s)
+BUILD_cuda: PASS (66/66, skipped 0, warnings 0, 291 s)
+TEST_SB_STREAM_cuda-strict: PASS (H=31/31 EQ=26/26 REP=2/2 CHK=2/2 BIG=0/0; exit 0)
+TEST_SB_STREAM_cuda: PASS (H=31/31 EQ=26/26 REP=2/2 CHK=2/2 BIG=0/0; exit 0)
+cuda-strict: SB_GPU_VERDICT: PASS SB_GRAPH_VERDICT: PASS SB_SPARSE_VERDICT: PASS SB_BALLISTIC_VERDICT: PASS
+SANITIZER_memcheck_stream: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SB_STREAM_VERDICT: PASS)
+SANITIZER_memcheck_0: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_auto: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+PINNED_CHUNKS_GIB: INFO 7.000 (PASS)
+PINNED_SINGLE_GIB: INFO 7.000 (PASS)
+H2D_ALONE_GBS: INFO 12.596 (PASS)
+H2D_DURING_GEMM_GBS: INFO 12.642 (PASS)
+GEMM_ALONE_TOPS: INFO 76.566 (PASS)
+GEMM_DURING_H2D_TOPS: INFO 71.934 (PASS)
+EQ32_o1_zero: INFO sbmc_run: stream call=2 panels=4 panel_rows=8320 resident_panels=0 buffers=2 pinned_bytes=1024000000 copy_ms=20.827 panel_ms=1.734
+EQ32_o1_auto: INFO sbmc_run: stream call=2 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.722
+EQ32: PASS ms/step g2=6.358 o1_zero=85.696 o1_auto=6.698
+BIG_N: n=100000 panels=40 resident=16 pinned_MiB=5645.06 ms/step=517.494
+BIG: PASS
+SMOKE_R1_o1_zero: INFO sbmc_run: stream call=4 panels=4 panel_rows=8320 resident_panels=0 buffers=2 pinned_bytes=1024000000 copy_ms=20.689 panel_ms=1.648
+SMOKE_R1_o1_auto: INFO sbmc_run: stream call=4 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.650
+SMOKE_R1: INFO ms/step g2=5.878 o1_zero=84.161 o1_auto=6.682
+SMOKE_R1024_o1_zero: INFO sbmc_run: stream call=4 panels=4 panel_rows=8320 resident_panels=0 buffers=2 pinned_bytes=1024000000 copy_ms=20.652 panel_ms=16.703
+SMOKE_R1024_o1_auto: INFO sbmc_run: stream call=4 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=8.920
+SMOKE_R1024: INFO ms/step g2=32.221 o1_zero=83.792 o1_auto=34.777
+F19R1_VERDICT: PASS (total 1029 s; full logs: /home/simone/sbmc_logs/f19r1/)

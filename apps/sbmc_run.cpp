@@ -14,7 +14,7 @@
 //   sbmc_run (--instance FILE | --dense N --instance-seed S | --sparse N --density P
 //              --instance-seed S) --algo dsb|bsb|sa --replicas R [--spmm-alg auto|alg1|alg2|alg3]
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
-//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4|g5|g6-P]
+//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4|g5|g6-P|o1]
 //            [--threads T] [--a0 X]
 //            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry] [--cuda-graph]
 //            [--lt-candidates K] [--gpu-check device|host] [--bit-encoding auto|1|2]
@@ -26,6 +26,8 @@
 //   sbmc_run --print-topology [--affinity p1|p|e|all]
 //   sbmc_run --version
 //
+// O1 streams INT8 panels for dSB. Only o1 accepts --panel-bytes, --stream-buffers and
+// --resident-bytes. Each call prints the product report followed by a stream report.
 // --steps and --dt are required with dsb and bsb. CPU variants c0 and c1 support both.
 // GPU variants g1, g2, g3, g3c, g3b, g3bc, g4 and g5 require dsb.
 // G6 variants g6-fp32, g6-tf32, g6-fp16 and g6-bf16 require bsb. They support --eval-every,
@@ -202,6 +204,10 @@ struct Options {
   std::string tile_config = "auto";   // g3 and g3c: auto or a name of kSbTileConfigs
   bool no_telemetry = false;
   bool cuda_graph = false;
+  std::int64_t panel_bytes = 268435456;
+  int stream_buffers = 2;
+  std::string resident = "auto";
+  std::int64_t resident_bytes = -1;
   std::string a0 = "1";
   std::string c0 = "auto";
   int eval_every = 0;
@@ -333,7 +339,7 @@ std::vector<std::string> wmma_config_values() {
 bool gpu_variant_of(std::string_view variant) {
   return variant == "g1" || variant == "g2" || variant == "g3" || variant == "g3c" ||
          variant == "g3b" || variant == "g3bc" || variant == "g4" || variant == "g5" ||
-         variant.starts_with("g6-");
+         variant == "o1" || variant.starts_with("g6-");
 }
 
 bool has_line_break(std::string_view text) {
@@ -811,6 +817,13 @@ int run(const Options& options, bool dense) {
           opt.bit_config = bit_config_index(options.bit_config);
           return sbmc::gpu::run_sb_gpu_bits(instance, sb_params, opt);
         }
+        if (options.variant == "o1") {
+          opt.lt_candidates = options.lt_candidates;
+          opt.stream_panel_bytes = options.panel_bytes;
+          opt.stream_buffers = options.stream_buffers;
+          opt.stream_resident_bytes = options.resident_bytes;
+          return sbmc::gpu::run_sb_gpu_stream(instance, sb_params, opt);
+        }
         if (options.variant == "g2") {
           opt.lt_candidates = options.lt_candidates;
           return sbmc::gpu::run_sb_gpu_int8(instance, sb_params, opt);
@@ -841,6 +854,15 @@ int run(const Options& options, bool dense) {
                   << " candidates=" << report.candidates << " chosen=" << report.chosen
                   << " tuning_ms=" << fixed3(report.tuning_ms) << " algorithm=" << report.algorithm
                   << '\n';
+      }
+      if (options.variant == "o1") {
+        std::cerr << "sbmc_run: stream call=" << gpu_calls << " panels=" << report.stream_panels
+                  << " panel_rows=" << report.stream_panel_rows
+                  << " resident_panels=" << report.stream_resident_panels
+                  << " buffers=" << report.stream_buffers
+                  << " pinned_bytes=" << report.stream_pinned_bytes
+                  << " copy_ms=" << fixed3(report.stream_copy_ms)
+                  << " panel_ms=" << fixed3(report.stream_panel_ms) << '\n';
       }
       if (options.cuda_graph) {
         if (options.variant == "g1") {
@@ -1137,12 +1159,12 @@ int main(int argc, char** argv) {
       "--steps, --dt, --c0, "
       "--a0 nor --eval-every. Repetition k runs the solver with first_replica = k * R and the same "
       "--seed: different global replicas, hence different initial conditions. --threads only with "
-      "--variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4, g5 or g6-*; threads is the "
+      "--variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4, g5, o1 or g6-*; threads is the "
       "solver team "
       "(host check for the GPU variants, 1 for c0). "
       "--device, --no-telemetry and --gpu-check are for all GPU variants; "
       "g6-* is CUDA bsb only and reports the selected product and algorithm on stderr; "
-      "--wmma-config is g3b and g3bc only; --lt-candidates is for g2 and g6-*; "
+      "--wmma-config is g3b and g3bc only; --lt-candidates is for g2, o1 and g6-*; "
       "--tile-config is g3 and g3c only (in a CUDA build without the Tile kernels both "
       "fail in the solver, exit status 1); --bit-encoding and --bit-config are g4 only "
       "(--bit-config warp_rows needs --replicas "
@@ -1258,10 +1280,10 @@ int main(int argc, char** argv) {
                  "g2: CUDA INT8 (dsb); g3: CUDA Tile, fused product and update (dsb); g3c: CUDA "
                  "Tile product with the update kernels of the engine (dsb); g4: CUDA bit product, "
                  "XOR and popcount (dsb); g6-fp32, g6-tf32, g6-fp16, g6-bf16: "
-                 "CUDA cuBLASLt (bsb)")
+                 "CUDA cuBLASLt (bsb); o1: streamed INT8 panels (dsb, no CUDA Graphs)")
       ->capture_default_str()
       ->check(CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g3", "g3c", "g3b", "g3bc", "g4", "g5",
-                             "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16"}));
+                             "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16", "o1"}));
   CLI::Option* threads =
       app.add_option("--threads", options.threads,
                      "OpenMP threads of c1, c2 or the final check of the GPU variants (0: the "
@@ -1282,10 +1304,21 @@ int main(int argc, char** argv) {
   CLI::Option* lt_candidates =
       app.add_option("--lt-candidates", options.lt_candidates,
                      "Candidates of the cuBLASLt heuristic timed in the preparation, "
-                     "1 to 8 (g2 and g6-*)")
+                     "1 to 8 (g2, o1 and g6-*)")
           ->capture_default_str()
           ->type_name("K")
           ->transform(decimal);
+  auto* panel = app.add_option("--panel-bytes", options.panel_bytes,
+                               "O1 panel budget in bytes, 1 to 2^30 (minimum 128 rows)")
+                    ->capture_default_str()
+                    ->transform(decimal);
+  auto* buffers =
+      app.add_option("--stream-buffers", options.stream_buffers, "O1 staging buffers (2 or 3)")
+          ->capture_default_str()
+          ->transform(decimal);
+  auto* resident = app.add_option("--resident-bytes", options.resident,
+                                  "O1 device budget for J: auto, 0 or a positive byte count")
+                       ->capture_default_str();
   CLI::Option* gpu_check =
       app.add_option("--gpu-check", options.gpu_check, "Final check mode (GPU only)")
           ->capture_default_str()
@@ -1429,6 +1462,40 @@ int main(int argc, char** argv) {
       return status;
     }
   }
+  if (options.variant == "o1") {
+    if (options.algo != "dsb") {
+      return usage_error("--variant o1 requires --algo dsb");
+    }
+    if (options.cuda_graph) {
+      return usage_error("--cuda-graph is not available with o1");
+    }
+    if (options.panel_bytes < 1 || options.panel_bytes > (1LL << 30)) {
+      return usage_error("--panel-bytes must be in [1, 2^30]");
+    }
+    if (options.stream_buffers != 2 && options.stream_buffers != 3) {
+      return usage_error("--stream-buffers must be 2 or 3");
+    }
+    if (options.resident != "auto") {
+      const auto bytes = to_int64(options.resident);
+      if (!bytes || *bytes < 0 || options.resident.starts_with('-')) {
+        return usage_error("--resident-bytes must be auto or a nonnegative integer");
+      }
+      options.resident_bytes = *bytes;
+    }
+#if !SBMC_WITH_GPU
+    return usage_error("--variant o1 requires a CUDA build (SBMC_ENABLE_CUDA)");
+#endif
+  } else {
+    if (panel->count()) {
+      return usage_error("--panel-bytes requires --variant o1");
+    }
+    if (buffers->count()) {
+      return usage_error("--stream-buffers requires --variant o1");
+    }
+    if (resident->count()) {
+      return usage_error("--resident-bytes requires --variant o1");
+    }
+  }
   if (options.cuda_graph && !gpu_variant_of(options.variant)) {
     return usage_error("--cuda-graph requires a GPU variant");
   }
@@ -1552,7 +1619,7 @@ int main(int argc, char** argv) {
   if (no_telemetry->count() > 0 && !gpu_variant) {
     return usage_error("--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
   }
-  if (lt_candidates->count() > 0 && options.variant != "g2" &&
+  if (lt_candidates->count() > 0 && options.variant != "g2" && options.variant != "o1" &&
       !options.variant.starts_with("g6-")) {
     return usage_error("--lt-candidates requires --variant g2");
   }
