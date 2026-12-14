@@ -25,9 +25,9 @@ namespace {
 using namespace sbmc;
 using namespace sbmc::gpu;
 
-enum Part { H, EQ, REP, CHK, BIG };
-constexpr const char* labels[] = {"H", "EQ", "REP", "CHK", "BIG"};
-int passed[5]{}, total[5]{};
+enum Part { H, EQ, REP, CHK, G4, BIG };
+constexpr const char* labels[] = {"H", "EQ", "REP", "CHK", "G4", "BIG"};
+int passed[6]{}, total[6]{};
 
 void require(bool ok, const std::string& reason) {
   if (!ok) {
@@ -314,7 +314,7 @@ void big(std::int64_t n) {
 
 int summary(int status) {
   std::printf("SB_STREAM_SUMMARY:");
-  for (auto part : {H, EQ, REP, CHK, BIG}) {
+  for (auto part : {H, EQ, REP, CHK, G4, BIG}) {
     std::printf(" %s=%d/%d", labels[part], passed[part], total[part]);
     if (status != 3 && passed[part] != total[part]) {
       status = 1;
@@ -362,6 +362,15 @@ int main() {
       comparisons(sbmc::read_rudy(std::string(SBMC_DATA_DIR) + "/gset/G81"), "G81", true);
       comparisons(sbmc::DenseSpinGlass{3001, 1}, "dense3001", false);
       comparisons(sbmc::DenseSpinGlass{8000, 1}, "dense8000", false);
+      test(G4, "dense40000", [] {
+        const sbmc::Instance inst = sbmc::DenseSpinGlass{40000, 1};
+        sbmc::SbParams p;
+        p.replicas = 33;
+        p.steps = 2;
+        p.first_replica = 7;
+        const auto ref = sbmc::gpu::run_sb_gpu_stream(inst, p, {});
+        equal_results(ref, sbmc::gpu::run_sb_gpu_bits(inst, p, {}));
+      });
       repeated(g22);
       repeated(sbmc::DenseSpinGlass{3001, 1});
     }

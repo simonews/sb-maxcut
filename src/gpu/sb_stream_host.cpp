@@ -333,6 +333,16 @@ void StreamProduct::prepare(const S* s, F* f) {
         cudaMemcpyAsync(first, d.pinned.front().data(), d.panel, cudaMemcpyHostToDevice, copy));
     SBMC_CUDA_CHECK(cudaStreamSynchronize(copy));
   }
+  // Host panel generation may have lowered the GPU clock (hypothesis from F19-R1).
+  // Warm up before timing any candidate, including the first one.
+  EventTimer warm;
+  double elapsed = 0.0;
+  for (int i = 0; i < 1000 && (i < 3 || elapsed < 100.0); ++i) {
+    warm.start(d.engine);
+    d.field.multiply(0, false, first, s, f, d.engine);
+    warm.stop(d.engine);
+    elapsed += warm.elapsed_ms();
+  }
   d.panel_ms = std::numeric_limits<double>::infinity();
   for (int k = 0; k < static_cast<int>(d.field.algorithms.size()); ++k) {
     const auto cost =

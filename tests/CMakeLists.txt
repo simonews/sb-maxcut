@@ -277,6 +277,8 @@ sbmc_add_python_test(test_sbmc_e11 cpu
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e11")
 sbmc_add_python_test(test_sbmc_e8 cpu
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e8")
+sbmc_add_python_test(test_sbmc_e12 cpu
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e12")
 sbmc_add_python_test(test_sbmc_e10 cpu
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e10")
 sbmc_add_python_test(test_sbmc_sbref python

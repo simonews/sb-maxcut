@@ -722,6 +722,11 @@ template <class P>
 concept OwnRowsProduct = requires { requires P::kOwnRows; };
 
 template <class P>
+concept ShapeCheckedProduct = requires(typename P::Plan& plan, std::int64_t n, const SbParams& p) {
+  P::check_shape(plan, n, p);
+};
+
+template <class P>
 concept RowMajorProduct = requires { requires P::kRowMajor; };
 
 template <class P>
@@ -784,9 +789,9 @@ SbResult run_engine(const Instance& inst, const SbParams& params, const SbGpuOpt
   }
   const std::int64_t total = with_run_prefix(kRun, [&] { return total_weight(inst); });
   using Plan = typename Product::Plan;
-  std::conditional_t<OwnRowsProduct<Product>, Plan, const Plan> plan =
+  std::conditional_t<ShapeCheckedProduct<Product>, Plan, const Plan> plan =
       Product::check_instance(inst, options);
-  if constexpr (OwnRowsProduct<Product>) {
+  if constexpr (ShapeCheckedProduct<Product>) {
     Product::check_shape(plan, sb_fp32_padded(spins_of(inst)), params);
   }
   const float c0 =

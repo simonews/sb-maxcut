@@ -226,7 +226,8 @@ SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
 //   (a) those of run_sb_sequential on parameters and trace_steps, in the same order;
 //   (b) algorithm discrete; (c) device >= 0, check_threads >= 0, 1 <= lt_candidates <= 8 (the
 //       texts of G2; then ignored), bit_encoding one of the three values, -1 <= bit_config <= 2,
-//       bit_config 0 only with replicas <= 32; (d) n <= 32768 for DenseSpinGlass;
+//       bit_config 0 only with replicas <= 32;
+//   (d) no dense size cap (phase 19): J is built by panels, the host check uses cut_direct;
 //   (e) total_weight(inst), once; (f) for a Graph |w| = 1 on every edge ("weights must be +1 or -1
 //       for the bit product"), then, with one_bit, a complete matrix (a DenseSpinGlass, or a Graph
 //       with n (n - 1) / 2 edges); (g) c0 as G2; (h) at least one CUDA device ("no CUDA device")
