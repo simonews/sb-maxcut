@@ -1,0 +1,12 @@
+sbmc_run: g5 call=1 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=63.245 algorithm=ALG3
+sbmc_run: graph call=1 nodes=6004 graph_ms=26.447
+sbmc_run: g5 call=2 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=5.527 algorithm=ALG3
+sbmc_run: graph call=2 nodes=6004 graph_ms=9.257
+sbmc_run: g5 call=3 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=6.031 algorithm=ALG3
+sbmc_run: graph call=3 nodes=6004 graph_ms=12.091
+sbmc_run: g5 call=4 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=5.559 algorithm=ALG3
+sbmc_run: graph call=4 nodes=6004 graph_ms=12.374
+sbmc_run: g5 call=5 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=5.972 algorithm=ALG3
+sbmc_run: graph call=5 nodes=6004 graph_ms=10.293
+sbmc_run: g5 call=6 replicas=1024 product=spmm_int8 candidates=3 chosen=2 tuning_ms=5.611 algorithm=ALG3
+sbmc_run: graph call=6 nodes=6004 graph_ms=9.091
