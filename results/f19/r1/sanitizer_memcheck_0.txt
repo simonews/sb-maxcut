@@ -1,0 +1,7 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda-strict/apps/sbmc_run --dense 3001 --instance-seed 1 --variant o1 --algo dsb --seed 1 --replicas 2048 --steps 5 --dt 0.5 --c0 0.001 --warmup 0 --reps 1 --panel-bytes 1 --resident-bytes 0 --target none --no-telemetry --notes AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate --out results/f19/r1/memcheck_0.csv
+========= COMPUTE-SANITIZER
+sbmc_run: o1 call=1 replicas=2048 product=lt_int8_stream candidates=4 chosen=0 tuning_ms=65.748 algorithm=id=21 tile=18 splitk=1 stages=21
+sbmc_run: stream call=1 panels=24 panel_rows=128 resident_panels=0 buffers=2 pinned_bytes=9437184 copy_ms=0.034 panel_ms=1.386
+rep 0: best_cut 37350 mean_cut 34322.057 t_solve_ms 599.696 t_run_ms 328.063 t_check_ms 60.152
+========= ERROR SUMMARY: 0 errors
+exit 0
