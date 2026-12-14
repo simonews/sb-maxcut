@@ -1,0 +1,12 @@
+sbmc_run: o1 call=1 replicas=1 product=lt_int8_stream candidates=4 chosen=1 tuning_ms=139.478 algorithm=id=21 tile=18 splitk=1 stages=21 rest=same
+sbmc_run: stream call=1 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.444
+sbmc_run: o1 call=2 replicas=1 product=lt_int8_stream candidates=4 chosen=1 tuning_ms=140.875 algorithm=id=21 tile=18 splitk=1 stages=21 rest=same
+sbmc_run: stream call=2 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.651
+sbmc_run: o1 call=3 replicas=1 product=lt_int8_stream candidates=4 chosen=1 tuning_ms=138.559 algorithm=id=21 tile=18 splitk=1 stages=21 rest=same
+sbmc_run: stream call=3 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.649
+sbmc_run: o1 call=4 replicas=1 product=lt_int8_stream candidates=4 chosen=1 tuning_ms=137.468 algorithm=id=21 tile=18 splitk=1 stages=21 rest=same
+sbmc_run: stream call=4 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.446
+sbmc_run: o1 call=5 replicas=1 product=lt_int8_stream candidates=4 chosen=1 tuning_ms=137.399 algorithm=id=21 tile=18 splitk=1 stages=21 rest=same
+sbmc_run: stream call=5 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.441
+sbmc_run: o1 call=6 replicas=1 product=lt_int8_stream candidates=4 chosen=1 tuning_ms=140.418 algorithm=id=21 tile=18 splitk=1 stages=21 rest=same
+sbmc_run: stream call=6 panels=4 panel_rows=8320 resident_panels=4 buffers=0 pinned_bytes=0 copy_ms=0.000 panel_ms=1.648

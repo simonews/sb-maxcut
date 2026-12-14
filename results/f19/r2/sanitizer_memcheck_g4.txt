@@ -1,0 +1,6 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda-strict/apps/sbmc_run --dense 33000 --instance-seed 1 --variant g4 --algo dsb --replicas 64 --steps 5 --dt 0.5 --c0 0.001 --seed 1 --target none --warmup 0 --reps 1 --no-telemetry --notes AC power; Windows power mode: Best performance; Armoury Crate: Performance; GPU mode: Ultimate --out results/f19/r2/memcheck_g4.csv
+========= COMPUTE-SANITIZER
+sbmc_run: g4 call=1 replicas=64 product=popc_b1 candidates=2 chosen=2 tuning_ms=1137.573 algorithm=tile_large
+rep 0: best_cut 1603092 mean_cut 1583394.547 t_solve_ms 3849.888 t_run_ms 725.171 t_check_ms 1249.932
+========= ERROR SUMMARY: 0 errors
+exit 0
