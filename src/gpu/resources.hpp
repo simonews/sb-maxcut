@@ -281,6 +281,14 @@ struct EventTraits {
   static void destroy(Handle event) noexcept { forget_release_error(cudaEventDestroy(event)); }
 };
 
+struct DependencyTraits : EventTraits {
+  static Handle create() {
+    cudaEvent_t event = nullptr;
+    SBMC_CUDA_CHECK(cudaEventCreateWithFlags(&event, cudaEventDisableTiming));
+    return event;
+  }
+};
+
 struct CublasTraits {
   using Handle = cublasHandle_t;
   static Handle create() {
@@ -315,6 +323,7 @@ struct CusparseTraits {
 
 using Stream = UniqueHandle<detail::StreamTraits>;  // created with cudaStreamNonBlocking
 using Event = UniqueHandle<detail::EventTraits>;    // with timing
+using DependencyEvent = UniqueHandle<detail::DependencyTraits>;  // no timing
 using CublasHandle = UniqueHandle<detail::CublasTraits>;
 using CublasLtHandle = UniqueHandle<detail::CublasLtTraits>;
 using CusparseHandle = UniqueHandle<detail::CusparseTraits>;

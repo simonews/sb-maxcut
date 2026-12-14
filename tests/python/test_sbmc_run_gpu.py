@@ -473,6 +473,26 @@ def main(args):
             require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
             print(f"{variant} {name} check modes: PASS")
     g4_checks(run, invoke, base, work)
+    dense = ["--dense", "3001", "--instance-seed", "1", *base(GSET, 33, 17)[2:]]
+    for name, common, ld in (("G1", base(GSET, 33, 17), 896), ("dense", dense, 3072)):
+        ref, _, _ = run(f"o1_ref_{name}", common, "g2", ["--no-telemetry"])
+        opts = ["--panel-bytes", "1", "--resident-bytes", "0", "--no-telemetry"]
+        rows, _, proc = run(f"o1_{name}", common, "o1", opts)
+        compare(rows, ref, ["best_cut", "mean_cut"])
+        reports = [line for line in proc.stderr.splitlines()
+                   if line.startswith(("sbmc_run: o1 call=", "sbmc_run: stream call="))]
+        require(len(reports) == 4, str(reports))
+        for call in (1, 2):
+            line, detail = reports[2 * call - 2:2 * call]
+            match = re.fullmatch(rf"sbmc_run: o1 call={call} replicas=33 product=lt_int8_stream "
+                                 r"candidates=([1-8]) chosen=([0-7]) tuning_ms=\d+\.\d{3} "
+                                 r"algorithm=id=\S+ tile=\S+ splitk=\S+ stages=\S+", line)
+            require(match and int(match[2]) < int(match[1]), line)
+            pattern = (rf"sbmc_run: stream call={call} panels={ld // 128} panel_rows=128 "
+                       rf"resident_panels=0 buffers=2 pinned_bytes={ld * ld} "
+                       r"copy_ms=\d+\.\d{3} panel_ms=\d+\.\d{3}")
+            require(re.fullmatch(pattern, detail), detail)
+
     g6_checks(run, invoke, base)
     for variant in ("g2", "g6-fp16"):
         common = base(GSET, 33, 97)

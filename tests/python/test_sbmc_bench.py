@@ -134,6 +134,8 @@ def run(tool: Path, *args: str, timeout: float = 900.0) -> subprocess.CompletedP
 def check_usage_errors(report: Report, tool: Path) -> None:
     cases = {
         "no benchmark": [],
+        "pinned limit": ["pinned", "--max-gib", "0"],
+        "all limit": ["all", "--max-gib", "1"],
         "unknown benchmark": ["nope"],
         "--min-reps 0": ["all", "--min-reps", "0"],
         "--warmup-ms -1": ["all", "--warmup-ms", "-1"],
@@ -332,6 +334,38 @@ def check_layout(report: Report, tool: Path, gset: Path, workdir: Path) -> None:
                  f"exit {result.returncode}, {len(rows)} rows of {kinds}")
 
 
+def check_pinned(report: Report, tool: Path, workdir: Path) -> None:
+    out = workdir / "pinned.csv"
+    out.unlink(missing_ok=True)
+    result = run(tool, "pinned", "--quick", "--max-gib", "1", "--no-telemetry",
+                 "--notes", NOTES, "--out", str(out))
+    report.check("pinned exit", result.returncode == 0, result.stderr[:200])
+    if result.returncode != 0:
+        return
+    with out.open(newline="") as src:
+        reader = csv.DictReader(src)
+        report.check("pinned header", reader.fieldnames == COLUMNS)
+        rows = list(reader)
+    keys = ["alloc_chunks", "alloc_single", "h2d_alone", "gemm_alone",
+            "h2d_during_gemm", "gemm_during_h2d"]
+    actual = [x["kernel"] for x in rows]
+    report.check("pinned kernels", actual == keys, str(actual))
+    if actual != keys:
+        return
+    for i, row in enumerate(rows):
+        ok = (row["schema_version"] == "1" and row["bench"] == "pinned"
+              and row["check"] == "PASS" and row["reps"] == ("1" if i < 2 else "5")
+              and row["notes"] == (NOTES if i else NOTES + " stop=cap"))
+        size = int(row["size_bytes"])
+        if i < 2:
+            ok = ok and size == 1 << 30
+        elif keys[i].startswith("h2d"):
+            ok = ok and size == 256 << 20 and positive(row["gbps"])
+        else:
+            ok = ok and size == 4096 ** 2 and positive(row["gops"])
+        report.check("pinned " + keys[i], ok, str(row))
+
+
 def main() -> int:
     options = parse_arguments()
     tool = Path(options.tool)
@@ -349,6 +383,7 @@ def main() -> int:
         print("skip_reason: no CUDA device (sbmc_bench exits with 77)")
         print("BENCH_VERDICT: SKIP" if report.failures == 0 else "BENCH_VERDICT: FAIL")
         return EXIT_SKIP if report.failures == 0 else EXIT_FAIL
+    check_pinned(report, tool, workdir)
     check_measurement(report, tool, workdir)
     check_layout(report, tool, Path(options.gset), workdir)
     print(f"BENCH_VERDICT: {'PASS' if report.failures == 0 else 'FAIL'}")
