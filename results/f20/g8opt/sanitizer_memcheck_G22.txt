@@ -1,0 +1,6 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda-strict/apps/sbmc_run --variant g8 --algo sa --sweeps 2 --beta0 0.1 --beta1 3 --seed 1 --warmup 0 --reps 1 --target none --no-telemetry --notes F20-R2 G8 optimization validation --instance data/gset/G22 --replicas 64 --out results/f20/g8opt/memcheck_G22.csv
+========= COMPUTE-SANITIZER
+sbmc_run: g8 call=1 replicas=64 layout=thread warps=0 acc_bits=8 table_bytes=608 shared_bytes=0 device_bytes=68201808
+rep 0: best_cut 12439 mean_cut 12323.969 t_solve_ms 898.293 t_run_ms 652.623 t_check_ms 11.733
+========= ERROR SUMMARY: 0 errors
+exit 0
