@@ -1,0 +1,41 @@
+2026-12-14T02:36:53Z start instance=- config=- seconds=- exit=- campaign=f18_e8_fp16 stage=all configurations=3 notes=E8 on AC power, Performance profile
+2026-12-14T02:36:54Z run instance=G22 config=bsb_f0.5_clambda_M250 seconds=- exit=-
+rep 0: best_cut 13342 mean_cut 13289.192 n_success 0/1024 t_solve_ms 169.525 t_run_ms 149.880 t_check_ms 1.670
+rep 1: best_cut 13345 mean_cut 13289.286 n_success 0/1024 t_solve_ms 167.377 t_run_ms 149.969 t_check_ms 1.077
+rep 2: best_cut 13348 mean_cut 13291.022 n_success 0/1024 t_solve_ms 166.545 t_run_ms 150.425 t_check_ms 1.526
+rep 3: best_cut 13337 mean_cut 13289.521 n_success 0/1024 t_solve_ms 169.031 t_run_ms 150.855 t_check_ms 2.071
+rep 4: best_cut 13343 mean_cut 13289.579 n_success 0/1024 t_solve_ms 173.872 t_run_ms 149.981 t_check_ms 2.846
+sbmc_run: g6-fp16 call=1 replicas=1024 product=lt_fp16 candidates=8 chosen=0 tuning_ms=14.016 algorithm=id=5 tile=20 splitk=2 stages=7
+sbmc_run: g6-fp16 call=2 replicas=1024 product=lt_fp16 candidates=8 chosen=0 tuning_ms=0.004 algorithm=id=5 tile=20 splitk=2 stages=7
+sbmc_run: g6-fp16 call=3 replicas=1024 product=lt_fp16 candidates=8 chosen=0 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=2 stages=7
+sbmc_run: g6-fp16 call=4 replicas=1024 product=lt_fp16 candidates=8 chosen=0 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=2 stages=7
+sbmc_run: g6-fp16 call=5 replicas=1024 product=lt_fp16 candidates=8 chosen=0 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=2 stages=7
+sbmc_run: g6-fp16 call=6 replicas=1024 product=lt_fp16 candidates=8 chosen=0 tuning_ms=0.002 algorithm=id=5 tile=20 splitk=2 stages=7
+2026-12-14T02:36:56Z done instance=G22 config=bsb_f0.5_clambda_M250 seconds=2.212 exit=0
+2026-12-14T02:36:56Z run instance=G63 config=bsb_f0.5_csigma_M1000 seconds=- exit=-
+rep 0: best_cut 26806 mean_cut 26735.905 n_success 0/1024 t_solve_ms 4880.426 t_run_ms 4726.727 t_check_ms 6.173
+rep 1: best_cut 26795 mean_cut 26737.298 n_success 0/1024 t_solve_ms 4836.978 t_run_ms 4726.751 t_check_ms 15.264
+rep 2: best_cut 26797 mean_cut 26736.714 n_success 0/1024 t_solve_ms 4826.390 t_run_ms 4726.335 t_check_ms 6.096
+rep 3: best_cut 26789 mean_cut 26736.265 n_success 0/1024 t_solve_ms 4820.477 t_run_ms 4725.931 t_check_ms 7.123
+rep 4: best_cut 26797 mean_cut 26735.253 n_success 0/1024 t_solve_ms 4833.094 t_run_ms 4725.499 t_check_ms 10.827
+sbmc_run: g6-fp16 call=1 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=129.576 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=2 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.004 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=3 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.004 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=4 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.004 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=5 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=6 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=1 stages=7
+2026-12-14T02:37:26Z done instance=G63 config=bsb_f0.5_csigma_M1000 seconds=30.383 exit=0
+2026-12-14T02:37:26Z run instance=G55 config=bsb_f1.0_csigma_M1000 seconds=- exit=-
+rep 0: best_cut 10230 mean_cut 10187.492 n_success 0/1024 t_solve_ms 2735.684 t_run_ms 2660.399 t_check_ms 6.614
+rep 1: best_cut 10225 mean_cut 10187.505 n_success 0/1024 t_solve_ms 2725.023 t_run_ms 2660.114 t_check_ms 3.962
+rep 2: best_cut 10226 mean_cut 10187.696 n_success 0/1024 t_solve_ms 2729.739 t_run_ms 2660.323 t_check_ms 4.058
+rep 3: best_cut 10225 mean_cut 10187.726 n_success 0/1024 t_solve_ms 2723.381 t_run_ms 2660.110 t_check_ms 4.568
+rep 4: best_cut 10227 mean_cut 10187.672 n_success 0/1024 t_solve_ms 2725.084 t_run_ms 2660.409 t_check_ms 3.948
+sbmc_run: g6-fp16 call=1 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=68.989 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=2 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=3 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.002 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=4 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=5 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.002 algorithm=id=5 tile=20 splitk=1 stages=7
+sbmc_run: g6-fp16 call=6 replicas=1024 product=lt_fp16 candidates=8 chosen=1 tuning_ms=0.003 algorithm=id=5 tile=20 splitk=1 stages=7
+2026-12-14T02:37:44Z done instance=G55 config=bsb_f1.0_csigma_M1000 seconds=17.608 exit=0
+2026-12-14T02:37:44Z stop instance=- config=- seconds=50.614 exit=0 complete; manifest of 3 files
