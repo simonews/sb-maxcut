@@ -3,6 +3,38 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R2] - 2026-12-14
+
+### Added
+
+- Add portable tests of packed field updates, CSR prefetch correction, row uniqueness,
+  accumulator boundaries and dense padding. Extend CUDA comparisons against C2.
+- Add f20r2.sh with resumable series, prior-run comparisons and a measured recommendation
+  for K2000 warps. Keep the automatic rule unchanged pending hardware measurements.
+
+### Changed
+
+- Use INT8 fields for row norms up to 127. Pipeline CSR proposals, load neighbors in groups
+  of eight and stage threshold rows of at most 1024 entries in shared memory. During replay,
+  share a row only between lanes replaying the same sweep.
+- Generate 128 acceptance words per warp at a time. Update four dense INT16 fields per
+  thread with independent halfword sums. Pad shared columns to a multiple of four.
+- Discover SA series by solver and batch size. Report per-replica speedups, compare optional
+  prior runs and plot TTS99 and speedups. Keep the solver CSV schemas and public API intact.
+- Expect 8-bit fields for G1 and 16-bit fields for the 257-spin dense case in the CLI test.
+
+### Notes
+
+- CPU and CPU-strict passed 47/47 each. CUDA and T4 registrations remain 69 and 66,
+  or 77 and 74 with MPI and NCCL. Host emulation matched the reference and C2 for 31 cases.
+- Laptop workflow tested with simulated tools. CUDA compilation, device tests, sanitizer,
+  performance measurements and clang-format 18 were unavailable here.
+- Review by cldArchitect before the commit: clang-format 18 on three C++ files (layout only);
+  the neighbor group arrays of sa_neighbors are value-initialized, because GCC reported
+  -Wmaybe-uninitialized in the host build of test_sa_gpu (cuda-strict). cpu-strict and cpu
+  47/47, cuda-strict and cuda 69/69, no warnings; test_sa_gpu H 27/27 without a GPU; no
+  local memory in the kernels (evolve_thread 94-118 registers, evolve_block 56-64).
+
 ## [F20-R1] - 2026-12-14
 
 ### Added

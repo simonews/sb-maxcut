@@ -80,6 +80,31 @@ def check(root):
     assert float(none["p_s"]) == 0 and not none["tts99_ms"] and not none["tts99_hi_ms"]
     assert float(none["tts99_lo_ms"]) >= 7 and not none["c2_over_g8"]
     assert (out / "plots/tts_g8.png").read_bytes().startswith(b"\x89PNG")
+    assert not cpu["speedup_per_replica"] and not cpu["previous_t_batch_ms"]
+    assert float(all_hits["speedup_per_replica"]) == 4 and not all_hits["previous_over_new"]
+    assert not (out / "plots/speedup_g8.png").exists()
+    previous = root / "previous"
+    series(previous, "g8_r1024", 1024, [15, 5, 10], 2)
+    series(previous, "g8_r16", 16, [3], 0)
+    series(previous, "c2_r1024", 1024, [40], 1)
+    series(runs, "g8_r32", 32, [8], 1)
+    series(runs, "c2_r128", 128, [4], 1)
+    call(*summary, "--previous", previous)
+    with (out / "g8_summary.csv").open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert [r["series"] for r in rows] == [
+        "c2_r128", "c2_r1024", "g8_r32", "g8_r1024", "g8_r8192"]
+    assert not rows[0]["speedup_per_replica"]
+    assert float(rows[1]["speedup_per_replica"]) == 1.6
+    assert float(rows[1]["previous_over_new"]) == 2
+    assert float(rows[2]["speedup_per_replica"]) == 0.125
+    assert float(rows[3]["speedup_per_replica"]) == 6.4
+    assert float(rows[3]["previous_t_batch_ms"]) == 10
+    assert float(rows[3]["previous_over_new"]) == 2
+    assert not rows[4]["previous_t_batch_ms"] and not rows[4]["previous_over_new"]
+    assert (out / "plots/speedup_g8.png").read_bytes().startswith(b"\x89PNG")
+    call(*summary, "--previous", root / "missing", code=1)
+    call("summary", "--runs", a, "--out", out, code=1)
     (last / "G23.csv").write_text("bad\n", encoding="utf-8")
     call(*summary, code=1)
 

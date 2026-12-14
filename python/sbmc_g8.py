@@ -7,6 +7,7 @@ in reverse order for the TTS interval. Undefined TTS values and ratios use empty
 
 import argparse
 import math
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -16,11 +17,13 @@ import sbmc_campaign as sc  # noqa: E402
 import sbmc_e2  # noqa: E402
 import sbmc_tts as st  # noqa: E402
 
+# Only the historical f20r1.sh uses this constant. Analysis discovers series on disk.
 SERIES = ("c2_r1024", "g8_r1024", "g8_r8192")
 TARGETS = {"G23": 13344, "G58": 19294, "G60": 14190, "G77": 9940, "K2000": 33337}
 COLUMNS = ("instance series n replicas steps repetitions t_batch_ms iqr_ms proposals_s "
            "level_permille target successes p_s p_s_lo p_s_hi tts99_ms tts99_lo_ms "
-           "tts99_hi_ms c2_over_g8").split()
+           "tts99_hi_ms c2_over_g8 speedup_per_replica previous_t_batch_ms "
+           "previous_over_new").split()
 
 
 def require(ok, detail):
@@ -109,49 +112,92 @@ def measure(path, name, series):
         tts99_hi_ms=st.tts(lo, batch, size), c2_over_g8=None)
 
 
-def plot(out, names, records):
+def read_series(root):
+    """Sort by solver, then by numeric R. Each campaign uses its own smallest C2 batch."""
+    keys = []
+    for path in root.iterdir():
+        match = re.fullmatch(r"(c2|g8)_r([1-9][0-9]*)", path.name)
+        if path.is_dir() and match:
+            keys.append((match[1], int(match[2]), path.name))
+    order = [key[2] for key in sorted(keys)]
+    require(order and order[0].startswith("c2_"), f"{root}: missing C2 baseline")
+    paths = {s: files(root / s) for s in order}
+    names = [name for name in TARGETS if name in paths[order[0]]]
+    require(all(set(names) == set(p) for p in paths.values()), "inconsistent instance sets")
+    records, identities = {}, {}
+    for name in names:
+        for series in order:
+            identity, row = measure(paths[series][name], name, series)
+            require(identities.setdefault(name, identity) == identity,
+                    f"{name}: inconsistent SA parameters")
+            records[name, series] = row
+            base = records[name, order[0]]
+            t = row["tts99_ms"]
+            if series.startswith("g8_") and t and base["tts99_ms"]:
+                row["c2_over_g8"] = base["tts99_ms"] / t
+            baseline = base["t_batch_ms"] / base["replicas"]
+            speedup = baseline / (row["t_batch_ms"] / row["replicas"])
+            row.update(speedup_per_replica=None if series == order[0] else speedup,
+                       previous_t_batch_ms=None, previous_over_new=None)
+    return order, names, records, identities
+
+
+def plot(out, names, bars, speedup=False):
     plt = sbmc_e2.pyplot()
-    fig, ax = plt.subplots(figsize=(10, 5), constrained_layout=True)
-    for offset, series in enumerate(SERIES, -1):
-        times = [records[name, series]["tts99_ms"] for name in names]
-        x = [i + 0.26 * offset for i in range(len(names))]
-        ax.bar(x, [v if v is not None else math.nan for v in times], 0.24, label=series)
-        for pos, value in zip(x, times):
+    fig, ax = plt.subplots(figsize=(max(9, len(names) * 2.4), 5), constrained_layout=True)
+    width = 0.82 / max(1, len(bars))
+    for index, (label, values) in enumerate(bars):
+        offset = (index - (len(bars) - 1) / 2) * width
+        x = [i + offset for i in range(len(names))]
+        ax.bar(x, [v if v is not None else math.nan for v in values], width * 0.95, label=label)
+        for pos, value in zip(x, values):
             if value is None:
-                ax.text(pos, 0.05, "N/A", transform=ax.get_xaxis_transform(), ha="center")
-    if not any(r["tts99_ms"] for r in records.values()):
-        ax.set_ylim(1, 10)
-    ax.set_yscale("log")
+                ax.text(pos, 0.05, "N/A", transform=ax.get_xaxis_transform(), ha="center",
+                        rotation=90, fontsize=8)
+    if speedup:
+        ax.axhline(1, color="black", linestyle="--", linewidth=1)
+        ax.set_ylabel("Speedup per replica vs. C2")
+        filename = "speedup_g8.png"
+    else:
+        if not any(t for _, values in bars for t in values):
+            ax.set_ylim(1, 10)
+        ax.set_yscale("log")
+        ax.set_ylabel("TTS99 (ms, log scale)")
+        filename = "tts_g8.png"
     ax.set_xticks(range(len(names)), names)
-    ax.set_ylabel("TTS99 (ms, log scale)")
     ax.set_title("Simulated annealing at E2 targets")
-    ax.legend()
+    if bars:
+        ax.legend(ncol=min(4, len(bars)), fontsize=8, loc="lower center",
+                  bbox_to_anchor=(0.5, 1.08))
     out.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out / "tts_g8.png", dpi=150)
+    fig.savefig(out / filename, dpi=150)
     plt.close(fig)
 
 
 def summary(args):
-    paths = {s: files(args.runs / s) for s in SERIES}
-    names = [name for name in TARGETS if name in paths[SERIES[0]]]
-    require(all(set(names) == set(p) for p in paths.values()), "inconsistent instance sets")
-    records = {}
-    for name in names:
-        configuration = None
-        for series in SERIES:
-            identity, row = measure(paths[series][name], name, series)
-            require(configuration in (None, identity), f"{name}: inconsistent SA parameters")
-            configuration = identity
-            records[name, series] = row
-            base = records[name, SERIES[0]]
-            t = row["tts99_ms"]
-            if series != SERIES[0] and t and base["tts99_ms"]:
-                row["c2_over_g8"] = base["tts99_ms"] / t
-            print(f"SUMMARY {name} {series} T_batch_ms={row['t_batch_ms']:.3f} "
-                  f"P_s={row['p_s']:.7g} TTS99_ms={st.number(t) or 'NA'}")
+    order, names, records, identities = read_series(args.runs)
+    plots = args.out / "plots"
+    if args.previous:
+        previous, _, old, params = read_series(args.previous)
+        for name in identities.keys() & params.keys():
+            require(identities[name] == params[name], f"{name}: previous parameters differ")
+        for key in records.keys() & old.keys():
+            row = records[key]
+            row["previous_t_batch_ms"] = old[key]["t_batch_ms"]
+            row["previous_over_new"] = old[key]["t_batch_ms"] / row["t_batch_ms"]
+        bars = []
+        for label, series, source in (("New", order, records), ("Previous", previous, old)):
+            for s in series[1:]:
+                values = [source.get((name, s), {}).get("speedup_per_replica") for name in names]
+                bars.append((f"{label} {s}", values))
+        plot(plots, names, bars, speedup=True)
+    for (name, series), row in records.items():
+        print(f"SUMMARY {name} {series} T_batch_ms={row['t_batch_ms']:.3f} "
+              f"P_s={row['p_s']:.7g} TTS99_ms={st.number(row['tts99_ms']) or 'NA'} "
+              f"speedup={st.number(row['speedup_per_replica']) or 'NA'}")
     sc.write_csv(args.out / "g8_summary.csv", COLUMNS,
                  ([row[c] for c in COLUMNS] for row in records.values()))
-    plot(args.out / "plots", names, records)
+    plot(plots, names, [(s, [records[name, s]["tts99_ms"] for name in names]) for s in order])
     return 0
 
 
@@ -166,6 +212,7 @@ def main():
     report = sub.add_parser("summary", allow_abbrev=False)
     report.add_argument("--runs", required=True, type=Path)
     report.add_argument("--out", required=True, type=Path)
+    report.add_argument("--previous", type=Path, help="previous campaign runs directory")
     report.set_defaults(command=summary)
     args = parser.parse_args()
     if args.command == eq and args.first_reps is not None and args.first_reps < 1:

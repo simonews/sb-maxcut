@@ -441,10 +441,11 @@ def main(args):
         require(all(a[c] == b[c] for a, b in zip(reference, per) for c in REPLICA_EQUAL), layout)
         reports = [line for line in proc.stderr.splitlines() if line.startswith("sbmc_run: g8 ")]
         require(len(reports) == 3, proc.stderr)
+        bits = 8 if layout == "thread" else 16
         for k, line in enumerate(reports, 1):
             require(re.fullmatch(
                 rf"sbmc_run: g8 call={k} replicas=33 layout={layout} warps={warps} "
-                r"acc_bits=16 table_bytes=[0-9]+ shared_bytes=[0-9]+ device_bytes=[0-9]+",
+                rf"acc_bits={bits} table_bytes=[0-9]+ shared_bytes=[0-9]+ device_bytes=[0-9]+",
                 line), line)
         print(f"G8 {layout}: PASS")
     for name, common in (("gset", base(GSET)),

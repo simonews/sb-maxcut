@@ -16,6 +16,7 @@ struct SaDevice {
   std::uint64_t seed;
   const std::uint64_t* table;
   std::int64_t pitch;
+  int replay_slots;  // simultaneous warp-private rows, or zero for global thresholds
   Spin* signs;
   Spin* start[2];
   void* fields;

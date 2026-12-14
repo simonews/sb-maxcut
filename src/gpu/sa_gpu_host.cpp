@@ -362,6 +362,7 @@ SaResult run_sa_gpu(const Instance& inst, const SaParams& p, const SaGpuOptions&
                    p.seed,
                    thresholds.data(),
                    norm + 1,
+                   dense ? 0 : sa_replay_slots(norm + 1),
                    signs.data(),
                    {start0.data(), start1.data()},
                    fields.data(),
