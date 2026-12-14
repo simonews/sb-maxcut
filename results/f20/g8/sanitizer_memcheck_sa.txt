@@ -1,0 +1,7 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool memcheck --error-exitcode 1 --report-api-errors no build/cuda-strict/tests/gpu/test_sa_gpu
+========= COMPUTE-SANITIZER
+SA_GPU_H: 12/12 PASS
+SA_GPU_EQ: 3/3 PASS
+SA_GPU_VERDICT: PASS
+========= ERROR SUMMARY: 0 errors
+exit 0

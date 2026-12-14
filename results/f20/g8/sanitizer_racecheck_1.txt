@@ -1,0 +1,6 @@
+$ /home/simone/.local/share/sbmc/cuda-13.4.3/venv/lib/python3.12/site-packages/nvidia/cu13/bin/compute-sanitizer --tool racecheck --error-exitcode 1 --racecheck-report hazard build/cuda-strict/apps/sbmc_run --variant g8 --algo sa --sweeps 2 --beta0 0.1 --beta1 3 --seed 1 --warmup 0 --reps 1 --target none --no-telemetry --notes F20-R1 laptop validation --dense 1000 --instance-seed 1 --replicas 8 --sa-warps 1 --out results/f20/g8/racecheck_1.csv
+========= COMPUTE-SANITIZER
+sbmc_run: g8 call=1 replicas=8 layout=block warps=1 acc_bits=16 table_bytes=16000 shared_bytes=3000 device_bytes=68189440
+rep 0: best_cut 9630 mean_cut 9226.125 t_solve_ms 1840.577 t_run_ms 1339.869 t_check_ms 11.666
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+exit 0

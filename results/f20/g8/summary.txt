@@ -1,0 +1,24 @@
+F20R1 2026-12-14T16:16:09Z branch=fase-20 commit=2b49558 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS  POWER: PASS (Current Power Limit 93.57 W, at least 55 W)
+BUILD_cpu-strict: PASS (47/47, skipped 0, warnings 0, 108 s)
+BUILD_cpu: PASS (47/47, skipped 0, warnings 0, 100 s)
+BUILD_cuda-strict: PASS (69/69, skipped 0, warnings 0, 330 s)
+BUILD_cuda: PASS (69/69, skipped 0, warnings 0, 304 s)
+TEST_cuda-strict: PASS SA_GPU_H:12/12 SA_GPU_EQ:20/20 SA_GPU_REP:2/2 SA_GPU_CHK:2/2 SA_GPU_VERDICT:PASS
+TEST_cuda: PASS SA_GPU_H:12/12 SA_GPU_EQ:20/20 SA_GPU_REP:2/2 SA_GPU_CHK:2/2 SA_GPU_VERDICT:PASS
+TEST_cuda-strict: test_sa_openmp and test_sa_sequential PASS
+SANITIZER_memcheck_sa: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SA_GPU_VERDICT: PASS)
+SANITIZER_racecheck_1: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app rep 0:)
+SANITIZER_racecheck_4: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app rep 0:)
+SANITIZER_memcheck_G22: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SCAN: INFO 13 measurements in scan/ and measure.log
+SERIES: PASS completed=15 skipped=0
+EQ c2_r1024 g8_r1024: PASS
+EQ c2_r1024 g8_r8192: PASS
+SUMMARY: INFO T_batch_ms/P_s/TTS99_ms in order c2_r1024 g8_r1024 g8_r8192
+G23 1005.6/0.0052734/1005.6 4402.4/0.0052734/4402.4 8019.6/0.0043538/8019.6
+G58 2699.5/0.3377/2699.5 7575.1/0.3377/7575.1 14856/0.32751/14856
+G60 3339.5/0.23555/3339.5 7424.9/0.23555/7424.9 13004/0.23617/13004
+G77 52575/0.0017578/1.3439e+05 1.113e+05/0.0017578/2.8451e+05 1.355e+05/0.00118/1.355e+05
+K2000 1847.1/0.28027/1847.1 4251.7/0.28027/4251.7 31331/0.28243/31331
+F20R1_VERDICT: PASS (total 2935 s; full logs: /home/simone/sbmc_logs/f20r1/)
