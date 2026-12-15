@@ -65,7 +65,9 @@ inline SaGpuPlan sa_gpu_plan(std::int64_t n, std::int64_t edges, int replicas, i
   const int bytes = plan.acc_bits / 8;
   plan.table_bytes = mul(mul(8, sweeps), add(norm, 1));
   if (dense_rows) {
-    plan.warps = warps < 0 ? 1 : warps;
+    // K2000: two warps win for small batches, one for larger batches (F20-R2).
+    const int initial = n <= 2048 && replicas <= 2048 ? 2 : 1;
+    plan.warps = warps < 0 ? initial : warps;
     while (warps < 0 && plan.warps < 8 && 2048 * plan.warps < n) {
       plan.warps *= 2;
     }

@@ -3,6 +3,38 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R3] - 2026-12-14
+
+### Added
+
+- Add M3 to sbmc_multi for G2 with MPI or NCCL. Split replicas into equal blocks with
+  --replica-blocks and optionally exchange one bit per sign with --sign-bits. Reuse G4
+  packing, restore zero padding on unpack and retain the M2 path for one unpacked block.
+- Use CUDA events to order the compute and communication streams. Enqueue the next product
+  before the current exchange, including across step boundaries. Report the sum of exchange
+  intervals as comm_ms, which can overlap computation. Keep both CSV schemas unchanged.
+- Extend test_m2 and the Python CLI test. Add scripts/laptop/f20r3.sh for local builds,
+  equality checks, shared-GPU timings and memcheck.
+
+### Changed
+
+- Choose two warps automatically for dense G8 with at most 2048 spins and at most
+  2048 replicas. Use one warp for larger batches at that size. Keep the existing rule
+  above 2048 spins and preserve explicit overrides.
+
+### Notes
+
+- CPU and CPU-strict passed 47/47 each. Host checks covered packing, padding, stream order
+  and G8 planning. With emulated GPU operations, MPI passed the M3 comparisons against
+  G2 at one, two and three ranks. The laptop script was also tested with simulated tools.
+- CUDA compilation, device equality, NCCL communication, overlap and sanitizer results
+  still require hardware validation. No scaling measurements in this delivery.
+- Review by cldArchitect before the commit: clang-format 18 on m2.cpp, m2.cu, m2.hpp,
+  sbmc_multi.cpp and test_m2.cpp (layout only); f20r3.sh checks the NCCL files with an if
+  statement (shellcheck SC2015). cpu-strict and cpu 47/47, cuda-strict and cuda 69/69, a
+  CUDA build with MPI and NCCL (77 tests registered), all without warnings; test_m2 host
+  parts 8/8 with one and two MPI ranks; device parts need a GPU.
+
 ## [F20-R2] - 2026-12-14
 
 ### Added

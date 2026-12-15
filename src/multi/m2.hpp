@@ -1,6 +1,7 @@
-// M2 (phase 16), row decomposition of G2. Internal to the MPI build. J_loc is row-major
-// N_loc x N_pad. Each S[k] holds p consecutive blocks, each column-major N_loc x R.
-// Local x, y, best and F have the same layout as one block. Padding is zero throughout.
+// M2 and M3: row decomposition of G2. Internal to the MPI build. J_loc is row-major
+// N_loc x N_pad. Local x, y, best and F are column-major N_loc x R. Each S[k] holds
+// C replica blocks of p rank slices, each column-major N_loc x R_c, R_c = R / C.
+// Padding is zero throughout.
 #pragma once
 
 #include "gpu/sb_fp32.hpp"
@@ -13,6 +14,13 @@ struct M2Layout {
 
   // Element offset of rank h in either sign buffer. Valid h and R, O(1), local.
   std::int64_t offset(int h, int replicas) const noexcept { return h * rows * replicas; }
+
+  // M3 sign offset in elements and exchange count in bytes per rank. Valid block, rank
+  // and block width rc = R / C. Every column contains whole words, even on empty ranks.
+  std::int64_t slice(int c, int h, int rc) const noexcept {
+    return c * padded * rc + offset(h, rc);
+  }
+  std::size_t count(int rc, bool bits) const noexcept { return rows * rc / (bits ? 8 : 1); }
 };
 
 // Local, O(1). For n positive spins and rank in [0,size), N_pad is the least multiple of
@@ -32,15 +40,25 @@ struct M2Panels {
 // with at least one such tile. Zero disables splitting for diagnostics only.
 M2Panels m2_panels(M2Layout layout, std::int64_t panel_bytes);
 
+// replica_blocks = C divides R. sign_bits packs only the wire representation, with the
+// same [block][rank] order as S. Defaults keep M2's single stream and original run loop.
 struct M2Options {
   gpu::SbGpuOptions gpu;
   bool gather_spins = false;
   bool gather_final_state = false;
   int fail_rank = -1;
   std::int64_t panel_bytes = kM2PanelBytes;
+  int replica_blocks = 1;
+  bool sign_bits = false;
 };
 
-// Collective on ctx.comm with identical inputs and an exchange built for this layout and R.
+// Collective on ctx.comm with identical inputs and an exchange built for R_c replicas
+// and layout.count(R_c, sign_bits) bytes. Require C >= 1 and R a multiple of C.
+// M3 preserves G2 bit for bit: replicas are independent and each reduction is integral.
+// Compute waits for ready[c], then records updated[c]. A single communication stream waits
+// for updated[c], exchanges and balances, then records ready[c]. For C > 1 enqueue the next
+// product before entering the current exchange, including across step boundaries.
+// comm_ms sums exchange intervals per rank, some of which can overlap computation.
 // Global replicas and first_replica on every rank. Before communication: G2 checks (a)-(g)
 // with ctx.device and no dense size cap, trace_steps == 0, null gpu.report, fail_rank in
 // [-1,size), replica indices in uint32, N_pad in int32 (InvalidArgument, "run_m2: ").
@@ -60,6 +78,19 @@ M1Result run_m2(const Context& ctx, Exchange& ex, const Instance& inst, const Sb
                 const M2Options& options, int trace_steps = 0);
 
 namespace detail {
+
+// Decode element e of a gathered block (0 <= e < N_pad * rc). A zero bit can be
+// either +1 or padding. Recover the owning rank and its global row to distinguish them.
+SBMC_HD inline std::int8_t m3_sign(std::uint32_t word, std::int64_t e, std::int64_t rows, int rc,
+                                   std::int64_t n) {
+  const auto owner = e / (rows * rc);
+  return owner * rows + e % rows >= n ? 0 : 1 - 2 * static_cast<int>((word >> (e % 32)) & 1);
+}
+
+// Enqueue the inverse of G4 packing for p gathered slices. Valid block buffers,
+// O(N_pad * rc) work, GpuError on launch failure.
+void launch_m3_unpack(const std::uint32_t* bits, std::int8_t* signs, M2Layout layout, int rc,
+                      std::int64_t n, cudaStream_t stream);
 
 struct M2Plan {
   M2Layout layout;

@@ -17,6 +17,7 @@
 #include <sbmc/gpu_info.hpp>
 
 #include "gpu/dense_gen.hpp"
+#include "gpu/sb_bits.hpp"
 #include "gpu/sb_int8.hpp"
 
 namespace sbmc::multi {
@@ -185,6 +186,13 @@ M2Plan m2_plan(const Context& ctx, const Instance& inst, const SbParams& params,
   if (bytes > INT32_MAX) {
     invalid("4 N_loc R = " + std::to_string(bytes) + " exceeds 2^31 - 1");
   }
+  if (options.replica_blocks < 1) {
+    invalid("replica_blocks = " + std::to_string(options.replica_blocks) + " must be at least 1");
+  }
+  if (params.replicas % options.replica_blocks != 0) {
+    invalid("replicas = " + std::to_string(params.replicas) +
+            " must be a multiple of replica_blocks = " + std::to_string(options.replica_blocks));
+  }
   return {layout, total, c0};
 }
 
@@ -351,7 +359,8 @@ gpu::SbGpuReport BlockField::tune(const std::int8_t* j, const std::int8_t* s, st
 
 namespace {
 
-void check_memory(const Context& ctx, M2Layout l, const SbParams& p, const Exchange& ex) {
+void check_memory(const Context& ctx, M2Layout l, const SbParams& p, const Exchange& ex,
+                  bool sign_bits) {
   if (ctx.device < 0 || ctx.device >= gpu_device_count()) {
     throw Error("no CUDA device (or no usable driver)");
   }
@@ -369,6 +378,9 @@ void check_memory(const Context& ctx, M2Layout l, const SbParams& p, const Excha
   };
   add(l.rows, l.padded);
   add(l.padded * p.replicas, 2);
+  if (sign_bits) {
+    add(l.padded * p.replicas / 8, 1);
+  }
   add(l.rows * p.replicas, 13);
   add(p.replicas, 29);
   add(p.steps, 4);
@@ -378,6 +390,89 @@ void check_memory(const Context& ctx, M2Layout l, const SbParams& p, const Excha
                 std::to_string(ctx.device) + ", " + std::to_string(free) + " are free");
   }
 }
+
+// The host may block in MPI. Submit the successor first, even across a step boundary.
+// With only one block its next product must instead wait for this very exchange.
+template <class Compute, class ExchangeBlock>
+void schedule_blocks(int steps, int blocks, Compute compute, ExchangeBlock exchange) {
+  compute(0, 0);
+  for (int m = 0;; ++m) {
+    for (int c = 0; c < blocks; ++c) {
+      if (c + 1 < blocks) {
+        compute(m, c + 1);
+      } else if (blocks > 1 && m < steps) {
+        compute(m + 1, 0);
+      }
+      exchange(m, c);
+    }
+    if (m == steps) {
+      return;
+    }
+    if (blocks == 1) {
+      compute(m + 1, 0);
+    }
+  }
+}
+
+struct Block {
+  SbInt8Device view;
+  std::int8_t* signs[2]{};
+  std::uint32_t* packed = nullptr;
+  gpu::DependencyEvent ready, updated;
+
+  // Each wait captures the most recent record, before that event is reused.
+  void wait(cudaStream_t st) const { SBMC_CUDA_CHECK(cudaStreamWaitEvent(st, ready.get(), 0)); }
+  void signal(cudaStream_t st, cudaStream_t comm) const {
+    SBMC_CUDA_CHECK(cudaEventRecord(updated.get(), st));
+    SBMC_CUDA_CHECK(cudaStreamWaitEvent(comm, updated.get(), 0));
+  }
+};
+
+struct Pipeline {
+  gpu::Stream communication;
+  M2Layout layout;
+  std::int64_t n;
+  int count, rc;
+  std::size_t bytes;
+  DeviceBuffer<std::uint32_t> bits;
+  std::vector<Block> blocks;
+
+  Pipeline(M2Layout l, std::int64_t spins, int r, const M2Options& o)
+      : layout(l),
+        n(spins),
+        count(o.replica_blocks),
+        rc(r / count),
+        bytes(l.count(rc, o.sign_bits)),
+        bits(o.sign_bits ? l.padded * r / 32 : 0),
+        blocks(count) {}
+
+  std::int8_t* pack(const Block& b, int k) const {
+    if (!b.packed) {
+      return b.signs[k];
+    }
+    gpu::detail::launch_sb_bits_pack(b.view.s[k], b.packed + layout.first * rc / 32, layout.rows,
+                                     rc, communication.get());
+    return reinterpret_cast<std::int8_t*>(b.packed);
+  }
+
+  void unpack(const Block& b, int k) const {
+    if (b.packed) {
+      detail::launch_m3_unpack(b.packed, b.signs[k], layout, rc, n, communication.get());
+    }
+  }
+
+  // Initial gather or device check. Agree after local work before any rank enters MPI.
+  void gather(const Context& ctx, Exchange& ex, const Block& b, int k) const {
+    const auto comm = communication.get();
+    std::int8_t* data = nullptr;
+    phase(ctx, [&] { data = pack(b, k); });
+    phase(ctx, [&] { ex.gather(data, bytes, comm); });
+    phase(ctx, [&] {
+      unpack(b, k);
+      SBMC_CUDA_CHECK(cudaEventRecord(b.ready.get(), comm));
+    });
+  }
+};
 
 struct State {
   gpu::Stream stream;
@@ -390,6 +485,7 @@ struct State {
   detail::BlockField product;
   std::vector<gpu::EventTimer> events;
   SbInt8Device d;
+  std::optional<Pipeline> pipeline;
 
   State(M2Layout l, const SbParams& p, const M2Options& options)
       : j(l.rows * l.padded),
@@ -405,8 +501,9 @@ struct State {
         final(p.replicas),
         step(p.replicas),
         flag(p.replicas),
-        product(l, p.replicas, options.gpu.lt_candidates, options.panel_bytes),
-        events(static_cast<std::size_t>(p.steps) + 1) {
+        product(l, p.replicas / options.replica_blocks, options.gpu.lt_candidates,
+                options.panel_bytes),
+        events((static_cast<std::size_t>(p.steps) + 1) * options.replica_blocks) {
     const auto at = l.first * p.replicas;
     d = {l.real,        l.rows,         p.replicas,
          x.data(),      y.data(),       {signs[0].data() + at, signs[1].data() + at},
@@ -415,7 +512,8 @@ struct State {
          flag.data(),   pressure.data()};
   }
 
-  void init(const Instance& inst, M2Layout l, const SbParams& p, int device) {
+  void init(const Instance& inst, M2Layout l, const SbParams& p, int device,
+            const M2Options& options) {
     const auto st = stream.get();
     if (const auto* dense = std::get_if<DenseSpinGlass>(&inst)) {
       gpu::generate_dense_j_int8(*dense, l.first, l.first + l.rows, l.padded, j.data(), st);
@@ -440,11 +538,109 @@ struct State {
     }
     int sms = 0;
     SBMC_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, device));
-    detail::launch_m2_init(d, p.seed, p.first_replica, l.first, sms, st);
+    if (options.replica_blocks == 1 && !options.sign_bits) {
+      detail::launch_m2_init(d, p.seed, p.first_replica, l.first, sms, st);
+    } else {
+      auto& pipe = pipeline.emplace(l, num_spins(inst), p.replicas, options);
+      for (int c = 0; c < pipe.count; ++c) {
+        auto& b = pipe.blocks[c];
+        const int r = c * pipe.rc;
+        const auto local = r * l.rows;
+        const auto base = l.slice(c, 0, pipe.rc);
+        const auto at = l.first * pipe.rc;
+        b.signs[0] = signs[0].data() + base;
+        b.signs[1] = signs[1].data() + base;
+        if (options.sign_bits) {
+          b.packed = pipe.bits.data() + base / 32;
+        }
+        b.view = {l.real,        l.rows,
+                  pipe.rc,       d.x + local,
+                  d.y + local,   {b.signs[0] + at, b.signs[1] + at},
+                  d.f + local,   d.best + local,
+                  d.e_acc + r,   d.best_e + r,
+                  d.final_e + r, d.best_step + r,
+                  d.flag + r,    d.p};
+        detail::launch_m2_init(b.view, p.seed, p.first_replica + r, l.first, sms, st);
+      }
+    }
     SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
   }
 
+  void run_blocks(Exchange& ex, const SbParams& p, float c0, int chosen) {
+    auto& pipe = *pipeline;
+    const auto st = stream.get();
+    const auto comm = pipe.communication.get();
+    const float dt_a0 = p.dt * p.a0;
+    const auto compute = [&](int m, int c) {
+      const auto& b = pipe.blocks[c];
+      const auto& v = b.view;
+      b.wait(st);
+      product.run(chosen, j.data(), b.signs[m % 2], v.f, st);
+      if (v.n) {
+        gpu::detail::launch_sb_fp32_step(v, m % 2, m, p.dt, c0, dt_a0, m != p.steps, st);
+      }
+      SBMC_CUDA_CHECK(cudaEventRecord(b.updated.get(), st));
+    };
+    std::size_t index = 0;
+    const auto exchange = [&](int m, int c) {
+      const auto& b = pipe.blocks[c];
+      const auto& v = b.view;
+      const bool last = m == p.steps;
+      const int next = 1 - m % 2;
+      SBMC_CUDA_CHECK(cudaStreamWaitEvent(comm, b.updated.get(), 0));
+      auto* data = last ? nullptr : pipe.pack(b, next);
+      // comm_ms sums exchange intervals only. Some of this time can be hidden by compute.
+      auto& timer = events[index++];
+      timer.start(comm);
+      if (last) {
+        ex.sum(v.e_acc, pipe.rc, comm, false);
+      } else {
+        ex.step(v.e_acc, pipe.rc, data, pipe.bytes, comm);
+      }
+      timer.stop(comm);
+      if (!last) {
+        pipe.unpack(b, next);
+      }
+      gpu::detail::launch_sb_fp32_balance(v, m, last, comm);
+      if (last && v.n) {
+        gpu::detail::launch_sb_fp32_copy_best(v, m % 2, comm);
+      }
+      SBMC_CUDA_CHECK(cudaEventRecord(b.ready.get(), comm));
+    };
+    schedule_blocks(p.steps, pipe.count, compute, exchange);
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
+    SBMC_CUDA_CHECK(cudaStreamSynchronize(comm));
+  }
+
+  void check_blocks(const Context& ctx, Exchange& ex, int k, int chosen) {
+    auto& pipe = *pipeline;
+    const auto st = stream.get();
+    const auto comm = pipe.communication.get();
+    for (const auto& b : pipe.blocks) {
+      const auto& v = b.view;
+      phase(ctx, [&] {
+        if (v.n) {
+          gpu::detail::launch_sb_fp32_check_load(v, k, comm);
+        }
+      });
+      pipe.gather(ctx, ex, b, k);
+      phase(ctx, [&] {
+        b.wait(st);
+        product.run(chosen, j.data(), b.signs[k], v.f, st);
+        if (v.n) {
+          gpu::detail::launch_sb_fp32_check_energy(v, k, st);
+        }
+        b.signal(st, comm);
+      });
+      phase(ctx, [&] { ex.sum(v.e_acc, pipe.rc, comm, true); });
+    }
+    phase(ctx, [&] { SBMC_CUDA_CHECK(cudaStreamSynchronize(comm)); });
+  }
+
   void run(Exchange& ex, const SbParams& p, float c0, int chosen) {
+    if (pipeline) {
+      return run_blocks(ex, p, c0, chosen);
+    }
     const auto st = stream.get();
     const float dt_a0 = p.dt * p.a0;
     for (int m = 0;; ++m) {
@@ -473,6 +669,9 @@ struct State {
   }
 
   void check_device(const Context& ctx, Exchange& ex, int k, int chosen) {
+    if (pipeline) {
+      return check_blocks(ctx, ex, k, chosen);
+    }
     const auto st = stream.get();
     phase(ctx, [&] {
       if (d.n) {
@@ -693,14 +892,21 @@ M1Result run_m2(const Context& ctx, Exchange& ex, const Instance& inst, const Sb
   const auto start = Clock::now();
   std::optional<State> storage;
   phase(ctx, [&] {
-    check_memory(ctx, l, params, ex);
+    check_memory(ctx, l, params, ex, options.sign_bits);
     storage.emplace(l, params, options);
-    storage->init(inst, l, params, ctx.device);
+    storage->init(inst, l, params, ctx.device, options);
   });
   auto& s = *storage;
   const auto st = s.stream.get();
   gpu::SbGpuReport report;
-  phase(ctx, [&] { ex.gather(s.signs[0].data(), s.best.size(), st); });
+  if (s.pipeline) {
+    for (const auto& b : s.pipeline->blocks) {
+      s.pipeline->gather(ctx, ex, b, 0);
+    }
+    phase(ctx, [&] { SBMC_CUDA_CHECK(cudaStreamSynchronize(s.pipeline->communication.get())); });
+  } else {
+    phase(ctx, [&] { ex.gather(s.signs[0].data(), s.best.size(), st); });
+  }
   phase(ctx, [&] {
     SBMC_CUDA_CHECK(cudaStreamSynchronize(st));
     report = s.product.tune(s.j.data(), s.signs[0].data(), s.d.f, st);

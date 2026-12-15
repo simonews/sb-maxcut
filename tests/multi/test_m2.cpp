@@ -3,6 +3,7 @@
 #include "multi/m2.hpp"
 
 #include "gpu/dense_gen.hpp"
+#include "gpu/sb_bits.hpp"
 #include "gpu/sb_int8.hpp"
 
 #include <algorithm>
@@ -93,6 +94,67 @@ void host(const Context& ctx, Tally& t) {
   const auto plan = [&](const Instance& i, SbParams p, M2Options o, int trace = 0) {
     return sbmc::multi::detail::m2_plan(ctx, i, p, o, trace);
   };
+  check(ctx, t, "H M3 validation", [&] {
+    SbParams p;
+    M2Options o;
+    const auto attempt = [&] { plan(inst, p, o); };
+    o.replica_blocks = 0;
+    o.fail_rank = ctx.size;
+    rejects(attempt, "run_m2: fail_rank must be in [-1, size)");
+    o.fail_rank = -1;
+    const auto rows = m2_layout(200, ctx.size, ctx.rank).rows;
+    p.replicas = static_cast<int>(INT32_MAX / (4 * rows)) + 1;
+    rejects(attempt, "run_m2: 4 N_loc R = 2147483648 exceeds 2^31 - 1");
+    p.replicas = 8;
+    rejects(attempt, "run_m2: replica_blocks = 0 must be at least 1");
+    o.replica_blocks = -1;
+    rejects(attempt, "run_m2: replica_blocks = -1 must be at least 1");
+    o.replica_blocks = 3;
+    rejects(attempt, "run_m2: replicas = 8 must be a multiple of replica_blocks = 3");
+    p.replicas = 12;
+    attempt();
+  });
+  check(ctx, t, "H M3 slices and bits", [&] {
+    for (int n : {1, 129, 513, 1000, 2049}) {
+      for (int size : {1, 2, 3, 5}) {
+        for (int blocks : {1, 2, 3, 4, 8}) {
+          const int rc = (blocks == 3 ? 12 : 8) / blocks;
+          std::int64_t cursor = 0;
+          for (int c = 0; c < blocks; ++c) {
+            for (int h = 0; h < size; ++h) {
+              const auto l = m2_layout(n, size, h);
+              require(l.slice(c, h, rc) == cursor, "block/rank offset");
+              const auto words = l.rows / 32;
+              require(l.count(rc, true) == words * rc * sizeof(std::uint32_t) &&
+                          l.count(rc, false) == l.count(rc, true) * 8,
+                      "wire bytes");
+              for (int r = 0; r < rc; ++r) {
+                for (int w = 0; w < words; ++w) {
+                  std::int8_t signs[32]{};
+                  std::uint32_t ref = 0;
+                  for (int t = 0; t < 32; ++t) {
+                    if (32 * w + t < l.real) {
+                      signs[t] = (cursor + t + c + h + r) % 5 < 2 ? -1 : 1;
+                      if (signs[t] < 0) {
+                        ref |= 1u << t;
+                      }
+                    }
+                  }
+                  const auto word = gpu::detail::sb_bits_pack_word(signs, 0);
+                  require(word == ref, "negative bit or padding");
+                  for (int t = 0; t < 32; ++t, ++cursor) {
+                    const auto e = cursor - c * l.padded * rc;
+                    require(sbmc::multi::detail::m3_sign(word, e, l.rows, rc, n) == signs[t],
+                            "unpacked sign");
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
   check(ctx, t, "H panels", [&] {
     struct Case {
       std::int64_t rows, padded, bytes, panel, count, rest;
@@ -338,6 +400,44 @@ void trajectories(const Context& ctx, Tally& t, const Instance& inst, std::strin
   }
 }
 
+void m3_cases(const Context& ctx, Tally& t, const Instance& inst, std::string_view name,
+              std::string_view backend, gpu::SbGpuCheck mode) {
+  const auto l = m2_layout(num_spins(inst), ctx.size, ctx.rank);
+  for (int c : {1, 2, 4, 8, 3}) {
+    SbParams p;
+    p.replicas = c == 3 ? 12 : 8;
+    p.first_replica = 4096;
+    p.steps = c == 3 ? 10 : 9;
+    p.dt = name.starts_with("dense") ? 1.25f : 0.5f;
+    p.seed = 7;
+    const int rc = p.replicas / c;
+    for (bool bits : {false, true}) {
+      const auto label = "M3 " + std::string(name) + " R=" + std::to_string(p.replicas) +
+                         " C=" + std::to_string(c) + (bits ? " bits" : " bytes") +
+                         (mode == gpu::SbGpuCheck::device ? " device" : " host");
+      check(ctx, t, label, [&] {
+        M2Options o;
+        o.gather_final_state = o.gather_spins = o.gpu.keep_final_state = true;
+        o.gpu.check = mode;
+        o.gpu.device = ctx.device;
+        o.replica_blocks = c;
+        o.sign_bits = bits;
+        if (c == 3 && name == "dense2049") {
+          o.panel_bytes = 1;
+        }
+        auto ex = make_exchange(ctx, backend, rc, l.count(rc, bits));
+        const auto result = run_m2(ctx, *ex, inst, p, o);
+        if (!ctx.rank) {
+          compare(result.result, gpu::run_sb_gpu_int8(inst, p, o.gpu));
+          require(std::isfinite(result.comm_ms) && result.comm_ms >= 0, "M3 comm_ms");
+        } else {
+          require(result.ranks.empty() && result.result.per_replica.empty(), "M3 non-root");
+        }
+      });
+    }
+  }
+}
+
 void error_protocol(const Context& ctx, Tally& t, const Instance& inst, std::string_view backend) {
   if (ctx.size < 2) {
     return;
@@ -379,11 +479,26 @@ void error_protocol(const Context& ctx, Tally& t, const Instance& inst, std::str
 
 int tests(const Context& ctx, std::string_view backend) {
   Tally h, t9, err, inputs, prod, panel;
+  Tally m3_device, m3_host, m3_input;
   host(ctx, h);
   const int local = gpu_device_count() > 0;
   int gpu = 0;
   MPI_Allreduce(&local, &gpu, 1, MPI_INT, MPI_MIN, ctx.comm);
   if (gpu) {
+    Instance g22, partial;
+    check(ctx, m3_input, "M3 inputs", [&] {
+      g22 = read_rudy(std::string(SBMC_DATA_DIR) + "/gset/G22");
+      partial = diluted_spin_glass(1031, 7, density_threshold(0.05));
+    });
+    if (m3_input.passed == m3_input.total) {
+      for (auto mode : {gpu::SbGpuCheck::device, gpu::SbGpuCheck::host}) {
+        auto& t = mode == gpu::SbGpuCheck::device ? m3_device : m3_host;
+        m3_cases(ctx, t, DenseSpinGlass{1000, 7}, "dense1000", backend, mode);
+        m3_cases(ctx, t, DenseSpinGlass{2049, 7}, "dense2049", backend, mode);
+        m3_cases(ctx, t, g22, "G22", backend, mode);
+        m3_cases(ctx, t, partial, "partial", backend, mode);
+      }
+    }
     product(ctx, prod);
     Instance g1, sparse;
     check(ctx, inputs, "T9 inputs", [&] {
@@ -410,6 +525,8 @@ int tests(const Context& ctx, std::string_view backend) {
       error_protocol(ctx, err, g1, backend);
     }
   }
+  const bool m3_failed = m3_input.passed != m3_input.total || m3_device.passed != m3_device.total ||
+                         m3_host.passed != m3_host.total;
   const bool failed = h.passed != h.total || t9.passed != t9.total || err.passed != err.total ||
                       inputs.passed != inputs.total || prod.passed != prod.total ||
                       panel.passed != panel.total;
@@ -419,7 +536,12 @@ int tests(const Context& ctx, std::string_view backend) {
               << "/" << err.total << " PANEL=" << panel.passed << "/" << panel.total << '\n';
     std::cout << "M2_VERDICT: " << (failed ? "FAIL" : gpu ? "PASS" : "SKIP") << '\n';
   }
-  return failed ? 1 : gpu ? 0 : 77;
+  if (ctx.rank == 0) {
+    std::cout << "M3_SUMMARY: DEVICE=" << m3_device.passed << "/" << m3_device.total
+              << " HOST=" << m3_host.passed << "/" << m3_host.total << '\n';
+    std::cout << "M3_VERDICT: " << (m3_failed ? "FAIL" : gpu ? "PASS" : "SKIP") << '\n';
+  }
+  return failed || m3_failed ? 1 : gpu ? 0 : 77;
 }
 
 }  // namespace

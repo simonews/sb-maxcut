@@ -251,11 +251,17 @@ void plans() {
               a.table_bytes == 786432 &&
               a.device_bytes == (64 << 20) + 786432 + 88 + 64 + 48 + 330 * 5 + 33 * 72,
           "CSR size");
-  for (auto [n, w] : {std::pair{1000, 1}, {2048, 1}, {2049, 2}, {5000, 4}, {20000, 8}}) {
+  for (auto [n, w] : {std::pair{1000, 2}, {2048, 2}, {2049, 2}, {5000, 4}, {20000, 8}}) {
     const auto b = sa_gpu_plan(n, 0, 1, 1, true, n - 1, -1, 65536);
     require(b.layout == "block" && b.warps == w && b.shared_bytes == 3 * ((n + 3) / 4 * 4) &&
                 b.table_bytes == 8 * n && b.acc_bits == 16,
             "automatic warps");
+  }
+  for (int r : {1024, 2048, 2049, 4096}) {
+    for (int n : {2000, 2048, 2049}) {
+      const auto plan = sa_gpu_plan(n, 0, r, 50, true, n - 1, -1, 65536);
+      require(plan.warps == (n <= 2048 && r > 2048 ? 1 : 2), "automatic batch boundary");
+    }
   }
   const auto c = sa_gpu_plan(100, 0, 1, 1, true, 32768, 8, 500);
   require(c.acc_bits == 32 && c.warps == 8 && c.shared_bytes == 500 &&
