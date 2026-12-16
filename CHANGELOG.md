@@ -3,6 +3,44 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R4] - 2026-12-15
+
+### Added
+
+- Add C4 for dense INT8 dSB. Check compiler and CPU support for AVX-VNNI. Pack 32
+  replicas in groups of four spins and subtract precomputed row sums after VPDPBUSD.
+  Reuse C1 initialization, updates, energy, best-state selection and final checks.
+- Add kernel and solver comparisons, replica equality checks and a C1/C4 timing summary
+  with a speedup plot. Add scripts/laptop/f20r4.sh for validation and measurements.
+
+### Changed
+
+- Accept c4 in sbmc_run and dSB campaigns. Keep the existing CSV schemas.
+
+### Notes
+
+- Both CPU presets passed 48 tests with one skip each. On this host without AVX-VNNI,
+  test_sb_vnni checked preconditions and returned 77. External scalar emulation passed
+  65 row checks and 450 C1 comparisons per preset, including both accumulator widths.
+  All 64 replicas matched for K2000 and dense 3001 in both presets under emulation.
+- Tested the laptop script with simulated tools. Native AVX-VNNI execution, CUDA,
+  Windows builds and performance measurements still require validation.
+- Review by cldArchitect before the commit, on a host with AVX-VNNI (Xeon, 2 cores):
+  C4 takes the rows in pairs (vnni_rows2, one pass over u for two rows, eight
+  accumulators; vnni_row for the last row of an odd n): the kernel goes from about 190
+  to 330 Gop/s, C4 from 2.2-2.3 to 2.6-3.0 times C1 on one thread (dense 2000 and 5000,
+  R 64); three or four rows gave no more. test_sb_vnni also checks the pair kernel
+  against the C1 reference. sbmc_run reports the library errors of c4 with exit 1, as
+  for c1 and every other variant (the delivery made them usage errors, exit 2);
+  test_sbmc_run checks c4 with --replicas 0 and on a sparse instance among the exit-1
+  cases and clears the C4 outputs at start (a second ctest run failed on appended rows).
+  clang-format 18 on sbmc_run.cpp, sb_openmp.cpp, sb_vnni.cpp and test_sb_vnni.cpp.
+  Native results: test_sb_vnni PASS (65 rows, 450 comparisons, 76918 assertions) in cpu
+  and cpu-strict; c1 and c4 equal on all 64 replicas for dense 3001 (M 100) and for a
+  complete +-1 graph of 2000 nodes like K2000 (M 200). cpu-strict and cpu 49 tests
+  (test_k2000 skipped: no data here), cuda-strict and cuda 71, a CUDA build with MPI
+  and NCCL 79 registered, all without warnings; GPU tests skipped (no GPU).
+
 ## [F20-R3] - 2026-12-14
 
 ### Added

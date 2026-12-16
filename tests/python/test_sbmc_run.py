@@ -123,7 +123,8 @@ OUTPUTS = ["runs.csv", "g1.csv", "name.csv", "dense.csv", "bad_header.csv", "unu
            "toy_best_known.csv", "c2.csv", "c2_replicas.csv", "c2_g1.csv", "c0_g1.csv",
            "loop", "q4.csv", "taskset.csv", "omp_env.csv", "omp_none.csv", "omp_newline.csv",
            "tag.csv", "schema1.csv", "auto_lambda.csv", "auto_values.csv", "auto_factor.csv",
-           "auto_four.csv", "auto_unused.csv", "empty_5.rudy"]
+           "auto_four.csv", "auto_unused.csv", "empty_5.rudy", "vnni_c4.csv",
+           "vnni_c4_replicas.csv", "vnni_c1.csv", "vnni_c1_replicas.csv"]
 # F07-C2, section 5.7: the extremes of the spectrum of J of G1 with 100 iterations, the dt and c0
 # derived from them, and dt with --dt-factor 0.75.
 G1_LAMBDA = (-48.78749417418736, 13.27415171569161)
@@ -262,6 +263,35 @@ def same_rows_but(rows_a: list[dict[str, str]], rows_b: list[dict[str, str]],
         return ["number of rows"]
     return sorted({c for a, b in zip(rows_a, rows_b) for c in COLUMNS
                    if c not in ignored and a.get(c) != b.get(c)})
+
+
+def check_c4(report: Report, run: Runner, workdir: Path) -> None:
+    common = ["--dense", "257", "--instance-seed", "1", "--algo", "dsb", "--replicas", "33",
+              "--steps", "12", "--dt", "1.25", "--threads", "2", "--reps", "2",
+              "--warmup", "0", "--seed", "7", "--target", "1"]
+    data = {}
+    for variant in ("c4", "c1"):
+        path = workdir / f"vnni_{variant}.csv"
+        rep = workdir / f"vnni_{variant}_replicas.csv"
+        result = run(common + ["--variant", variant, "--out", str(path),
+                               "--replica-out", str(rep)])
+        if variant == "c4" and result.returncode == 1:
+            reason = "run_sb_vnni: AVX-VNNI is not available on this CPU or build"
+            report.check("C4 unavailable", reason in result.stderr and not rep_lines(result.stdout)
+                         and not path.exists() and not rep.exists(), result.stderr)
+            return
+        if result.returncode or not path.exists() or not rep.exists():
+            report.check(f"{variant} output", False, result.stderr)
+            return
+        header, rows, _ = read_rows(path)
+        _, replicas, _ = read_rows(rep)
+        ok = (header == COLUMNS and len(rows) == 2 and
+              all(row["variant"] == variant and row["threads"] == "2" for row in rows)
+              and not check_replica_rows(rows, replicas, 33, 1))
+        report.check(f"{variant} metadata and replica rows", ok)
+        data[variant] = [(x["replica"], x["best_cut"], x["best_step"], x["final_cut"])
+                         for x in replicas]
+    report.check("C4 equals C1", data["c4"] == data["c1"])
 
 
 def check_c1(report: Report, run: Runner, workdir: Path, strict: bool) -> None:
@@ -907,6 +937,9 @@ def main() -> int:
         ("--sweeps with dsb", four + base + ["--sweeps", "10"], "--sweeps requires --algo sa"),
         ("--beta0 with dsb", four + base + ["--beta0", "0.1"], "--beta0 requires --algo sa"),
         ("--beta1 with dsb", four + base + ["--beta1", "3"], "--beta1 requires --algo sa"),
+        ("c4 bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c4"],
+         "--variant c4 requires --algo dsb"),
+        ("c4 sa", four + sa + ["--variant", "c4"], "--variant c4 requires --algo dsb"),
         ("--variant c1 with sa", four + sa + ["--variant", "c1"],
          "--variant c1 is not available with --algo sa"),
         ("--beta1 < --beta0", four + sa[:6] + ["--beta0", "3", "--beta1", "0.1"],
@@ -920,13 +953,16 @@ def main() -> int:
         ("--variant c2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c2"],
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
+         "g4, g5, g8, o1 or g6-*"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
+         "g4, g5, g8, o1 or g6-*"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
+         "g4, g5, g8, o1 or g6-*"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
+         "--variant: c3 not in {c0,c1,c2,c4,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
          "g6-bf16,o1,g8}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
@@ -1115,6 +1151,8 @@ def main() -> int:
         ("--out with another header", four + base + ["--out", str(bad_header)]),
         ("--variant c1 --replicas 0", four + ["--algo", "dsb", "--replicas", "0", "--steps", "10",
                                               "--dt", "1.25", "--variant", "c1"]),
+        ("--variant c4 --replicas 0", four + ["--algo", "dsb", "--replicas", "0", "--steps", "10",
+                                              "--dt", "1.25", "--variant", "c4"]),
         ("--replica-out with another header",
          four + base + ["--out", str(workdir / "unused.csv"),
                         "--replica-out", str(workdir / "bad_replicas.csv")]),
@@ -1125,6 +1163,14 @@ def main() -> int:
         ok = result.returncode == 1 and result.stderr.strip() != "" and not rep_lines(result.stdout)
         report.check(f"exit 1: {name}", ok,
                      f"exit {result.returncode}: {result.stderr.strip().splitlines()[0:1]}")
+    # C4 on compressed rows: a library error as for c1 (exit 1), before the feature check.
+    result = run(["--instance", "tests/data/torus_4x6_pm1.rudy"] + base + ["--variant", "c4"])
+    first = result.stderr.strip().splitlines()[0:1]
+    expected = ("sbmc_run: run_sb_vnni: C4 needs a dense INT8 J: a DenseSpinGlass, or a Graph "
+                "with n <= 32768, |w| <= 127 and 8m >= n(n - 1)")
+    report.check("exit 1: --variant c4 on a sparse instance",
+                 result.returncode == 1 and first == [expected] and not rep_lines(result.stdout),
+                 f"exit {result.returncode}: {first}")
     # The same new file named "q4.csv" and "./q4.csv" from the folder of the test: the first
     # element of "q4.csv" does not exist, so the paths are compared only once made absolute.
     q4 = subprocess.run([args.sbmc_run, "--instance", str(root / FOUR)] + sa
@@ -1270,6 +1316,7 @@ def main() -> int:
     check_stdout(report, "dense", result, rows, False)
 
     check_c1(report, run, workdir, args.strict_fp == "1")
+    check_c4(report, run, workdir)
     check_sa(report, run, workdir)
     check_replica_out(report, run, workdir)
     check_c2(report, run, workdir)

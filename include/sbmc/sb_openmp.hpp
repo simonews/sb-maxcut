@@ -1,6 +1,8 @@
 // C1: simulated bifurcation (bSB and dSB) on the CPU with OpenMP over blocks of replicas and SIMD
 // over the replicas of a block (reference document, sections 6, 7 and 9.7; decision H2).
 //
+// C4 shares the C1 driver, state and checks, replacing only the dense integer field product.
+//
 // The R replicas are split into B = ceil(R / RB) blocks of RB consecutive replicas, RB =
 // kSbOpenmpReplicasPerBlock. An OpenMP loop with schedule(dynamic, 1) distributes the blocks; a
 // block runs all M steps on one thread, with its state (x, y, signs, fields) in a private work
@@ -58,5 +60,17 @@ inline constexpr int kSbOpenmpReplicasPerBlock = 32;
 // the final check).
 SbResult run_sb_openmp(const Instance& inst, const SbParams& params, int threads = 0,
                        int trace_steps = 0);
+
+// Local, O(1). True only when both the compiler and this CPU support AVX-VNNI.
+bool sb_vnni_available() noexcept;
+
+// C4: dSB with the same OpenMP teams, blocks, states and direct check as C1, no trace.
+// Preconditions in order (InvalidArgument, "run_sb_vnni: "): threads >= 0, C1 parameters,
+// dSB only, DenseSpinGlass n <= 32768, total_weight, dense INT8 eligibility as above.
+// Then Error if AVX-VNNI is unavailable, then auto_c0 when requested.
+// In every preset all result fields except threads and times equal C1 bit for bit.
+// Preparation includes signed row sums and aligned scratch for each worker. Run and check
+// have the C1 boundaries. Work O(n^2 R (M + 1)), space O(n^2 + n R) with fixed block size.
+SbResult run_sb_vnni(const Instance& inst, const SbParams& params, int threads = 0);
 
 }  // namespace sbmc

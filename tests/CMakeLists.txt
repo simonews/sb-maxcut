@@ -104,6 +104,14 @@ target_compile_definitions(test_sb_openmp PRIVATE
 add_test(NAME test_sb_openmp COMMAND test_sb_openmp)
 set_tests_properties(test_sb_openmp PROPERTIES LABELS "cpu")
 
+# C4 checks its preconditions even on hosts without AVX-VNNI.
+add_executable(test_sb_vnni cpu/test_sb_vnni.cpp)
+set_target_properties(test_sb_vnni PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                              "${CMAKE_CURRENT_BINARY_DIR}/cpu")
+target_link_libraries(test_sb_vnni PRIVATE sbmc::flags sbmc::cpu doctest OpenMP::OpenMP_CXX)
+add_test(NAME test_sb_vnni COMMAND test_sb_vnni)
+set_tests_properties(test_sb_vnni PROPERTIES LABELS "cpu" SKIP_RETURN_CODE 77)
+
 # C2, simulated annealing with OpenMP over blocks of replicas: the constants SA-1 to SA-9 and C2
 # against the reference field by field (the same in every preset).
 add_executable(test_sa_openmp cpu/test_sa_openmp.cpp)
@@ -271,6 +279,8 @@ sbmc_add_python_test(test_sbmc_g3 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3")
 sbmc_add_python_test(test_sbmc_g3b python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3b")
+sbmc_add_python_test(test_sbmc_c4 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/c4")
 sbmc_add_python_test(test_sbmc_g8 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g8")
 sbmc_add_python_test(test_sbmc_g5 python
