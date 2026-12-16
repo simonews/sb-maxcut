@@ -1,0 +1,32 @@
+F20R4 2026-12-16T14:03:51Z branch=fase-20 commit=364a766 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+NOTES=RTX4050 AC Best performance
+OMP_PLACES and OMP_PROC_BIND unset (WSL, as in F19-R1)
+MODES: PASS  POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (49/49, skipped 0, warnings 0, 124 s)
+BUILD_cpu: PASS (49/49, skipped 0, warnings 0, 125 s)
+BUILD_cuda-strict: PASS (71/71, skipped 0, warnings 0, 347 s)
+BUILD_cuda: PASS (71/71, skipped 0, warnings 0, 325 s)
+TEST_cpu-strict: PASS (C4_SUMMARY: avx_vnni=1 rows=65 comparisons=450)
+TEST_cpu: PASS (C4_SUMMARY: avx_vnni=1 rows=65 comparisons=450)
+EQ K2000 c1 c4 rows=64 mismatches=0 PASS
+EQ dense3001 c1 c4 rows=64 mismatches=0 PASS
+EQ: PASS
+MEASURE: INFO R=1024, reps=3, warmup=1, M halved at 1 thread for n=10000 and 20000
+MEASURE K2000 c1 threads=1 R=1024 M=500 ms/step=65.0818 Gop/s=125.87 speedup=1.679
+MEASURE K2000 c4 threads=1 R=1024 M=500 ms/step=38.7520 Gop/s=211.40 speedup=1.679
+MEASURE K2000 c1 threads=16 R=1024 M=500 ms/step=11.5050 Gop/s=712.04 speedup=2.435
+MEASURE K2000 c4 threads=16 R=1024 M=500 ms/step=4.7257 Gop/s=1733.51 speedup=2.435
+MEASURE dense5000 c1 threads=1 R=1024 M=100 ms/step=413.8501 Gop/s=123.72 speedup=1.631
+MEASURE dense5000 c4 threads=1 R=1024 M=100 ms/step=253.7607 Gop/s=201.76 speedup=1.631
+MEASURE dense5000 c1 threads=16 R=1024 M=100 ms/step=70.2702 Gop/s=728.62 speedup=2.393
+MEASURE dense5000 c4 threads=16 R=1024 M=100 ms/step=29.3640 Gop/s=1743.63 speedup=2.393
+MEASURE dense10000 c1 threads=1 R=1024 M=25 ms/step=1719.4892 Gop/s=119.11 speedup=1.682
+MEASURE dense10000 c4 threads=1 R=1024 M=25 ms/step=1022.2748 Gop/s=200.34 speedup=1.682
+MEASURE dense10000 c1 threads=16 R=1024 M=50 ms/step=408.5671 Gop/s=501.26 speedup=3.223
+MEASURE dense10000 c4 threads=16 R=1024 M=50 ms/step=126.7532 Gop/s=1615.74 speedup=3.223
+MEASURE dense20000 c1 threads=1 R=1024 M=10 ms/step=8175.5252 Gop/s=100.20 speedup=1.887
+MEASURE dense20000 c4 threads=1 R=1024 M=10 ms/step=4332.0145 Gop/s=189.10 speedup=1.887
+MEASURE dense20000 c1 threads=16 R=1024 M=20 ms/step=2892.1110 Gop/s=283.25 speedup=4.664
+MEASURE dense20000 c4 threads=16 R=1024 M=20 ms/step=620.1488 Gop/s=1320.97 speedup=4.664
+SUMMARY: INFO rows=16 output=results/f20/c4/analysis
+F20R4_VERDICT: PASS (total 3068 s; full logs: /home/simone/sbmc_logs/f20r4/)
