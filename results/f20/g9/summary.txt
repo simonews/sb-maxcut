@@ -1,0 +1,88 @@
+F20R5 2026-12-16T19:07:35Z branch=fase-20 commit=da24991 cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+NOTES=RTX4050 AC Best performance
+OMP_PLACES and OMP_PROC_BIND unset (WSL, as in F19-R1)
+MODES: PASS  POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (50/50, skipped 0, warnings 0, 192 s)
+BUILD_cpu: PASS (50/50, skipped 0, warnings 0, 185 s)
+BUILD_cuda-strict: PASS (73/73, skipped 0, warnings 0, 512 s)
+BUILD_cuda: PASS (73/73, skipped 0, warnings 0, 517 s)
+TEST_cuda-strict: PASS (BMMA_SUMMARY: sass=89 configs=4 comparisons=208)
+BMMA_RESOURCE k128_64x32 registers=67 shared=6144 local=0 sass=89 ptx=89
+BMMA_RESOURCE k128_128x64 registers=126 shared=12288 local=0 sass=89 ptx=89
+BMMA_RESOURCE k256_64x32 registers=70 shared=6144 local=0 sass=89 ptx=89
+BMMA_RESOURCE k256_128x64 registers=115 shared=12288 local=0 sass=89 ptx=89
+TEST_cuda: PASS (BMMA_SUMMARY: sass=89 configs=4 comparisons=208)
+BMMA_RESOURCE k128_64x32 registers=67 shared=6144 local=0 sass=89 ptx=89
+BMMA_RESOURCE k128_128x64 registers=126 shared=12288 local=0 sass=89 ptx=89
+BMMA_RESOURCE k256_64x32 registers=70 shared=6144 local=0 sass=89 ptx=89
+BMMA_RESOURCE k256_128x64 registers=115 shared=12288 local=0 sass=89 ptx=89
+BMMA_CODE: PASS (sm_75 k128, sm_89 k128 and k256, see /home/simone/sbmc_logs/f20r5/resources.log)
+SANITIZER_G9 memcheck: PASS (four tiles, n=513 R=9)
+SANITIZER_G9 racecheck: PASS (four tiles, n=513 R=9)
+BENCH: INFO BENCH compute popc size_bytes=- reps=13 t_median_ms=76.00573 gbps=- gops=54248.13 sm_clock_kernel_mhz=2706.763 samples=11 check=PASS
+BENCH: INFO BENCH compute imma size_bytes=- reps=30 t_median_ms=31.41142 gbps=- gops=109386.1 sm_clock_kernel_mhz=2689.587 samples=11 check=PASS
+BENCH: INFO BENCH compute bmma size_bytes=- reps=71 t_median_ms=9.45232 gbps=- gops=872414.1 sm_clock_kernel_mhz=2708.232 samples=11 check=PASS
+BENCH: INFO BENCH compute bmma256 size_bytes=- reps=27 t_median_ms=31.25664 gbps=- gops=879422.5 sm_clock_kernel_mhz=2709.246 samples=11 check=PASS
+EQ K2000 files=7 rows=1024 mismatches=0 PASS
+EQ dense3001 files=7 rows=1001 mismatches=0 PASS
+EQ: PASS
+MEASURE: INFO reps=3 warmup=1 target=none seed=1 dt=auto
+MEASURE K2000 R=1024 g2 M=1000 ms/step=0.3362 Top/s=24.370 g9/g4=1.407 g9/g2=1.226 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE K2000 R=1024 g4 M=1000 ms/step=0.3858 Top/s=21.236 g9/g4=1.407 g9/g2=1.226 algorithm=tile_small
+MEASURE K2000 R=1024 g9 M=1000 ms/step=0.2742 Top/s=29.874 g9/g4=1.407 g9/g2=1.226 algorithm=k256_64x32
+MEASURE K2000 R=1024 g9_k128_128x64 M=1000 ms/step=0.2735 Top/s=29.957 g9/g4=1.411 g9/g2=1.229 algorithm=k128_128x64
+MEASURE K2000 R=1024 g9_k128_64x32 M=1000 ms/step=0.2737 Top/s=29.933 g9/g4=1.410 g9/g2=1.228 algorithm=k128_64x32
+MEASURE K2000 R=1024 g9_k256_128x64 M=1000 ms/step=0.2743 Top/s=29.869 g9/g4=1.407 g9/g2=1.226 algorithm=k256_128x64
+MEASURE K2000 R=1024 g9_k256_64x32 M=1000 ms/step=0.2736 Top/s=29.944 g9/g4=1.410 g9/g2=1.229 algorithm=k256_64x32
+MEASURE K2000 R=4096 g2 M=1000 ms/step=1.4698 Top/s=22.294 g9/g4=1.350 g9/g2=1.129 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE K2000 R=4096 g4 M=1000 ms/step=1.7569 Top/s=18.651 g9/g4=1.350 g9/g2=1.129 algorithm=tile_small
+MEASURE K2000 R=4096 g9 M=1000 ms/step=1.3015 Top/s=25.176 g9/g4=1.350 g9/g2=1.129 algorithm=k128_128x64|k256_128x64|k128_128x64
+MEASURE K2000 R=4096 g9_k128_128x64 M=1000 ms/step=1.3013 Top/s=25.181 g9/g4=1.350 g9/g2=1.130 algorithm=k128_128x64
+MEASURE K2000 R=4096 g9_k128_64x32 M=1000 ms/step=1.3038 Top/s=25.132 g9/g4=1.348 g9/g2=1.127 algorithm=k128_64x32
+MEASURE K2000 R=4096 g9_k256_128x64 M=1000 ms/step=1.3013 Top/s=25.181 g9/g4=1.350 g9/g2=1.130 algorithm=k256_128x64
+MEASURE K2000 R=4096 g9_k256_64x32 M=1000 ms/step=1.3048 Top/s=25.114 g9/g4=1.347 g9/g2=1.126 algorithm=k256_64x32
+MEASURE dense10000 R=1024 g2 M=200 ms/step=4.0404 Top/s=50.688 g9/g4=2.654 g9/g2=1.974 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE dense10000 R=1024 g4 M=200 ms/step=5.4315 Top/s=37.706 g9/g4=2.654 g9/g2=1.974 algorithm=tile_small
+MEASURE dense10000 R=1024 g9 M=200 ms/step=2.0469 Top/s=100.054 g9/g4=2.654 g9/g2=1.974 algorithm=k256_128x64
+MEASURE dense10000 R=1024 g9_k128_128x64 M=200 ms/step=2.0596 Top/s=99.434 g9/g4=2.637 g9/g2=1.962 algorithm=k128_128x64
+MEASURE dense10000 R=1024 g9_k128_64x32 M=200 ms/step=2.0905 Top/s=97.965 g9/g4=2.598 g9/g2=1.933 algorithm=k128_64x32
+MEASURE dense10000 R=1024 g9_k256_128x64 M=200 ms/step=2.0480 Top/s=100.000 g9/g4=2.652 g9/g2=1.973 algorithm=k256_128x64
+MEASURE dense10000 R=1024 g9_k256_64x32 M=200 ms/step=2.0818 Top/s=98.375 g9/g4=2.609 g9/g2=1.941 algorithm=k256_64x32
+MEASURE dense10000 R=4096 g2 M=200 ms/step=14.6590 Top/s=55.884 g9/g4=2.685 g9/g2=1.812 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE dense10000 R=4096 g4 M=200 ms/step=21.7230 Top/s=37.711 g9/g4=2.685 g9/g2=1.812 algorithm=tile_small
+MEASURE dense10000 R=4096 g9 M=200 ms/step=8.0912 Top/s=101.246 g9/g4=2.685 g9/g2=1.812 algorithm=k128_128x64|k256_128x64|k128_128x64
+MEASURE dense10000 R=4096 g9_k128_128x64 M=200 ms/step=8.0929 Top/s=101.225 g9/g4=2.684 g9/g2=1.811 algorithm=k128_128x64
+MEASURE dense10000 R=4096 g9_k128_64x32 M=200 ms/step=8.3861 Top/s=97.686 g9/g4=2.590 g9/g2=1.748 algorithm=k128_64x32
+MEASURE dense10000 R=4096 g9_k256_128x64 M=200 ms/step=8.0821 Top/s=101.359 g9/g4=2.688 g9/g2=1.814 algorithm=k256_128x64
+MEASURE dense10000 R=4096 g9_k256_64x32 M=200 ms/step=8.3183 Top/s=98.482 g9/g4=2.611 g9/g2=1.762 algorithm=k256_64x32
+MEASURE dense20000 R=1024 g2 M=100 ms/step=13.7485 Top/s=59.585 g9/g4=3.662 g9/g2=2.695 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE dense20000 R=1024 g4 M=100 ms/step=18.6861 Top/s=43.840 g9/g4=3.662 g9/g2=2.695 algorithm=tile_small
+MEASURE dense20000 R=1024 g9 M=100 ms/step=5.1024 Top/s=160.552 g9/g4=3.662 g9/g2=2.695 algorithm=k256_128x64|k256_128x64|k128_128x64
+MEASURE dense20000 R=1024 g9_k128_128x64 M=100 ms/step=5.1435 Top/s=159.271 g9/g4=3.633 g9/g2=2.673 algorithm=k128_128x64
+MEASURE dense20000 R=1024 g9_k128_64x32 M=100 ms/step=5.5219 Top/s=148.354 g9/g4=3.384 g9/g2=2.490 algorithm=k128_64x32
+MEASURE dense20000 R=1024 g9_k256_128x64 M=100 ms/step=5.0784 Top/s=161.311 g9/g4=3.680 g9/g2=2.707 algorithm=k256_128x64
+MEASURE dense20000 R=1024 g9_k256_64x32 M=100 ms/step=5.4283 Top/s=150.914 g9/g4=3.442 g9/g2=2.533 algorithm=k256_64x32
+MEASURE dense20000 R=4096 g2 M=100 ms/step=50.7881 Top/s=64.519 g9/g4=3.781 g9/g2=2.569 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE dense20000 R=4096 g4 M=100 ms/step=74.7473 Top/s=43.838 g9/g4=3.781 g9/g2=2.569 algorithm=tile_small
+MEASURE dense20000 R=4096 g9 M=100 ms/step=19.7707 Top/s=165.740 g9/g4=3.781 g9/g2=2.569 algorithm=k256_128x64|k256_128x64|k128_128x64
+MEASURE dense20000 R=4096 g9_k128_128x64 M=100 ms/step=19.8800 Top/s=164.829 g9/g4=3.760 g9/g2=2.555 algorithm=k128_128x64
+MEASURE dense20000 R=4096 g9_k128_64x32 M=100 ms/step=22.0894 Top/s=148.343 g9/g4=3.384 g9/g2=2.299 algorithm=k128_64x32
+MEASURE dense20000 R=4096 g9_k256_128x64 M=100 ms/step=19.7204 Top/s=166.163 g9/g4=3.790 g9/g2=2.575 algorithm=k256_128x64
+MEASURE dense20000 R=4096 g9_k256_64x32 M=100 ms/step=21.8367 Top/s=150.059 g9/g4=3.423 g9/g2=2.326 algorithm=k256_64x32
+MEASURE dense32000 R=1024 g2 M=50 ms/step=31.4644 Top/s=66.652 g9/g4=4.439 g9/g2=2.895 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE dense32000 R=1024 g4 M=50 ms/step=48.2507 Top/s=43.464 g9/g4=4.439 g9/g2=2.895 algorithm=tile_small|tile_large|tile_large
+MEASURE dense32000 R=1024 g9 M=50 ms/step=10.8691 Top/s=192.946 g9/g4=4.439 g9/g2=2.895 algorithm=k256_128x64
+MEASURE dense32000 R=1024 g9_k128_128x64 M=50 ms/step=12.5684 Top/s=166.860 g9/g4=3.839 g9/g2=2.503 algorithm=k128_128x64
+MEASURE dense32000 R=1024 g9_k128_64x32 M=50 ms/step=14.4306 Top/s=145.327 g9/g4=3.344 g9/g2=2.180 algorithm=k128_64x32
+MEASURE dense32000 R=1024 g9_k256_128x64 M=50 ms/step=14.4117 Top/s=145.517 g9/g4=3.348 g9/g2=2.183 algorithm=k256_128x64
+MEASURE dense32000 R=1024 g9_k256_64x32 M=50 ms/step=14.5310 Top/s=144.323 g9/g4=3.321 g9/g2=2.165 algorithm=k256_64x32
+MEASURE dense32000 R=4096 g2 M=50 ms/step=116.4591 Top/s=72.031 g9/g4=4.490 g9/g2=2.908 algorithm=id=21 tile=24 splitk=1 stages=15
+MEASURE dense32000 R=4096 g4 M=50 ms/step=179.8319 Top/s=46.647 g9/g4=4.490 g9/g2=2.908 algorithm=tile_small
+MEASURE dense32000 R=4096 g9 M=50 ms/step=40.0492 Top/s=209.458 g9/g4=4.490 g9/g2=2.908 algorithm=k256_128x64
+MEASURE dense32000 R=4096 g9_k128_128x64 M=50 ms/step=40.4343 Top/s=207.463 g9/g4=4.448 g9/g2=2.880 algorithm=k128_128x64
+MEASURE dense32000 R=4096 g9_k128_64x32 M=50 ms/step=44.7378 Top/s=187.506 g9/g4=4.020 g9/g2=2.603 algorithm=k128_64x32
+MEASURE dense32000 R=4096 g9_k256_128x64 M=50 ms/step=40.8753 Top/s=205.224 g9/g4=4.400 g9/g2=2.849 algorithm=k256_128x64
+MEASURE dense32000 R=4096 g9_k256_64x32 M=50 ms/step=43.9334 Top/s=190.939 g9/g4=4.093 g9/g2=2.651 algorithm=k256_64x32
+SUMMARY: INFO rows=56 output=results/f20/g9/analysis
+SUMMARY: INFO measured=56 failures=0
+F20R5_VERDICT: PASS (total 2382 s; full logs: /home/simone/sbmc_logs/f20r5/)

@@ -1,0 +1,2 @@
+sbmc_run: g2 call=1 replicas=1001 candidates=3 chosen=0 tuning_ms=9.661 algorithm=id=21 tile=24 splitk=1 stages=15
+rep 0: best_cut 62520 mean_cut 61485.257 t_solve_ms 250.683 t_run_ms 67.119 t_check_ms 4.180

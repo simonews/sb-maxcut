@@ -1,0 +1,2 @@
+sbmc_run: g9 call=1 replicas=1001 product=bmma_b1 candidates=1 chosen=1 tuning_ms=0.000 algorithm=k128_128x64
+rep 0: best_cut 62520 mean_cut 61485.257 t_solve_ms 226.658 t_run_ms 50.343 t_check_ms 16.392

@@ -1,0 +1,8 @@
+BMMA_HOST: PASS blocks=32
+BMMA_RESOURCE k128_64x32 registers=67 shared=6144 local=0 sass=89 ptx=89
+BMMA_RESOURCE k128_128x64 registers=126 shared=12288 local=0 sass=89 ptx=89
+BMMA_RESOURCE k256_64x32 registers=70 shared=6144 local=0 sass=89 ptx=89
+BMMA_RESOURCE k256_128x64 registers=115 shared=12288 local=0 sass=89 ptx=89
+BMMA_H1: SKIP (loaded code supports k256)
+BMMA_SUMMARY: sass=89 configs=4 comparisons=208
+BMMA_VERDICT: PASS

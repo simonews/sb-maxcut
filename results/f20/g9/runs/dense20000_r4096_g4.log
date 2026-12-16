@@ -1,0 +1,7 @@
+sbmc_run: g4 call=1 replicas=4096 product=popc_b1 candidates=2 chosen=1 tuning_ms=552.350 algorithm=tile_small
+sbmc_run: g4 call=2 replicas=4096 product=popc_b1 candidates=2 chosen=1 tuning_ms=524.018 algorithm=tile_small
+rep 0: best_cut 1057205 mean_cut 1049557.418 t_solve_ms 9264.460 t_run_ms 7474.735 t_check_ms 689.949
+sbmc_run: g4 call=3 replicas=4096 product=popc_b1 candidates=2 chosen=1 tuning_ms=523.980 algorithm=tile_small
+rep 1: best_cut 1058232 mean_cut 1049626.167 t_solve_ms 9158.317 t_run_ms 7477.003 t_check_ms 686.380
+sbmc_run: g4 call=4 replicas=4096 product=popc_b1 candidates=2 chosen=1 tuning_ms=523.351 algorithm=tile_small
+rep 2: best_cut 1057905 mean_cut 1049585.603 t_solve_ms 9195.764 t_run_ms 7473.693 t_check_ms 685.305

@@ -1,0 +1,7 @@
+sbmc_run: g9 call=1 replicas=1024 product=bmma_b1 candidates=4 chosen=2 tuning_ms=2.117 algorithm=k256_64x32
+sbmc_run: g9 call=2 replicas=1024 product=bmma_b1 candidates=4 chosen=2 tuning_ms=1.333 algorithm=k256_64x32
+rep 0: best_cut 33296 mean_cut 33107.289 t_solve_ms 322.976 t_run_ms 273.538 t_check_ms 4.859
+sbmc_run: g9 call=3 replicas=1024 product=bmma_b1 candidates=4 chosen=2 tuning_ms=2.060 algorithm=k256_64x32
+rep 1: best_cut 33335 mean_cut 33108.313 t_solve_ms 330.983 t_run_ms 274.245 t_check_ms 6.197
+sbmc_run: g9 call=4 replicas=1024 product=bmma_b1 candidates=4 chosen=2 tuning_ms=2.905 algorithm=k256_64x32
+rep 2: best_cut 33308 mean_cut 33110.396 t_solve_ms 332.652 t_run_ms 274.214 t_check_ms 6.302
