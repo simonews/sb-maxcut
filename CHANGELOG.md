@@ -3,6 +3,47 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R5] - 2026-12-16
+
+### Added
+
+- Add G9, a one-bit dSB product using binary Tensor Core XOR and popcount. Share G4
+  packing, diagonal correction and matrix layout. Tune 64x32 and 128x64 blocks for
+  m8n8k128 and, on loaded sm_80 or newer code, m16n8k256. Support forced tiles.
+- Add bmma and bmma256 compute roofs with eight independent accumulators per warp.
+  The latter records SKIP with a reason when the loaded code predates sm_80.
+- Add field and solver tests, replica comparisons, timing analysis and f20r5.sh for
+  laptop validation, resource inspection, sanitizer checks and local measurements.
+
+### Changed
+
+- Accept g9 in sbmc_run and dSB campaigns. Keep CSV schemas unchanged. Match each
+  timing file to the measured calls in its stderr log, excluding warm-up calls.
+
+### Notes
+
+- The delivery measured dense 40000, beyond the 32768 limits of the spectrum
+  estimator and of G2, with dt=1.25 for G4 and G9 and no G2 point. The review
+  replaced it with dense 32000 (see below).
+- Both CPU presets passed 49 tests and skipped test_sb_vnni on a host without AVX-VNNI.
+  Host emulation checked 32 fragment blocks. A separate CPU harness compared all four
+  kernel bodies against direct signed products in 12 cases. Script tests used simulated
+  tools. CUDA compilation, device equality, SASS, sanitizer and timings remain unverified.
+- Review by cldArchitect before the commit (nvcc 13.4.92, no GPU): the availability of
+  m16n8k256 is the level of the loaded code, min(binaryVersion, ptxVersion) of the k256
+  kernel (sb_bmma_loaded_version; also for bmma256 in sbmc_bench): compute_75 PTX
+  JIT-compiled on an sm_89 device reports binaryVersion 89 but was compiled without
+  m16n8k256, and binaryVersion alone would have offered k256 there. test_sb_bmma also
+  runs n 513 (a second stage with four words) outside the quick mode (208 comparisons)
+  and prints sass and ptx per tile. f20r5.sh: dense 32000 instead of 40000, so G2, G4
+  and G9 all run with dt auto and the fallback is gone; the EQ on dense 3001 uses R 1001,
+  not a multiple of 8 (R 1000 is: the error was in the command). clang-format 18 on
+  sbmc_bench.cpp, sbmc_run.cpp, compute.cu, sb_bmma.cu, sb_bmma.hpp, sb_bmma_host.cpp
+  and test_sb_bmma.cu. SASS of test_sb_bmma: BMMA.88128.XOR.POPC on sm_75 and sm_89,
+  BMMA.168256.XOR.POPC only on sm_89 (the sm_75 k256 kernels are empty, 4 registers);
+  no stack or local memory; registers on sm_89 67, 126, 70, 115 (k128_64x32,
+  k128_128x64, k256_64x32, k256_128x64), on sm_75 91 and 142 for k128.
+
 ## [F20-R4] - 2026-12-15
 
 ### Added

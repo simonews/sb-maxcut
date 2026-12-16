@@ -53,7 +53,7 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
 
   [[method]]
   id = "dsb"
-  variant = "c1"                           # dSB accepts "c1", "c4", "g1", "g2" or "g5"
+  variant = "c1"                           # dSB accepts "c1", "c4", "g1", "g2", "g5" or "g9"
   f = [0.25, 0.5, 1.0]                     # dsb: --dt auto --dt-factor f
   c0 = ["sigma", "lambda"]                 # dsb: --c0 auto (rule sigma) | --c0 lambda
   steps = { G2 = [1000, 2000, 4000, 8000] }
@@ -171,7 +171,7 @@ EXIT_OK, EXIT_DATA, EXIT_USAGE = 0, 1, 2
 NAME_RE = re.compile(r"[a-z0-9_]+\Z")
 ID_RE = re.compile(r"[A-Za-z0-9_]+\Z")
 DECIMAL_RE = re.compile(r"[0-9]+\Z")
-METHODS = {"sa": ("c2", "g8"), "dsb": ("c1", "c4", "g1", "g2", "g5"),
+METHODS = {"sa": ("c2", "g8"), "dsb": ("c1", "c4", "g1", "g2", "g5", "g9"),
            "bsb": ("c1", "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16")}
 C0_RULES = {"sigma": "auto", "lambda": "lambda"}  # rule -> value of --c0
 GRID = "grid"
@@ -1456,7 +1456,8 @@ class Parser(argparse.ArgumentParser):
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser = Parser(prog=PROG,
-                    description="Resumable sbmc_run campaigns. dSB variants: c1, c4, g1, g2, g5. "
+                    description="Resumable sbmc_run campaigns. "
+                                "dSB variants: c1, c4, g1, g2, g5, g9. "
                                 "bSB variants: c1, g6-fp32, g6-tf32, g6-fp16, g6-bf16.")
     parser.add_argument("--root", default=".", help="repository root (default: the current "
                                                     "directory)")

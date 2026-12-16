@@ -36,6 +36,8 @@
 //   arrays of 1, 2, 4, ..., 1024 MiB; bytes counted: read N, write N, copy and memcpy_d2d 2N;
 //   gbps = bytes / median / 10^9;
 // - pcie: h2d_pinned, h2d_pageable, d2h_pinned, d2h_pageable (cudaMemcpyAsync), 1 to 256 MiB;
+// - bmma and bmma256 count two operations per bit product. On pre-sm_80 binaries
+//   bmma256 writes check=SKIP, reps=0, empty measurements and a skip reason in notes.
 // - compute: ffma (2 operations per FMA), dp4a (8), popc (64 equivalent operations per 32-bit
 //   word: 32 products of +-1 and their sum; words per second = gops / 64), imma (WMMA
 //   m16n16k16 s8 -> s32, 8192 per mma_sync), hmma (WMMA m16n16k16 FP16 -> FP32, 8192); gops =
@@ -491,8 +493,12 @@ class Runner {
   Runner(const Options& options, const sbmc::DeviceInfo& info, GpuSampler* sampler)
       : options_(options), info_(info), sampler_(sampler), header_(header_line()) {
     int max_blocks = 1;
-    for (const Kernel kernel : {Kernel::read, Kernel::write, Kernel::copy, Kernel::ffma,
-                                Kernel::dp4a, Kernel::popc, Kernel::imma, Kernel::hmma}) {
+    for (const Kernel kernel :
+         {Kernel::read, Kernel::write, Kernel::copy, Kernel::ffma, Kernel::dp4a, Kernel::popc,
+          Kernel::imma, Kernel::hmma, Kernel::bmma, Kernel::bmma256}) {
+      if (kernel == Kernel::bmma256 && bench::bmma256_version() < 80) {
+        continue;
+      }
       max_blocks = std::max(max_blocks, bench::kernel_shape(kernel, info_.sm_count).blocks);
     }
     clocks_ = DeviceBuffer<BlockClock>(static_cast<std::size_t>(max_blocks));
@@ -1006,6 +1012,53 @@ class Runner {
     record("compute", kernel, std::nullopt, std::nullopt, ops, measured, measured.ok);
   }
 
+  void binary_point(bool wide) {
+    const int sass = bench::bmma256_version();
+    if (wide && sass < 80) {
+      const auto reason = "bmma256 needs sm_80 or newer code, loaded sm_" + std::to_string(sass);
+      std::vector<std::string> row = fixed_;
+      row.resize(kColumns.size());
+      row[1] = utc_timestamp();
+      row[14] = "compute";
+      row[15] = "bmma256";
+      row[19] = "0";
+      row[34] = "SKIP";
+      row[35] = options_.notes + " skip=" + reason;
+      if (!options_.out.empty()) {
+        append_row(options_.out, header_, kMicroSchema, row);
+      }
+      ++rows_;
+      std::printf("BENCH compute bmma256 reps=0 check=SKIP reason=%s\n", reason.c_str());
+      return;
+    }
+    const Shape shape = bench::kernel_shape(wide ? Kernel::bmma256 : Kernel::bmma, info_.sm_count);
+    const int iterations = options_.quick ? (1 << 13) : (1 << 16);
+    const int entries = wide ? 4 : 2;
+    const auto outputs = static_cast<std::size_t>(shape.total_threads()) * bench::kChains *
+                         static_cast<std::size_t>(entries);
+    DeviceBuffer<int> out(outputs);
+    std::vector<int> host(outputs);
+    constexpr unsigned a = 0x16bd351au, b = 0x42a134b7u;
+    const int delta = iterations * (wide ? 8 : 4) * std::popcount(a ^ b);
+    const double ops = (wide ? 65536.0 : 16384.0) * static_cast<double>(shape.total_warps()) *
+                       bench::kChains * iterations;
+    compute_point(
+        wide ? "bmma256" : "bmma", shape, ops,
+        [&] {
+          bench::launch_bmma(shape, wide, a, b, iterations, out.data(), clocks_.data(), stream());
+        },
+        [&] {
+          to_host(host.data(), out.data(), outputs * sizeof(int));
+          for (std::size_t i = 0; i < outputs; ++i) {
+            const int pos = static_cast<int>(i % (bench::kChains * entries));
+            if (host[i] != delta + pos / entries + pos % entries) {
+              return false;
+            }
+          }
+          return true;
+        });
+  }
+
   void compute() {
     const int sm = info_.sm_count;
     const bool quick = options_.quick;
@@ -1187,6 +1240,8 @@ class Runner {
             return true;
           });
     }
+    binary_point(false);
+    binary_point(true);
   }
 
   void launch() {
@@ -2135,6 +2190,7 @@ int main(int argc, char** argv) {
   CLI::App app{
       "Microbenchmarks of the GPU: memory bandwidth, PCIe, compute throughput and launch cost, "
       "with the SM clock measured inside the kernels; one CSV row per point (micro schema 1). "
+      "compute includes bmma (m8n8k128) and bmma256 (m16n8k256, SKIP below sm_80 code). "
       "layout: the N x R products, update, transposes and pack in column-major and row-major "
       "order (layout schema 1).",
       "sbmc_bench"};

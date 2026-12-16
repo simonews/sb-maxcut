@@ -142,6 +142,40 @@ def check_times(row):
             "step time does not match run time")
 
 
+def g9_checks(run, invoke, base):
+    """Check G9 CLI options and report selection on the loaded binary."""
+    dense = ["--dense", "257", "--instance-seed", "1", *base(GSET, 9, 20)[2:]]
+    opts = ["--no-telemetry", "--device", "0", "--threads", "2", "--gpu-check", "host"]
+    ref, per, _ = run("g9_reference", dense, "g4", opts + ["--bit-encoding", "1"])
+    names = ("k128_64x32", "k128_128x64", "k256_64x32", "k256_128x64")
+    available = 4
+    for name in ("auto", *names):
+        if name != "auto" and names.index(name) >= available:
+            continue
+        rows, actual, proc = run(f"g9_{name}", dense, "g9",
+                                 opts + ["--bmma-config", name, "--cuda-graph"])
+        compare(rows, ref, EQUAL_FIELDS)
+        compare(actual, per, REPLICA_EQUAL)
+        lines = [line for line in proc.stderr.splitlines() if line.startswith("sbmc_run: g9 call=")]
+        require(len(lines) == 2, proc.stderr)
+        for i, line in enumerate(lines, 1):
+            match = re.fullmatch(rf"sbmc_run: g9 call={i} replicas=9 product=bmma_b1 "
+                                 r"candidates=(\d+) chosen=(\d+) tuning_ms=\d+\.\d{3} "
+                                 r"algorithm=(\S+)", line)
+            require(match is not None, line)
+            count, index, tile = match.groups()
+            if name == "auto":
+                available = int(count)
+                require(available in (2, 4), line)
+            else:
+                require(count == "1" and name == tile, line)
+            require(0 <= int(index) < available and names[int(index)] == tile, line)
+    bad = invoke(base(GSET, 9, 20) + ["--variant", "g9", "--no-telemetry"])
+    require(bad.returncode == 1 and "run_sb_gpu_bmma: the 1-bit encoding" in bad.stderr,
+            bad.stderr)
+    print("g9 automatic and forced BMMA: PASS")
+
+
 def g4_checks(run, invoke, base, work):
     """F12-R2: the options of G4 and its reports on stderr."""
     times = (*TIMES, "timestamp")
@@ -492,6 +526,7 @@ def main(args):
             require(all(1 <= int(x["threads"]) <= 3 for x in device), "device team")
             print(f"{variant} {name} check modes: PASS")
     g4_checks(run, invoke, base, work)
+    g9_checks(run, invoke, base)
     dense = ["--dense", "3001", "--instance-seed", "1", *base(GSET, 33, 17)[2:]]
     for name, common, ld in (("G1", base(GSET, 33, 17), 896), ("dense", dense, 3072)):
         ref, _, _ = run(f"o1_ref_{name}", common, "g2", ["--no-telemetry"])

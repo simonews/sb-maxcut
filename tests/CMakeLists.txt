@@ -279,6 +279,8 @@ sbmc_add_python_test(test_sbmc_g3 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3")
 sbmc_add_python_test(test_sbmc_g3b python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3b")
+sbmc_add_python_test(test_sbmc_g9 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g9")
 sbmc_add_python_test(test_sbmc_c4 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/c4")
 sbmc_add_python_test(test_sbmc_g8 python
@@ -471,6 +473,18 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_bits COMMAND test_sb_bits)
   set_tests_properties(test_sb_bits PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_bits>")
+
+  add_executable(test_sb_bmma gpu/test_sb_bmma.cu)
+  set_target_properties(test_sb_bmma PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_bmma PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_bmma PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_bmma COMMAND test_sb_bmma)
+  set_tests_properties(test_sb_bmma PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_bmma>")
 
   # test_sb_tile (gpu, phase 13): G3 from sbmc/sb_gpu.hpp and src/gpu/sb_tile.hpp. H, in every
   # build: the table of the tile shapes, the checks of the launches and the preconditions (a)-(h0)

@@ -872,6 +872,7 @@ def main() -> int:
         ("--variant c3", four + base + ["--variant", "c3"]),
         ("--bit-encoding 3", four + base + ["--variant", "g4", "--bit-encoding", "3"]),
         ("--bit-encoding one", four + base + ["--variant", "g4", "--bit-encoding", "one"]),
+        ("bad BMMA name", four + base + ["--variant", "g9", "--bmma-config", "bad"]),
         ("--bit-config huge", four + base + ["--variant", "g4", "--bit-config", "huge"]),
         ("--bit-config 0", four + base + ["--variant", "g4", "--bit-config", "0"]),
         ("--tile-config 64x64x16", four + base + ["--variant", "g3", "--tile-config", "64x64x16"]),
@@ -906,7 +907,7 @@ def main() -> int:
         ("graph g8", four + sa + ["--variant", "g8", "--cuda-graph"],
          "--cuda-graph is not available with g8"),
         ("check g8", four + sa + ["--variant", "g8", "--gpu-check", "host"],
-         "--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5 or g9"),
         ("o1 bsb", four + ["--algo", "bsb", *base[2:], "--variant", "o1"],
          "--variant o1 requires --algo dsb"),
         ("panel with g2", four + base + ["--variant", "g2", "--panel-bytes", "1"],
@@ -954,16 +955,16 @@ def main() -> int:
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
          "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
-         "g4, g5, g8, o1 or g6-*"),
+         "g4, g5, g8, g9, o1 or g6-*"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
          "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
-         "g4, g5, g8, o1 or g6-*"),
+         "g4, g5, g8, g9, o1 or g6-*"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
          "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
-         "g4, g5, g8, o1 or g6-*"),
+         "g4, g5, g8, g9, o1 or g6-*"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
          "--variant: c3 not in {c0,c1,c2,c4,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
-         "g6-bf16,o1,g8}"),
+         "g6-bf16,o1,g8,g9}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -976,9 +977,9 @@ def main() -> int:
          "--variant g1 requires --algo dsb"),
         ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
         ("device with c0", four + base + ["--device", "0"],
-         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, o1 or g8"),
+         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, g9, o1 or g8"),
         ("no telemetry with c0", four + base + ["--no-telemetry"],
-         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, o1 or g8"),
+         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, g9, o1 or g8"),
     ]
     if args.cuda == "0":
         sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
@@ -1008,7 +1009,7 @@ def main() -> int:
         sa_usage_cases.append((f"gpu-check with {variant}",
                                four + base + ["--variant", variant, "--gpu-check", "host"],
                                "--gpu-check requires --variant g1, g2, g3, g3c, g3b, "
-                               "g3bc, g4 or g5"))
+                               "g3bc, g4, g5 or g9"))
     if args.cuda == "0":
         for variant in ("g1", "g2"):
             sa_usage_cases.append((f"gpu-check with {variant} without CUDA",
@@ -1016,6 +1017,22 @@ def main() -> int:
                                    f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"))
     # F12-R2: G4. Its messages, in the order of the checks of sbmc_run: --algo, the CUDA build,
     # --bit-encoding and --bit-config without g4, warp_rows with more than 32 replicas.
+    sa_usage_cases.extend([
+        ("g9 bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g9"],
+         "--variant g9 requires --algo dsb"),
+        ("g9 sa", four + sa + ["--variant", "g9"], "--variant g9 requires --algo dsb"),
+        ("BMMA on c1", four + base + ["--variant", "c1", "--bmma-config", "auto"],
+         "--bmma-config requires --variant g9"),
+    ])
+    if args.cuda == "0":
+        for name in ("auto", "k128_64x32", "k128_128x64", "k256_64x32", "k256_128x64"):
+            sa_usage_cases.append((f"g9 {name}", four + base + ["--variant", "g9",
+                                                                "--bmma-config", name],
+                                   "--variant g9 requires a CUDA build (SBMC_ENABLE_CUDA)"))
+    else:
+        sa_usage_cases.append(("bit config on g9", four + base + ["--variant", "g9",
+                                                                  "--bit-config", "auto"],
+                               "--bit-config requires --variant g4"))
     no_cuda_g4 = "--variant g4 requires a CUDA build (SBMC_ENABLE_CUDA)"
     sa_usage_cases += [
         ("g4 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g4"],
