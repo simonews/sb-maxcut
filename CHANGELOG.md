@@ -3,6 +3,50 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R6] - 2026-12-18
+
+### Added
+
+- Add scripts/kaggle/f20k.sh, one Kaggle session on two Tesla T4 (sm_75) for what has never
+  run there. It builds and tests t4-strict and t4 (70 tests each) and t4 with MPI and NCCL
+  (78), runs alone the GPU tests of G3b, G4, G5, G6, G7, O1, G8 and G9 and the memcheck of
+  G9, runs test_m2 with two processes on two GPUs (M3, MPI and NCCL), the equality of M2 and
+  M3 (c1, c2, c4, with and without sign bits) with G2 on dense 3000 and G22 and the memcheck
+  of M3, compares per-replica files on T4 (dSB: G2, G4, G9 auto and forced, G7 on K2000; SA:
+  C2 and G8 on G22; G1, G3b and G5 against G2 as INFO) and records an INFO timing. The
+  summary has one line per step and a final PASS, FAIL or PARTIAL; --smoke runs it on the
+  laptop with one GPU and skips the steps that need two.
+- Add to README.md the notebook cell of f20k.sh and the commands for the archive and for
+  the laptop smoke test.
+
+### Notes
+
+- No GPU, MPI or NCCL in the delivery environment: bash -n and shellcheck -x passed, and
+  the script ran with simulated tools (nvidia-smi, mpiexec, cmake, ctest, kaggle_run.sh,
+  solvers and tests) for the passing run, the laptop smoke test, one GPU without --smoke,
+  a skipped test that is not allowed, exit 77 and a wrong count of a test, a failed
+  equality, an exhausted budget, a planted secret, wrong arguments and both interrupts.
+  The command lines of the solvers were parsed by sbmc_run built for t4 (nvcc 13.4.92),
+  which stopped at the missing device, and C2 with sbmc_g8.py ran on G22 on the CPU. The
+  first run on the T4 verifies the counts that the script expects from each test.
+- The counts of test_sb_bmma, test_sb_graph, test_sb_ballistic, test_sb_stream, test_sa_gpu
+  and test_m2 come from the code of the tests; those of G3b, G4 and G5 are only checked for
+  structure (every part passed equal to total, T7 absent). On sm_75 test_sb_tile and, without
+  AVX-VNNI, test_sb_vnni are the only skips that the build accepts besides test_sync_from_zip
+  and test_k2000. No test needed a change for sm_75.
+- The equalities of G1, of the fused G3b and of G5 with G2 are INFO, as in their tests in the
+  production presets; the list eq_info at the top of the script makes any of them part of the
+  verdict.
+- Review by cldArchitect before the commit: outside Kaggle the default output folder is
+  ~/sbmc_logs/f20k instead of ./kaggle-out, which is not ignored by git and would have left an
+  untracked folder in the tree after the laptop smoke test. The exact summary lines expected on
+  sm_75 agree with the laptop logs (sm_89) and the code of the tests: test_sb_graph 297/33/33
+  without the four G3 and G3c grids and the eight TF32 and BF16 grids gives 189/21/21;
+  test_sb_ballistic halves T3S, T3R, EVAL, DET and CHK without TF32 and BF16; test_sb_bmma
+  208 with four tiles gives 108 with the two k128 tiles; test_sb_stream, test_sa_gpu and
+  test_m2 (ERR 3/3 with two processes, as in the Kaggle sessions of phase 16) do not depend
+  on the architecture. bash -n and shellcheck -x clean.
+
 ## [F20-R5] - 2026-12-16
 
 ### Added

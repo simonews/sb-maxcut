@@ -60,6 +60,38 @@ For the GPU, `scripts/setup_cuda_pypi.sh` installs a pinned CUDA toolkit from Py
 sudo, and writes the `cuda` and `cuda-strict` presets; then the same three commands with
 `--preset cuda`.
 
+## Kaggle validation (two Tesla T4)
+
+`scripts/kaggle/f20k.sh` is the one session of phase 20 on Kaggle: what has never run on sm_75
+or on two GPUs (M3, G3b to G9 and O1), with no measurement campaign. Publish the branch first.
+In the notebook choose the accelerator GPU T4 x2 and turn Internet on, then run this cell:
+
+```bash
+%%bash
+set -euo pipefail
+REF=fase-20
+cd "$(mktemp -d)"
+git clone -q https://github.com/simonews/sb-maxcut && cd sb-maxcut
+git checkout -q "$REF"
+scripts/kaggle/f20k.sh --ref "$REF" --notes "Kaggle GPU T4 x2 F20-R6 validation"
+```
+
+It takes 70 to 110 minutes (`--budget-min`, default 150, skips the stages that would start
+after the budget is gone). The cell prints `summary.txt`: one line per step and, last,
+`F20K_VERDICT: PASS`, `FAIL` or `PARTIAL` (exit 0 for PASS, 1 otherwise, 2 for wrong
+arguments, 130 when interrupted). Download
+`sbmc_f20k_*.tar.gz` from `/kaggle/working` and, on the laptop, unpack it with
+
+```bash
+mkdir -p results/f20/kaggle; tar -xzf ARCHIVE -C results/f20/kaggle
+```
+
+A session consumes GPU quota while it is open: stop it once the archive is downloaded. On the
+laptop, with a clean tree, the `cuda` build and one GPU,
+`scripts/kaggle/f20k.sh --smoke --ref smoke --notes "F20-R6 smoke"` runs the same script
+without the steps that need two GPUs (`SKIP (smoke)`) and ends with `F20K_VERDICT: SMOKE_PASS`;
+outside Kaggle the outputs go to `~/sbmc_logs/f20k` unless `--out` says otherwise.
+
 ## Documentation
 
 `docs/dev-notes.md` holds the development notes: they are not maintained, and the documentation
