@@ -9,7 +9,7 @@ tolerance of 1e-12):
 1. scales: h and w of four_nodes.rudy, torus_4x6_pm1.rudy, sparse_24_unit.rudy,
    weighted_isolated_13.rudy, data/gset/G2, G12, G15 and of --dense 200; beta0 of G12 with a 0.5
    (0.25) and of G2 with a 1 (0.1444278629379538) in the commands of --dry-run;
-2. validation: 14 wrong configurations, including an empty steps table and dSB variant c3:
+2. validation: wrong configurations, including an empty steps table and dSB variant c3:
    exit status 2, a message that starts with "sbmc_campaign: " and names the file, no file written;
 3. --dry-run on torus_4x6_pm1.rudy with sa 2 x 2 x 2 and dsb 2 x 2 x 2: 16 lines "run: ..." in
    the order of section 5.2 with the expected parameters, nothing written; a grid with G2 and
@@ -20,7 +20,11 @@ tolerance of 1e-12):
    a replica file, a third run repeats only those two configurations; MANIFEST.sha256 equal to
    the SHA-256 of the files of raw/ (and its copy raw_manifest.sha256); status: 4 done;
 5. failure: an instance id that is not in data/best_known.csv with the target best-known: exit
-   status 1, the second configuration not started, one line "fail" in the log.
+   status 1, the second configuration not started, one line "fail" in the log;
+6. family and selection (F21-C1): the key family as a string or as an array of distinct ids,
+   five wrong forms (exit status 2), the column family of instances.csv with ids joined by ";",
+   and the choice of the row of a selection by _selected_row: the evaluation instance first, then
+   the equal rows of the tuning instance, else an error with the count.
 The files go to --workdir only (a folder of the build tree, emptied first).
 
 Exit status: 0 passed, 1 failed, 77 when the executables are missing. The last line is
@@ -86,10 +90,11 @@ def campaign_text(name: str, output: Path, tools: dict[str, str], instances: str
 
 
 def instance_text(instance_id: str, path: Path, target: str = "40", family: str = "") -> str:
+    """The family is one id, or a TOML array written as it is (a value that starts with "[")."""
     text = f'[[instance]]\nid = "{instance_id}"\nargs = ["--instance", "{path}"]\n'
     text += f"target = {target}\n"
     if family:
-        text += f'family = "{family}"\n'
+        text += f"family = {family}\n" if family.startswith("[") else f'family = "{family}"\n'
     return text
 
 
@@ -129,7 +134,7 @@ def main() -> int:
         _, _, got_h, got_w = sc.rudy_scales(root / name)
         report.check(f"scales of {name}", close(got_h, h) and got_w == w,
                      f"h {got_h!r} (expected {h!r}), w {got_w} (expected {w})")
-    dense = sc.Instance("dense_n200_s1", ("--dense", "200", "--instance-seed", "1"), "none", None,
+    dense = sc.Instance("dense_n200_s1", ("--dense", "200", "--instance-seed", "1"), "none", (),
                         None)
     got = sc.instance_scales(dense, root)
     report.check("scales of --dense 200", close(got[0], DENSE_200[0]) and got[1] == DENSE_200[1],
@@ -175,6 +180,11 @@ def main() -> int:
         "unknown method": (base_instance, sa.replace('id = "sa"', 'id = "xyz"'), "", ""),
         "variant of another method": (base_instance, sa.replace('"c2"', '"c1"'), "", ""),
         "unknown target": (base_instance.replace("target = 40", 'target = "best"'), sa, "", ""),
+        "empty family array": (base_instance + "family = []\n", sa, "", ""),
+        "repeated family id": (base_instance + 'family = ["fa", "fa"]\n', sa, "", ""),
+        "family element not a string": (base_instance + 'family = ["fa", 3]\n', sa, "", ""),
+        "family of the wrong type": (base_instance + "family = 3\n", sa, "", ""),
+        "family id not valid": (base_instance + 'family = ["fa", "b c"]\n', sa, "", ""),
         "stage called grid": (base_instance, sa, '[[stage]]\nname = "grid"\ninstance = "fx"\n'
                               'runs = [ { method = "sa", a = 1.0, b = 2.0, steps = 5 } ]\n', ""),
         "best-found without a stage": (base_instance.replace("target = 40",
@@ -324,7 +334,7 @@ def main() -> int:
     toml = work / "real.toml"
     sparse = root / "tests/data/sparse_24_unit.rudy"
     toml.write_text(campaign_text(
-        "real", output, tools, instance_text("sparse_24_unit", sparse, "40", "fam"),
+        "real", output, tools, instance_text("sparse_24_unit", sparse, "40", '["fam", "fam2"]'),
         '[[method]]\nid = "sa"\nvariant = "c2"\na = [1.0]\nb = [2.0]\n'
         "steps = { sparse_24_unit = [10, 20] }\n"
         '[[method]]\nid = "dsb"\nvariant = "c1"\nf = [1.0]\nc0 = ["sigma"]\n'
@@ -352,8 +362,8 @@ def main() -> int:
           and row["m"] == "48" and row["h"] == "2.0" and row["w"] == "1"
           and all(abs(float(row[k]) - v) <= 1e-9 * abs(v) for k, v in SPARSE_24.items())
           and row["c0_sigma"] == fields.get("c0_sigma") and row["target"] == "40"
-          and row["target_source"] == "given" and row["family"] == "fam")
-    report.check("instances.csv: the row of sparse_24_unit", ok, f"{row}")
+          and row["target_source"] == "given" and row["family"] == "fam;fam2")
+    report.check("instances.csv: the row of sparse_24_unit, family fam;fam2", ok, f"{row}")
     result = run("run", str(toml), "--notes", "real runs")
     report.check("second run: every configuration skip", result.returncode == 0
                  and len(events(result.stdout, "skip")) == 4
@@ -405,6 +415,60 @@ def main() -> int:
           and "best_known" in stderr_of(result))
     report.check("failure: exit 1, the next configuration not started, one fail line", ok,
                  f"exit {result.returncode}, {stderr_of(result).strip()[:200]}")
+
+    # 6. Family and selection (F21-C1).
+    families = {}
+    for name, text in (("absent", ""), ("string", "fa"), ("array", '["fa", "fb"]'),
+                       ("array of one", '["fa"]')):
+        path = work / f"family_{len(families)}.toml"
+        path.write_text(campaign_text(
+            "family", work / "family_out", tools,
+            instance_text("fx", root / "tests/data/torus_4x6_pm1.rudy", family=text), sa),
+            encoding="utf-8")
+        families[name] = sc.load_campaign(path).instances[0].family
+    report.check("family: absent (), string ('fa',), array ('fa', 'fb'), array of one",
+                 families == {"absent": (), "string": ("fa",), "array": ("fa", "fb"),
+                              "array of one": ("fa",)}, f"{families}")
+    report.check("family_text: ids joined by ';', empty without family",
+                 [sc.family_text(sc.Instance("x", (), "none", family, None))
+                  for family in ((), ("fa",), ("fa", "fb"))] == ["", "fa", "fa;fb"])
+
+    def row(method: str, tuning: str, evaluation: str, config: str = "c1") -> dict[str, str]:
+        return {"tuning_instance": tuning, "evaluation_instance": evaluation, "method": method,
+                "config_id": config, "steps": "10"}
+
+    path = Path("selected.csv")
+    rows = [row("sa", "G60", "G55"), row("sa", "G60", "G70"), row("dsb", "G60", "G55", "c2"),
+            row("sa", "G23", "G22", "c3"), row("sa", "G77", "G81"), row("sa", "G77", "G81", "c4"),
+            row("sa", "G49", "G48", "c5"), row("sa", "G49", "G50", "c6"),
+            row("sa", "G11", ""), row("sa", "G44", "G43", "c7")]
+    expected = {("sa", "G55"): "c1", ("sa", "G70"): "c1", ("sa", "G22"): "c3",
+                ("sa", "G60"): "c1", ("dsb", "G55"): "c2", ("sa", "G23"): "c3",
+                ("sa", "G11"): "c1", ("sa", "G44"): "c7", ("sa", "G43"): "c7"}
+    got = {}
+    for method, instance in expected:
+        try:
+            got[(method, instance)] = sc._selected_row(rows, path, method, instance)["config_id"]
+        except sc.DataError as error:
+            got[(method, instance)] = str(error)
+    report.check("_selected_row: evaluation instance first, then the equal tuning rows",
+                 got == expected, f"{got}")
+    errors = {}
+    for key, method, instance in (("two evaluation rows", "sa", "G81"),
+                                  ("tuning rows that differ", "sa", "G49"),
+                                  ("no row", "sa", "G99"), ("no row of the method", "dsb", "G23")):
+        try:
+            sc._selected_row(rows, path, method, instance)
+            errors[key] = "no error"
+        except sc.DataError as error:
+            errors[key] = str(error)
+    ok = (errors["two evaluation rows"] == "selected.csv: 2 rows for the method sa and the "
+          "instance G81 (one expected)"
+          and "differ in config_id" in errors["tuning rows that differ"]
+          and "2 rows for the method sa and the instance G49" in errors["tuning rows that differ"]
+          and errors["no row"] == "selected.csv: 0 rows for the method sa and the instance G99 "
+          "(one expected)" and errors["no row of the method"].startswith("selected.csv: 0 rows"))
+    report.check("_selected_row: errors with the count of the rows", ok, f"{errors}")
 
     verdict = "PASS" if report.failures == 0 else "FAIL"
     print(f"CAMPAIGN_VERDICT: {verdict}")

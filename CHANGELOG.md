@@ -3,6 +3,73 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F21-R1] - 2026-12-19
+
+### Added
+
+- Add bench/configs/f21_e2.toml, the E2 of phase 21 (D12) on the frozen code of the tag
+  fase-20: dSB (G5) and SA (C2) on G23, G58, G60, G77 and the new tuning instances G44 and
+  G49, with f 0.25 to 2.0, a 0.5 to 4.0 and wider steps (125 to 8000), 304 configurations per
+  method and 608 in all, every target the best-known value. G60 has the families G55 and G70.
+- Add scripts/laptop/f21common.sh, sourced, with f21_frozen_check: it prints "FROZEN: PASS
+  base=... head=... added=..." or "FROZEN: FAIL ..." and returns 0 or 1. The tag fase-20 must
+  resolve to c390d4a, HEAD must descend from it, and src, include, cmake, third_party,
+  CMakeLists.txt, CMakePresets.json and apps may differ from it only by added files under apps/
+  and a modified apps/CMakeLists.txt, with no change in the working tree.
+- Add scripts/laptop/f21e2.sh: the checks (branch, tree, modes, FROZEN, toolkit, driver 621.47,
+  power limit, data and their SHA-256), the build and ctest of the cuda preset once for each
+  HEAD, the dry run of 608 configurations, the resumable campaign, the analysis with
+  --previous results/f11/e2 and the summary in results/f21/r1/summary.txt, with the line
+  REPRO_F11 for the 612 comparison rows with phase 11.
+- Add to python/sbmc_e2.py: one row of selected.csv for each evaluation instance of the
+  family; the last column grid_edge (the parameters of the choice on the border of the grid of
+  its method and instance: steps_min, steps_max, a_min, a_max, b_min, b_max, f_min, f_max);
+  "edge=" on the lines "E2 ..."; the option --previous DIR, which writes
+  previous_comparison.csv and selection_change.csv and prints E2_PREVIOUS and E2_SELECTION;
+  rotated labels of the x axis of tts_e2.png when ids are long or many.
+- Add G44 (1000 nodes, 9990 edges, 6650, best_known) and G49 (3000 nodes, 6000 edges, 6000,
+  optimal) to data/best_known.csv, checked on 2026-12-19 on the sources of G43 and G48.
+
+### Changed
+
+- python/sbmc_campaign.py: the key family of an instance is a string or a non-empty array of
+  distinct ids; instances.csv and e2_summary.csv write it as the ids joined by ";".
+  _selected_row takes first the row of the method whose evaluation_instance is the instance;
+  without one, the rows whose tuning_instance is the instance, which must be equal in every
+  other column; else it fails with the count. The commands of f07_e3, f11_e2, f15_gset_g2 and
+  f15_gset_g5 are identical to those of F20.
+- python/sbmc_g5.py reads the selected.csv of phase 11 (21 columns) and the new one (22
+  columns). Not in the specification: without it results/f11/e2/selected.csv would be rejected.
+- tests/core/test_results.cpp expects the 20 rows of data/best_known.csv, with the indices
+  that moved. Not in the specification: the test failed with the two new rows.
+- tests/python/test_data.py (20 rows; n and m of the G-set rows against the first line of the
+  file when it is in data/gset or data/raw/gset), test_sbmc_campaign.py (family, _selected_row)
+  and test_sbmc_e2.py (family of two instances, grid_edge, --previous, tick_rotation).
+- data/README.md: G44, G49 and the check of n and m.
+
+### Notes
+
+- The solver code is that of fase-20: src, include, cmake, third_party, CMakeLists.txt,
+  CMakePresets.json and the existing apps are unchanged.
+- No GPU in the delivery environment: the scripts ran with simulated tools; the campaign and
+  the analysis of the laptop are not verified here. The number of nodes and edges of G44 and
+  G49 could not be checked on the files (the G-set host is not reachable from the delivery
+  environment).
+- Review by cldArchitect before the commit: the six tuning files (G23, G44, G49, G58, G60, G77)
+  taken from the cross-check copy heri-espino/maxkcut have the SHA-256 of data/gset/SHA256SUMS
+  (G60 with its CRLF line endings restored); with them test_data checks n and m of G44 and G49
+  (1000 9990, 3000 6000) and G49 is bipartite with 6000 edges of weight +1. Dry runs with the real
+  files and K2000: f21_e2 608 configurations (96 on G23, G58, G60, G77, 112 on G44 and G49);
+  f07_e2, f07_e3, f11_e2, f15_gset_g2, f15_gset_g5 and f18_e8_tune identical before and after.
+  Two small real campaigns on G11 with the cpu build (C1 and C2, R 64), the second a superset
+  of the first: --previous gives 24 equal rows of 24, a family of two instances gives two rows
+  of selected.csv, and a transfer campaign resolves the selection for an evaluation instance and
+  for a tuning instance with two equal rows. Corrections: test_data names the folder of the
+  file (gset/ or raw/gset/), flake8 E128 in sbmc_e2.py, f21_e2.toml in its docstring. cpu and
+  cpu-strict 50/50 (test_k2000 runs with the file), no warnings; clang-format 18 and flake8
+  clean; shellcheck clean; f21_frozen_check PASS on the commit and with a new file in apps/ and
+  apps/CMakeLists.txt changed, FAIL with apps/sbmc_run.cpp changed or a change in src/.
+
 ## [F20-R6b] - 2026-12-19
 
 ### Fixed

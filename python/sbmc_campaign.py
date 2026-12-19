@@ -41,7 +41,8 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
   id = "G2"                                # passed as --name; [A-Za-z0-9_]+
   args = ["--instance", "data/gset/G2"]    # or ["--dense", "2000", "--instance-seed", "1"]
   target = "best-known"                    # "best-known" | "best-found" | "none" | integer > 0
-  family = "G1"                            # optional: the evaluation instance of its family
+  family = "G1"                            # optional: the evaluation instance of its family, or
+                                           # an array of distinct ids when it has several
   note = "..."                             # optional: a note for the tables of the analysis
 
   [[method]]                               # one or more; id "sa" (variant "c2" or "g8")
@@ -59,8 +60,10 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
   steps = { G2 = [1000, 2000, 4000, 8000] }
 
   # Instead of a, b (or f, c0), the relative parameters of an earlier tuning:
-  #   selection = "results/f07/e2/selected.csv"   # the row of the method whose tuning_instance or
-  #                                               # evaluation_instance is the id of the instance
+  #   selection = "results/f07/e2/selected.csv"   # the row of the method whose evaluation_instance
+  #                                               # is the id of the instance (one row), else those
+  #                                               # of its tuning_instance (equal but for the
+  #                                               # evaluation_instance: the first is used)
   #   steps = "selected"                          # the steps of that row (or a table, as above)
   # A row with config_id "none" (no selection) gives no configuration: written in the log.
 
@@ -175,6 +178,7 @@ METHODS = {"sa": ("c2", "g8"), "dsb": ("c1", "c4", "g1", "g2", "g5", "g9"),
            "bsb": ("c1", "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16")}
 C0_RULES = {"sigma": "auto", "lambda": "lambda"}  # rule -> value of --c0
 GRID = "grid"
+FAMILY_SEPARATOR = ";"  # between the ids of a family in the CSV files
 BEST_KNOWN_FILE = "data/best_known.csv"
 # Results schema 2 and the replica file (sbmc/results.hpp; the same lists as python/sbmc_tts.py).
 RESULTS_COLUMNS_2 = [
@@ -219,7 +223,7 @@ class Instance:
     id: str
     args: tuple[str, ...]
     target: str | int  # "best-known", "best-found", "none" or an integer > 0
-    family: str | None
+    family: tuple[str, ...]  # the evaluation instances of its family; empty when it has none
     note: str | None
 
     @property
@@ -448,6 +452,31 @@ def _instance_args(check: _Checker) -> tuple[str, ...]:
     raise AssertionError  # unreachable
 
 
+def _family(check: _Checker) -> tuple[str, ...]:
+    """The key 'family': one id, or a non-empty array of distinct ids (F21-C1); () if absent."""
+    if "family" not in check.table:
+        return ()
+    value = check.table["family"]
+    if isinstance(value, str):
+        return (check.string("family", ID_RE),)
+    if not isinstance(value, list) or not value:
+        check.fail(f"key 'family': expected a string or a non-empty array of strings, got "
+                   f"{value!r}")
+    ids: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not ID_RE.match(item):
+            check.fail(f"key 'family': {item!r} is not an id ({ID_RE.pattern[:-2]})")
+        if item in ids:
+            check.fail(f"key 'family': repeated id '{item}'")
+        ids.append(item)
+    return tuple(ids)
+
+
+def family_text(instance: Instance) -> str:
+    """The family of an instance in a CSV file: its ids joined by ';' (empty without family)."""
+    return FAMILY_SEPARATOR.join(instance.family)
+
+
 def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Method:
     check = _Checker(path, f"[[method]] {k + 1}", table)
     if "id" not in check.table:
@@ -629,8 +658,7 @@ def load_campaign(path: Path) -> Campaign:
         if any(i.id == instance_id for i in instances):
             ic.fail(f"key 'id': repeated instance id '{instance_id}'")
         instances.append(Instance(
-            instance_id, _instance_args(ic), ic.target("target"),
-            ic.string("family", ID_RE) if "family" in ic.table else None,
+            instance_id, _instance_args(ic), ic.target("target"), _family(ic),
             ic.string("note") if "note" in ic.table else None))
     instance_ids = [i.id for i in instances]
 
@@ -700,12 +728,29 @@ def read_selection(path: Path) -> list[dict[str, str]]:
 
 def _selected_row(rows: list[dict[str, str]], path: Path, method: str,
                   instance: str) -> dict[str, str]:
-    found = [r for r in rows if r["method"] == method
-             and instance in (r["tuning_instance"], r["evaluation_instance"])]
-    if len(found) != 1:
-        raise DataError(f"{path}: {len(found)} rows for the method {method} and the instance "
-                        f"{instance} (one expected)")
-    return found[0]
+    """The row of the selection for an instance (F21-C1): the one row of the method whose
+    evaluation_instance is the instance; else the rows whose tuning_instance is the instance,
+    which must be equal in every column but evaluation_instance (a family with several
+    evaluation instances), the first being used; otherwise an error with the count."""
+    mine = [r for r in rows if r["method"] == method]
+    evaluation = [r for r in mine if r["evaluation_instance"] == instance]
+    if len(evaluation) == 1:
+        return evaluation[0]
+    if evaluation:
+        raise DataError(f"{path}: {len(evaluation)} rows for the method {method} and the "
+                        f"instance {instance} (one expected)")
+    tuning = [r for r in mine if r["tuning_instance"] == instance]
+    if not tuning:
+        raise DataError(f"{path}: 0 rows for the method {method} and the instance {instance} "
+                        "(one expected)")
+    for row in tuning[1:]:
+        differing = sorted(c for c in tuning[0] if c != "evaluation_instance"
+                           and row.get(c) != tuning[0][c])
+        if differing:
+            raise DataError(f"{path}: {len(tuning)} rows for the method {method} and the "
+                            f"instance {instance} differ in {', '.join(differing)} (equal "
+                            "rows expected)")
+    return tuning[0]
 
 
 def _parse_float(text: str, what: str, path: Path) -> float:
@@ -927,7 +972,7 @@ def write_instances(campaign: Campaign, root: Path, configs: list[Config]) -> No
         rows.append([instance.id, spectrum["n"], spectrum["m"], number(h),
                      "" if w is None else str(w), spectrum["lambda_min"], spectrum["lambda_max"],
                      spectrum["dt_auto"], spectrum["c0_sigma"], spectrum["c0_lambda"], target,
-                     source, instance.family or "", note])
+                     source, family_text(instance), note])
     write_csv(root / campaign.output / "instances.csv", INSTANCE_COLUMNS, rows)
 
 

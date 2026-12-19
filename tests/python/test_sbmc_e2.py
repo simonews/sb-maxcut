@@ -19,7 +19,19 @@ c3_ref.py; floats with a relative tolerance of 1e-12):
 4. best-found: the target is the largest best_cut of the stage and of the grid, also when the
    grid beats the stage (here 200 against 199 of the stage), and the line on stdout says so;
 5. the plots exist, PDF and PNG, not empty; exit status 0 and the last line E2_DONE;
-6. an instance with a dSB (G2) grid only has no SA entry in selected.csv, stdout or the plots.
+6. an instance with a dSB (G2) grid only has no SA entry in selected.csv, stdout or the plots;
+7. phase 21 (F21-C1): a family of two evaluation instances gives two equal rows of selected.csv,
+   no family one row with an empty evaluation_instance; the column grid_edge (the choice A on
+   the border of steps: steps_min; a choice inside the grid: empty; a grid of two values of a
+   and two of steps with the choice on both borders: steps_max;a_max) and the stdout lines with
+   "edge=";
+8. --previous: against an earlier campaign with the same configurations 9 common rows (3
+   configurations, 3 levels) and 9 equal; with a different configuration 8 equal and the
+   column equal 0 of the different one; with another target nothing equal and the choice moved
+   from the level 1000 to 995 (selection_change.csv, the lines E2_PREVIOUS and E2_SELECTION);
+   without the option neither file is written; a selected.csv of phase 11 (without grid_edge)
+   stays readable by sbmc_g5.py;
+9. the labels of the x axis of tts_e2 are rotated when they are long or many.
 
 Exit status: 0 passed, 1 failed, 77 when NumPy or matplotlib cannot be imported. The last line is
 "E2_VERDICT: PASS", "E2_VERDICT: FAIL" or "E2_VERDICT: SKIP".
@@ -106,8 +118,12 @@ def write_config(sc, folder: Path, instance: str, config: str, steps: int, times
 
 
 def fake_campaign(sc, work: Path, name: str, target: str, file_target: int, cuts_shift: int = 0,
-                  stage_best: int | None = None) -> Path:
-    """A campaign with the configurations A, B, C (and a stage when stage_best is given)."""
+                  stage_best: int | None = None, family: str | None = '"fy"',
+                  configs: dict | None = None) -> Path:
+    """A campaign with the configurations A, B, C (and a stage when stage_best is given).
+
+    family is the TOML value of the key (None: no key); configs replaces CONFIGS."""
+    configs = CONFIGS if configs is None else configs
     folder = work / name
     toml = work / f"{name}.toml"
     stage = ""
@@ -119,15 +135,34 @@ def fake_campaign(sc, work: Path, name: str, target: str, file_target: int, cuts
         f'[campaign]\nname = "{name}"\noutput = "{folder}"\nsbmc_run = "none"\n'
         'sbmc_spectrum = "none"\nreplicas = 4\nthreads = 2\nreps = 2\nwarmup = 0\nseed = 1\n'
         f'[[instance]]\nid = "fx"\nargs = ["--instance", "fx.rudy"]\ntarget = {target}\n'
-        'family = "fy"\n[[method]]\nid = "sa"\nvariant = "c2"\na = [1.0]\nb = [2.0]\n'
-        "steps = { fx = [1000, 2000, 4000] }\n" + stage, encoding="utf-8")
-    for k, (steps, (times, cuts)) in enumerate(CONFIGS.items()):
+        + ("" if family is None else f"family = {family}\n")
+        + '[[method]]\nid = "sa"\nvariant = "c2"\na = [1.0]\nb = [2.0]\n'
+        f"steps = {{ fx = {list(configs)} }}\n" + stage, encoding="utf-8")
+    for k, (steps, (times, cuts)) in enumerate(configs.items()):
         shifted = [[c - cuts_shift for c in values] for values in cuts]
         write_config(sc, folder, "fx", f"sa_a1.0_b2.0_S{steps}", steps, times, shifted,
                      file_target, k)
     if stage_best is not None:
         write_config(sc, folder, "fx", "target_sa_a1.0_b2.0_S5000", 5000, (300.0,),
                      ([stage_best, stage_best - 3, stage_best - 5, stage_best - 1],), None, 30)
+    return toml
+
+
+def grid_campaign(sc, work: Path, name: str, grid: dict) -> Path:
+    """A campaign with SA configurations a x steps (b 2.0); grid maps (a, steps) to
+    (t_run of the two repetitions, best cuts per repetition); target 200, no family."""
+    folder = work / name
+    toml = work / f"{name}.toml"
+    values_a = sorted({a for a, _ in grid})
+    values_steps = sorted({steps for _, steps in grid})
+    toml.write_text(
+        f'[campaign]\nname = "{name}"\noutput = "{folder}"\nsbmc_run = "none"\n'
+        'sbmc_spectrum = "none"\nreplicas = 4\nthreads = 2\nreps = 2\nwarmup = 0\nseed = 1\n'
+        '[[instance]]\nid = "fx"\nargs = ["--instance", "fx.rudy"]\ntarget = 200\n'
+        f'[[method]]\nid = "sa"\nvariant = "c2"\na = {values_a}\nb = [2.0]\n'
+        f"steps = {{ fx = {values_steps} }}\n", encoding="utf-8")
+    for k, ((a, steps), (times, cuts)) in enumerate(grid.items()):
+        write_config(sc, folder, "fx", f"sa_a{a}_b2.0_S{steps}", steps, times, cuts, 200, k)
     return toml
 
 
@@ -284,6 +319,139 @@ def main() -> int:
               and choice["c0_rule"] == "sigma" and choice["level_permille"] == "1000"
               and (ballistic / "plots/sens_fx_bsb.pdf").is_file())
     report.check("bSB tuning and transfer", ok, result.stderr[:300])
+
+    # 7. Family with several evaluation instances and grid_edge (F21-C1).
+    wanted = {"two": ('["fy", "fz"]', ["fy", "fz"]), "none": (None, [""]),
+              "one": ('["fy"]', ["fy"])}
+    for name, (family, names) in wanted.items():
+        result = analyze(fake_campaign(sc, work, f"family_{name}", "200", 200, family=family))
+        ok = result.returncode == 0
+        detail = result.stderr.strip()[:300]
+        if ok:
+            rows = read(work / f"family_{name}" / "selected.csv")
+            same = all({k: v for k, v in row.items() if k != "evaluation_instance"}
+                       == {k: v for k, v in rows[0].items() if k != "evaluation_instance"}
+                       for row in rows)
+            lines = [line for line in result.stdout.splitlines() if line.startswith("E2 fx sa ")]
+            ok = ([row["evaluation_instance"] for row in rows] == names and same
+                  and rows[0]["config_id"] == "sa_a1.0_b2.0_S1000"
+                  and rows[0]["grid_edge"] == "steps_min" and list(rows[0])
+                  == e2.SELECTED_COLUMNS and e2.SELECTED_COLUMNS[-1] == "grid_edge"
+                  and lines == ["E2 fx sa level=1000 config=sa_a1.0_b2.0_S1000 "
+                                "tts99_ms=60.0294208473832 edge=steps_min"])
+            detail = f"{rows}"
+        report.check(f"family {name}: {len(names)} row(s) of selected.csv, edge steps_min", ok,
+                     detail[:300])
+
+    middle = {1000: ((10.0, 10.0), ([190, 190, 190, 190], [190, 190, 190, 190])),
+              2000: ((10.0, 10.0), ([200, 200, 200, 200], [200, 200, 200, 200])),
+              4000: ((100.0, 120.0), ([200, 200, 200, 199], [200, 200, 200, 200]))}
+    result = analyze(fake_campaign(sc, work, "edge_middle", "200", 200, configs=middle))
+    rows = read(work / "edge_middle" / "selected.csv") if result.returncode == 0 else []
+    report.check("grid_edge empty and edge=- for a choice inside the grid",
+                 len(rows) == 1 and rows[0]["config_id"] == "sa_a1.0_b2.0_S2000"
+                 and rows[0]["grid_edge"] == "" and "config=sa_a1.0_b2.0_S2000 " in result.stdout
+                 and " edge=-" in result.stdout, f"exit {result.returncode}: {rows}")
+
+    poor = ((10.0, 10.0), ([190, 190, 190, 190], [190, 190, 190, 190]))
+    good = ((10.0, 10.0), ([200, 200, 200, 200], [200, 200, 200, 200]))
+    result = analyze(grid_campaign(sc, work, "edge_two", {
+        (1.0, 1000): poor, (1.0, 2000): poor, (2.0, 1000): poor, (2.0, 2000): good}))
+    rows = read(work / "edge_two" / "selected.csv") if result.returncode == 0 else []
+    report.check("grid_edge of a choice on two borders: steps_max;a_max",
+                 len(rows) == 1 and rows[0]["config_id"] == "sa_a2.0_b2.0_S2000"
+                 and rows[0]["grid_edge"] == "steps_max;a_max"
+                 and "tts99_ms=10.0 edge=steps_max;a_max" in result.stdout,
+                 f"exit {result.returncode}: {rows} {result.stderr.strip()[:200]}")
+    report.check("grid_edges: a dimension with one value is not named",
+                 e2.grid_edges({"steps": 1.0, "a": 1.0, "b": 2.0, "f": None},
+                               {"steps": {1.0, 2.0}, "a": {1.0}, "b": {2.0}, "f": set()})
+                 == "steps_min" and e2.grid_edges({"steps": 2.0, "a": 4.0, "b": 3.0, "f": 0.5},
+                                                  {"steps": {1.0, 2.0}, "a": {0.5, 4.0},
+                                                   "b": {2.0, 3.0}, "f": {0.5, 1.0}})
+                 == "steps_max;a_max;b_max;f_min")
+
+    # 8. --previous.
+    def compare(now: Path, previous: str, *extra: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-I", "-B", str(pyroot / "sbmc_e2.py"), "--root",
+                               str(Path(args.root).resolve()), "analyze", str(now), "--previous",
+                               str(work / previous), *extra], capture_output=True, text=True,
+                              check=False, timeout=600)
+
+    levels = (1000, 995, 990)
+    columns = e2.COMPARISON_COLUMNS
+    changed = dict(CONFIGS)
+    changed[4000] = ((100.0, 120.0), ([200, 199, 199, 199], [200, 200, 199, 199]))
+    result = compare(fake_campaign(sc, work, "now_same", "200", 200), "t200")
+    ok = (result.returncode == 0 and "E2_PREVIOUS common=9 equal=9" in result.stdout
+          and "E2_SELECTION fx sa previous=sa_a1.0_b2.0_S1000@1000 "
+          "now=sa_a1.0_b2.0_S1000@1000" in result.stdout
+          and result.stdout.strip().endswith("E2_DONE"))
+    rows = read(work / "now_same" / "previous_comparison.csv") if ok else []
+    ok = (ok and list(rows[0]) == columns and len(rows) == 9
+          and all(row["equal"] == "1" and float(row["ratio"]) == 1.0 for row in rows)
+          and sorted({int(row["level_permille"]) for row in rows}, reverse=True) == list(levels))
+    report.check("--previous with the same configurations: 9 common, 9 equal, same choice", ok,
+                 f"exit {result.returncode}: {result.stdout[-300:]} {result.stderr[:200]}")
+    change = read(work / "now_same" / "selection_change.csv") if ok else []
+    report.check("selection_change.csv: one row, level, config, TTS99 and edge before and now",
+                 ok and len(change) == 1 and list(change[0]) == e2.CHANGE_COLUMNS
+                 and change[0]["tuning_instance"] == "fx" and change[0]["method"] == "sa"
+                 and change[0]["config_id_previous"] == change[0]["config_id"]
+                 == "sa_a1.0_b2.0_S1000" and change[0]["level_permille_previous"] == "1000"
+                 and close(change[0]["tts99_ms_previous"], 60.0294208473832)
+                 and change[0]["grid_edge_previous"] == change[0]["grid_edge"] == "steps_min",
+                 f"{change}")
+
+    result = compare(fake_campaign(sc, work, "now_diff", "200", 200, configs=changed), "t200")
+    rows = read(work / "now_diff" / "previous_comparison.csv") if result.returncode == 0 else []
+    different = [(row["config_id"], row["level_permille"], row["successes_previous"],
+                  row["successes"]) for row in rows if row["equal"] == "0"]
+    report.check("--previous with a different configuration: 9 common, 8 equal, the different "
+                 "one with its successes", "E2_PREVIOUS common=9 equal=8" in result.stdout
+                 and different == [("sa_a1.0_b2.0_S4000", "1000", "7", "3")],
+                 f"exit {result.returncode}: {different} {result.stderr.strip()[:200]}")
+
+    result = compare(fake_campaign(sc, work, "now_201", "201", 200), "t200")
+    change = read(work / "now_201" / "selection_change.csv") if result.returncode == 0 else []
+    report.check("--previous with another target: nothing equal, the choice moved to 995",
+                 "E2_PREVIOUS common=9 equal=0" in result.stdout
+                 and "E2_SELECTION fx sa previous=sa_a1.0_b2.0_S1000@1000 "
+                 "now=sa_a1.0_b2.0_S1000@995" in result.stdout and len(change) == 1
+                 and change[0]["level_permille_previous"] == "1000"
+                 and change[0]["level_permille"] == "995",
+                 f"exit {result.returncode}: {result.stdout[-300:]}")
+
+    result = analyze(fake_campaign(sc, work, "now_plain", "200", 200))
+    report.check("without --previous: neither comparison file is written",
+                 result.returncode == 0 and "E2_PREVIOUS" not in result.stdout
+                 and not (work / "now_plain" / "previous_comparison.csv").exists()
+                 and not (work / "now_plain" / "selection_change.csv").exists(),
+                 f"exit {result.returncode}")
+
+    result = compare(work / "now_same.toml", "does_not_exist")
+    report.check("--previous with a missing folder: exit 1, a message that names the file",
+                 result.returncode == 1 and "e2_summary.csv" in result.stderr
+                 and result.stderr.startswith("sbmc_e2: "), f"{result.returncode}: "
+                 f"{result.stderr.strip()[:200]}")
+
+    # A phase 11 selected.csv (21 columns, without grid_edge) is still read by sbmc_g5.py.
+    import sbmc_g5 as g5
+    old_selected = work / "old_selected"
+    old_selected.mkdir()
+    sc.write_csv(old_selected / "selected.csv", e2.SELECTED_COLUMNS_F11, [])
+    sc.write_csv(old_selected / "selected_new.csv", e2.SELECTED_COLUMNS, [])
+    report.check("sbmc_g5 reads selected.csv with and without grid_edge",
+                 g5.selected_columns(old_selected / "selected.csv") == e2.SELECTED_COLUMNS_F11
+                 and g5.selected_columns(old_selected / "selected_new.csv")
+                 == e2.SELECTED_COLUMNS and len(e2.SELECTED_COLUMNS_F11) == 21)
+
+    # 9. Labels of the x axis of tts_e2.
+    report.check("tick_rotation: 0 for few short ids, 45 for a long id or more than 6 ids",
+                 e2.tick_rotation(["G23", "G58", "G60", "G77", "G44", "G49"]) == 0
+                 and e2.tick_rotation(["dense_n20000_s1"]) == 45
+                 and e2.tick_rotation([f"G{k}" for k in range(7)]) == 45
+                 and e2.tick_rotation([]) == 0)
 
     verdict = "PASS" if report.failures == 0 else "FAIL"
     print(f"E2_VERDICT: {verdict}")

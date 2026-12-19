@@ -1,0 +1,108 @@
+# E2 of phase 21 (decision D12): the tuning of phase 11 on the frozen code of the tag fase-20,
+# with a wider grid and two more tuning instances, G44 and G49 (the evaluation twins of G43/G48).
+# dSB (G5, the solver of phase 15 that replaces G2 bit for bit) and SA (C2) have the same number
+# of configurations on each instance. The 204 configurations of phase 11 that are also in this
+# grid (3 f, 2 c0, 3 a, 2 b on the steps in common) are compared with results/f11/e2 by
+# `sbmc_e2.py analyze --previous`: the successes must be equal (same seed, same replicas).
+# Sources of the new points: f 2.0 and a 4.0 (the old choices were on the border of the grid),
+# 125 steps on G23, G44, G49 and 250 steps on G58, G60, G77 (the choices at the lowest steps).
+# 304 dSB and 304 SA configurations (608 in all), R 1024, 16 threads, five repetitions after one
+# warm-up. No stage: every target is the best-known value of data/best_known.csv.
+#
+# Solver time, estimated as 8 configurations per steps value x 6 runs x the sum of the steps x
+# the time of one step (dSB) or one sweep (SA):  hours = 48 x steps_sum x t_ms / 3.6e6.
+#   instance  steps_sum  dSB t_step (ms)  dSB (h)  SA t_sweep (ms)  SA (h)
+#   G23           7875    0.33            0.04     1.0              0.11
+#   G58          15750    1.2             0.25     3.0              0.63
+#   G60          15750    2.0             0.42     3.6              0.76
+#   G77          15750    2.7             0.57     7.0              1.47
+#   G44          15875    0.16            0.03     0.5              0.11
+#   G49          15875    0.6             0.13     1.0              0.21
+#   total                                 1.43                      3.28   -> 4.7 h
+# The times of G23, G58, G60 are the medians of results/f11/e2 (G2 for dSB, an upper bound of
+# G5; SA over a and b, a 4.0 taken as a 2.0), G77 dSB is the 2.7 ms of the pilot of phase 15
+# (G77 SA about 6.5 ms per sweep at a 2.0), G44 and G49 are scaled from G23 by size (not
+# measured): about 4.5 h of solver time, to which the start of 608 processes is added. Launch it
+# in the evening: run in WSL with the Performance profile and driver 621.47, from the branch
+# fase-21 after the commit of F21-R1:
+#   bash scripts/laptop/f21e2.sh "NOTES"
+# Repeat the same command after an interruption to resume (the finished configurations are
+# skipped). The script ends with the analysis; by hand, from the repository root:
+#   .venv/bin/python python/sbmc_campaign.py status bench/configs/f21_e2.toml
+#   .venv/bin/python python/sbmc_e2.py analyze bench/configs/f21_e2.toml --previous results/f11/e2
+
+[campaign]
+name = "f21_e2"
+output = "results/f21/e2"
+sbmc_run = "build/cuda/apps/sbmc_run"
+sbmc_spectrum = "build/cuda/apps/sbmc_spectrum"
+replicas = 1024
+threads = 16
+reps = 5
+warmup = 1
+seed = 1
+
+[[instance]]
+id = "G23"
+args = ["--instance", "data/raw/gset/G23"]
+target = "best-known"
+family = "G22"
+
+[[instance]]
+id = "G58"
+args = ["--instance", "data/raw/gset/G58"]
+target = "best-known"
+family = "G63"
+
+[[instance]]
+id = "G60"
+args = ["--instance", "data/raw/gset/G60"]
+target = "best-known"
+family = ["G55", "G70"]
+note = "nearest family of G70 too (no twin of G70 in the G-set)"
+
+[[instance]]
+id = "G77"
+args = ["--instance", "data/raw/gset/G77"]
+target = "best-known"
+family = "G81"
+
+[[instance]]
+id = "G44"
+args = ["--instance", "data/raw/gset/G44"]
+target = "best-known"
+family = "G43"
+
+[[instance]]
+id = "G49"
+args = ["--instance", "data/raw/gset/G49"]
+target = "best-known"
+family = "G48"
+
+[[method]]
+id = "dsb"
+variant = "g5"
+f = [0.25, 0.5, 1.0, 2.0]
+c0 = ["sigma", "lambda"]
+
+[method.steps]
+G23 = [125, 250, 500, 1000, 2000, 4000]
+G58 = [250, 500, 1000, 2000, 4000, 8000]
+G60 = [250, 500, 1000, 2000, 4000, 8000]
+G77 = [250, 500, 1000, 2000, 4000, 8000]
+G44 = [125, 250, 500, 1000, 2000, 4000, 8000]
+G49 = [125, 250, 500, 1000, 2000, 4000, 8000]
+
+[[method]]
+id = "sa"
+variant = "c2"
+a = [0.5, 1.0, 2.0, 4.0]
+b = [2.0, 3.0]
+
+[method.steps]
+G23 = [125, 250, 500, 1000, 2000, 4000]
+G58 = [250, 500, 1000, 2000, 4000, 8000]
+G60 = [250, 500, 1000, 2000, 4000, 8000]
+G77 = [250, 500, 1000, 2000, 4000, 8000]
+G44 = [125, 250, 500, 1000, 2000, 4000, 8000]
+G49 = [125, 250, 500, 1000, 2000, 4000, 8000]
