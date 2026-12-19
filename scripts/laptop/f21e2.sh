@@ -6,16 +6,19 @@
 # NOTES: one line, without < or >, for the campaign log and the summary.
 #
 # Steps (a STOP ends the run, nothing is built or measured after it):
-#  1. Checks: branch fase-21; tree clean outside results/f21/r1 and results/f21/e2; no tracked
-#     non-.sh file with mode 100755; FROZEN (f21_frozen_check of scripts/laptop/f21common.sh:
+#  1. Checks: branch fase-21; tree clean outside results/f21/ (F21-C2: the campaigns of phase 21
+#     leave their results there, not committed); no tracked non-.sh file with mode 100755;
+#     FROZEN (f21_frozen_check of scripts/laptop/f21common.sh:
 #     the code of src, include, cmake, third_party and the existing apps is that of fase-20);
 #     CMakeUserPresets.json with nvcc V13.4.92; driver 621.47; power limit 55 W or more;
 #     .venv with NumPy and matplotlib; G23, G58, G60, G77, G44, G49 in data/raw/gset with the
 #     SHA-256 of data/gset/SHA256SUMS (else: bash scripts/fetch_data.sh --gset); results/f11/e2.
 #  2. Build of the cuda preset (from scratch when build/cuda is missing or comes from another
 #     source, else incremental) and ctest 73/73 without skipped tests or warnings. It is done
-#     once for a given HEAD: results/f21/r1/build_summary.txt keeps the commit, and the next
-#     launches at the same HEAD report "reused <commit>".
+#     once for a given code: results/f21/build_summary.txt, the marker shared by the scripts of
+#     phase 21 (f21_build_cuda of f21common.sh), keeps the commit and the fingerprint of the
+#     code (git ls-tree -r HEAD without results/), and the next launches with the same code
+#     (a commit of results alone included) report "reused <commit>".
 #  3. Dry run of bench/configs/f21_e2.toml: 608 configurations, or a STOP; the status estimate
 #     goes to the log.
 #  4. The campaign (python/sbmc_campaign.py run), resumable: after Ctrl+C (exit 130) or a
@@ -27,18 +30,19 @@
 #     levels: 612 comparison rows, all with equal successes), the 12 E2 lines, the 8
 #     E2_SELECTION lines, GIT_STATUS and F21E2_VERDICT.
 # PASS: the checks, the build, the complete campaign (608/608), the analysis with exit 0,
-# REPRO_F11 all equal and no change in git outside results/f21/r1/ and results/f21/e2/.
+# REPRO_F11 all equal and no change in git outside results/f21/.
 # Exit 0 PASS, 1 FAIL or STOP, 2 usage, 130 interrupt.
 #
 # Estimated duration: about 4.5 h of solver time for the campaign (see bench/configs/f21_e2.toml),
 # 10 to 25 min of build and ctest at the first launch, a few minutes for the analysis.
 # Full logs: ~/sbmc_logs/f21e2/<date and time>/, one folder per launch. Campaign: results/f21/e2.
-# What goes to git afterwards (on fase-21, one commit): results/f21/r1/ and, of results/f21/e2/,
-#   e2_summary.csv selected.csv previous_comparison.csv selection_change.csv instances.csv
-#   campaign.log raw_manifest.sha256 and plots/
-# for example: git add results/f21/r1 && (cd results/f21/e2 && git add e2_summary.csv \
-#   selected.csv previous_comparison.csv selection_change.csv instances.csv campaign.log \
-#   raw_manifest.sha256 plots). raw/ (the replica files) is ignored by .gitignore and stays out.
+# What goes to git afterwards (on fase-21, one commit): results/f21/build_summary.txt,
+#   results/f21/r1/ and, of results/f21/e2/, e2_summary.csv selected.csv previous_comparison.csv
+#   selection_change.csv instances.csv campaign.log raw_manifest.sha256 and plots/
+# for example: git add results/f21/build_summary.txt results/f21/r1 && (cd results/f21/e2 && \
+#   git add e2_summary.csv selected.csv previous_comparison.csv selection_change.csv \
+#   instances.csv campaign.log raw_manifest.sha256 plots). raw/ (the replica files) is ignored
+#   by .gitignore and stays out.
 # F21E2_PY and F21E2_POWER_SMI are for tests in a sandbox only.
 set -uo pipefail
 export LC_ALL=C
@@ -49,10 +53,6 @@ CONFIG=bench/configs/f21_e2.toml
 PREVIOUS=results/f11/e2
 PY="${F21E2_PY:-.venv/bin/python}"
 POWER_SMI="${F21E2_POWER_SMI:-/mnt/c/Windows/system32/nvidia-smi.exe}"
-MIN_POWER_W=55
-NVCC_BUILD=V13.4.92
-EXPECTED_DRIVER=621.47
-EXPECTED_TESTS=73
 EXPECTED_CONFIGS=608
 EXPECTED_COMPARISON=612
 EXPECTED_E2_LINES=12
@@ -124,49 +124,9 @@ stop() {
   finish FAIL
 }
 
-# Porcelain quotes unusual paths and reports both ends of a rename with --no-renames.
-outside_results() {
-  awk '$0 != "" && $0 !~ /^.. "?results\/f21\/(e2|r1)\// {print substr($0, 4)}'
-}
-
-check_git_status() {
-  local entries outside count
-  if ! entries=$(git status --porcelain --no-renames --untracked-files=all); then
-    say "GIT_STATUS: FAIL (git status failed)"
-    return 1
-  fi
-  outside=$(printf '%s\n' "$entries" | outside_results | head -n 3 | paste -sd ' ' -)
-  if [ -n "$outside" ]; then
-    say "GIT_STATUS: FAIL (changes outside $CAMPAIGN_OUT/ and $OUT/: $outside)"
-    return 1
-  fi
-  count=$(printf '%s\n' "$entries" | grep -c .)
-  say "GIT_STATUS: PASS ($count entries in $CAMPAIGN_OUT/ and $OUT/)"
-}
-
-# The power limit: the first "Current Power Limit" of nvidia-smi.exe -q -d POWER of Windows (the
-# query --query-gpu=power.limit gives [N/A] in WSL on this laptop). Sets H_POWER or stops.
-power_check() {
-  local text value
-  [ -x "$POWER_SMI" ] || stop "$POWER_SMI missing: the power limit cannot be read"
-  text=$("$POWER_SMI" -q -d POWER 2>&1)
-  printf '%s\n' "$text" >"$LOGDIR/power.log"
-  value=$(printf '%s\n' "$text" | grep -m 1 'Current Power Limit' | sed 's/^[^:]*:[[:space:]]*//' |
-    tr -d '\r')
-  value=${value% W}
-  if ! [[ "$value" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-    stop "Current Power Limit is '${value:-missing}', not a number of watts"
-  fi
-  if ! awk -v v="$value" -v min="$MIN_POWER_W" 'BEGIN { exit !(v + 0 >= min + 0) }'; then
-    stop "Current Power Limit $value W is below $MIN_POWER_W W: plug in the charger, set the$(
-      ) power profile of Windows to the best performance and run again"
-  fi
-  H_POWER="$value W"
-}
-
 # 1. Check the repository, the frozen code, the toolkit, the driver, the power and the data.
 checks() {
-  local entries outside bad_modes toolkit nvcc tool name expected actual frozen line
+  local name expected actual frozen
   { [ -f CMakePresets.json ] && [ -e .git ] && [ -f "$CONFIG" ] &&
     [ -f scripts/laptop/f21common.sh ]; } ||
     stop "not in the root of the repository (F21-R1 applied?)"
@@ -175,23 +135,13 @@ checks() {
   H_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || stop "cannot read the Git branch"
   [ "$H_BRANCH" = fase-21 ] || stop "branch $H_BRANCH: the procedure runs on fase-21"
   H_COMMIT=$(git rev-parse --short HEAD) || stop "cannot read the Git commit"
-  entries=$(git status --porcelain --no-renames --untracked-files=all) ||
-    stop "cannot check the working tree"
-  outside=$(printf '%s\n' "$entries" | outside_results | head -n 3 | paste -sd ' ' -)
-  [ -z "$outside" ] || stop "the tree is not clean, commit F21-R1 first: $outside"
+  f21_tree_check "commit F21-R1 first"
   mkdir -p "$OUT" "$HOME/sbmc_logs/f21e2" || stop "cannot create the results or logs directory"
   OUT_READY=1
   LOGDIR=$(mktemp -d "$HOME/sbmc_logs/f21e2/$(date +%Y-%m-%d_%H%M%S).XXXXXX") ||
     stop "cannot create a log folder"
 
-  bad_modes=$(git ls-files -s | awk '$1 == "100755" && $0 !~ /\.sh$/') ||
-    stop "cannot check the tracked file modes"
-  if [ -n "$bad_modes" ]; then
-    say "MODES: FAIL (non-shell executable files)"
-    while IFS= read -r line; do say "  | $line"; done <<<"$bad_modes"
-    stop "tracked non-.sh files have mode 100755"
-  fi
-  say "MODES: PASS"
+  f21_modes_check
 
   if frozen=$(f21_frozen_check); then
     say "$frozen"
@@ -200,30 +150,9 @@ checks() {
     stop "the solver code is not the frozen code of $FROZEN_TAG (D1): nothing was run"
   fi
 
-  for tool in cmake ctest ninja g++ git nvidia-smi awk sha256sum; do
-    command -v "$tool" >/dev/null 2>&1 || stop "missing prerequisite: $tool"
-  done
-  if ! grep -qs '"name"[[:space:]]*:[[:space:]]*"cuda"' CMakeUserPresets.json; then
-    stop "cuda preset missing: run scripts/setup_cuda_pypi.sh"
-  fi
-  toolkit=$(sed -n \
-    's/^[[:space:]]*"toolkit-root":[[:space:]]*"\(.*\)",\{0,1\}[[:space:]]*$/\1/p' \
-    CMakeUserPresets.json)
-  [ -x "$toolkit/bin/nvcc" ] || stop "no nvcc in '$toolkit': run scripts/setup_cuda_pypi.sh"
-  "$toolkit/bin/nvcc" --version >"$LOGDIR/nvcc.log" 2>&1 ||
-    stop "cannot query nvcc (see $LOGDIR/nvcc.log)"
-  nvcc=$(grep -o 'V[0-9][0-9.]*' "$LOGDIR/nvcc.log" | tail -n 1)
-  [ "$nvcc" = "$NVCC_BUILD" ] || stop "nvcc ${nvcc:-unknown}, expected $NVCC_BUILD"
-
-  if ! H_DRIVER=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader \
-    2>"$LOGDIR/driver.log" | head -n 1 | tr -d ' \r'); then
-    stop "cannot query the driver with nvidia-smi (see $LOGDIR/driver.log)"
-  fi
-  H_GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 | tr -d '\r')
-  H_GPU=${H_GPU:-unknown}
-  H_DRIVER=${H_DRIVER:-unknown}
-  [ "$H_DRIVER" = "$EXPECTED_DRIVER" ] || stop "driver $H_DRIVER, expected $EXPECTED_DRIVER"
-  power_check
+  f21_toolkit_check
+  f21_driver_check
+  f21_power_check
   env | grep '^OMP_' >"$LOGDIR/env.log" || true
 
   "$PY" -I -c 'import numpy, matplotlib' >"$LOGDIR/python.log" 2>&1 ||
@@ -243,63 +172,6 @@ checks() {
   for name in e2_summary.csv selected.csv; do
     [ -s "$PREVIOUS/$name" ] || stop "$PREVIOUS/$name missing: the comparison needs phase 11"
   done
-}
-
-# 2. Build the cuda preset and ctest it, once for each HEAD.
-build_cuda() {
-  local head short start=$SECONDS phase log warnings total=0 failed=1 skipped counts home
-  local how=incremental verdict=FAIL
-  local -a build_command
-  head=$(git rev-parse HEAD) || stop "cannot read HEAD"
-  short=${head:0:7}
-  if [ -x build/cuda/apps/sbmc_run ] && [ -x build/cuda/apps/sbmc_spectrum ] &&
-    grep -qs "^commit=$head .* verdict=PASS\$" "$OUT/build_summary.txt"; then
-    say "BUILD: PASS (reused $short; ctest $EXPECTED_TESTS/$EXPECTED_TESTS at the first launch)"
-    return
-  fi
-  if [ ! -f build/cuda/CMakeCache.txt ]; then
-    how="from scratch"
-  else
-    home=$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' build/cuda/CMakeCache.txt)
-    [ "$home" = "$(pwd -P)" ] || how="from scratch"
-  fi
-  progress "build and ctest of cuda ($how)"
-  if [ "$how" = "from scratch" ]; then
-    rm -rf -- build/cuda || stop "cannot remove the cuda build tree"
-  fi
-  for phase in configure build ctest; do
-    log="$LOGDIR/cuda_$phase.log"
-    case "$phase" in
-      configure) build_command=(cmake --preset cuda) ;;
-      build) build_command=(cmake --build --preset cuda) ;;
-      ctest) build_command=(ctest --preset cuda) ;;
-    esac
-    if ! "${build_command[@]}" 2>&1 | tee "$log" >&2; then
-      printf 'commit=%s tests=failed skipped=- warnings=- seconds=%s verdict=FAIL (%s)\n' \
-        "$head" "$((SECONDS - start))" "$phase" >"$OUT/build_summary.txt"
-      say "BUILD: FAIL ($phase)"
-      log_tail "$log"
-      stop "cuda $phase failed"
-    fi
-  done
-  warnings=$(cat "$LOGDIR/cuda_configure.log" "$LOGDIR/cuda_build.log" | grep -ci warning)
-  counts=$(sed -n 's/.*tests passed, \([0-9]*\) tests failed out of \([0-9]*\).*/\1 \2/p' "$log")
-  read -r failed total <<<"$counts"
-  skipped=$(grep -c '\*\*\*Skipped' "$log")
-  if [ "${total:-0}" -eq "$EXPECTED_TESTS" ] && [ "${failed:-1}" -eq 0 ] &&
-    [ "$skipped" -eq 0 ] && [ "$warnings" -eq 0 ]; then
-    verdict=PASS
-  fi
-  printf 'commit=%s tests=%s/%s skipped=%s warnings=%s seconds=%s verdict=%s\n' \
-    "$head" "$((${total:-0} - ${failed:-0}))" "${total:-0}" "$skipped" "$warnings" \
-    "$((SECONDS - start))" "$verdict" >"$OUT/build_summary.txt"
-  if [ "$verdict" != PASS ]; then
-    say "BUILD: FAIL (registered ${total:-unknown}, expected $EXPECTED_TESTS," \
-      "failed ${failed:-unknown}, skipped $skipped, warnings $warnings)"
-    stop "cuda build or ctest did not meet the acceptance checks (see $LOGDIR/)"
-  fi
-  say "BUILD: PASS ($how, $total/$total tests, skipped 0, warnings 0, $((SECONDS - start)) s," \
-    "commit $short)"
 }
 
 # 3. The dry run lists the configurations; the status estimate is only for the log.
@@ -323,81 +195,6 @@ dry_run() {
       "$LOGDIR/status_before.log")
     progress "status estimate of the remaining time: ${estimate:-unknown} s (see status_before.log)"
   fi
-}
-
-# 4. The runner owns the checkpoint files and handles the incomplete configurations.
-run_campaign() {
-  local log="$LOGDIR/campaign.log" rc
-  progress "run or resume $CONFIG"
-  "$PY" -I python/sbmc_campaign.py run "$CONFIG" --notes "$NOTES" 2>&1 | tee "$log" >&2
-  rc=${PIPESTATUS[0]}
-  if [ "$rc" -eq 0 ]; then
-    return 0
-  fi
-  say "CAMPAIGN_RUN: FAIL (exit $rc)"
-  log_tail "$log"
-  say "  rerun the script to resume"
-  return 1
-}
-
-# Sum measured solve time only for the result CSVs belonging to configured grid points.
-campaign_hours() {
-  "$PY" -I -B - "$CONFIG" <<'PY'
-import math
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path("python").resolve()))
-import sbmc_campaign as sc
-
-root = Path.cwd()
-try:
-    campaign = sc.load_campaign(root / sys.argv[1])
-    times = []
-    for config in sc.expand_configs(campaign, root):
-        path = root / config.results_path(campaign)
-        if not path.exists() or path.stat().st_size == 0:
-            continue
-        for row in sc.read_rows(path):
-            elapsed = float(row["t_solve_ms"])
-            if not math.isfinite(elapsed) or elapsed < 0:
-                raise ValueError(f"{path}: invalid t_solve_ms")
-            times.append(elapsed)
-    print(f"{math.fsum(times) / 3_600_000:.3f}")
-except (sc.UsageError, sc.DataError, OSError, ValueError, OverflowError) as error:
-    print(error, file=sys.stderr)
-    sys.exit(1)
-PY
-}
-
-# Progress from the completeness checks of the runner, time from the actual CSV rows.
-campaign_status() {
-  local log="$LOGDIR/status.log" counts complete total hours
-  progress "check the campaign status"
-  if ! "$PY" -I python/sbmc_campaign.py status "$CONFIG" >"$log" 2>&1; then
-    say "CAMPAIGN: FAIL (status command failed)"
-    log_tail "$log"
-    return 1
-  fi
-  counts=$(grep '^STATUS_TOTAL ' "$log")
-  if [[ ! "$counts" =~ ^STATUS_TOTAL\ configurations=([0-9]+)\ done=([0-9]+)\  ]]; then
-    say "CAMPAIGN: FAIL (missing or invalid STATUS_TOTAL, see $log)"
-    return 1
-  fi
-  total="${BASH_REMATCH[1]}"
-  complete="${BASH_REMATCH[2]}"
-  if ! hours=$(campaign_hours 2>"$LOGDIR/solve_hours.log"); then
-    say "CAMPAIGN: FAIL ($complete/$total, could not sum the measured solve time)"
-    log_tail "$LOGDIR/solve_hours.log"
-    return 1
-  fi
-  if [ "$complete" -eq "$EXPECTED_CONFIGS" ] && [ "$total" -eq "$EXPECTED_CONFIGS" ]; then
-    say "CAMPAIGN $complete/$total t_solve_h=$hours"
-    return 0
-  fi
-  say "CAMPAIGN $complete/$total t_solve_h=$hours: FAIL (not complete, expected" \
-    "$EXPECTED_CONFIGS; rerun the script to resume)"
-  return 1
 }
 
 # 5. The analysis with the comparison to phase 11, and its lines for the summary.
@@ -452,18 +249,19 @@ if [ "$#" -ne 1 ] || [ -z "${1//[[:space:]]/}" ] ||
 fi
 NOTES=$1
 
+# 2 and 4 are f21_build_cuda and f21_run_campaign of scripts/laptop/f21common.sh.
 checks
-build_cuda
+f21_build_cuda
 dry_run
 verdict=PASS
-if ! run_campaign; then
-  campaign_status || true
+if ! f21_run_campaign; then
+  f21_campaign_status || true
   finish FAIL
 fi
-if campaign_status; then
+if f21_campaign_status; then
   analyze_e2 || verdict=FAIL
 else
   verdict=FAIL
 fi
-check_git_status || verdict=FAIL
+f21_check_git_status || verdict=FAIL
 finish "$verdict"

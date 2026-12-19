@@ -3,6 +3,85 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F21-R2] - 2026-12-19
+
+### Added
+
+- Add bench/configs/f21_e3.toml, the E3 of phase 21 (D1, D3, D5): G1, G11, G14, G22, G43, G48,
+  G55, G63, G70, G81 and K2000 with the selections of results/f07/e2/selected.csv and
+  results/f21/e2/selected.csv. References on the full grid of steps: dsb_g5 (G-set), dsb_g2k
+  (G2 on K2000), dsb_c1, sa_c2 and sa_g8 (R 4096); variants at the transferred configuration,
+  with their replicas compared: dsb_g2, dsb_g4, dsb_g1 (n <= 5000), dsb_g9 and dsb_c4 (K2000);
+  TTS(R) at R 256, 1024, 4096, 16384: dsb_g5_r (G22), dsb_g2k_r (K2000), sa_c2_r and sa_g8_r
+  (G22, K2000). 340 + 31 + 24 = 395 configurations; the header has the estimate (about 5.4 h).
+- Add scripts/laptop/f21e3.sh: the checks of f21e2.sh with the G-set of data/gset, K2000 with
+  the SHA-256 of data/README.md and D12 complete (results/f21/r1/summary.txt with
+  F21E2_VERDICT: PASS and the rows of dsb and sa of results/f21/e2/selected.csv for G22, G43,
+  G48, G55, G63, G70, G81), the shared build, the dry run (395 minus the configurations of the
+  methods without a selection), the resumable campaign, sbmc_e3.py analyze and the summary in
+  results/f21/r2/summary.txt with EQUAL and the E3 lines of the common level.
+- Add to scripts/laptop/f21common.sh the steps shared by f21e2.sh and f21e3.sh: f21_tree_check
+  and f21_check_git_status (changes allowed only under results/f21/), f21_modes_check,
+  f21_toolkit_check, f21_driver_check, f21_power_check, f21_build_cuda (marker
+  results/f21/build_summary.txt with the commit and the fingerprint of the code, git ls-tree -r
+  HEAD without results/: a commit of results alone keeps the build), f21_run_campaign and
+  f21_campaign_status.
+- Add to python/sbmc_campaign.py the optional keys of [[method]]: algo (free id), selection as
+  an array of files (exactly one gives the row of an instance), replicas (an integer or an array
+  of distinct values, suffix _R<R>), reps, warmup, instances and compare (validated: existing
+  methods of the same algorithm). The dSB variant g4 is accepted (sbmc_run with its default
+  --bit-encoding auto).
+- Add to python/sbmc_e3.py the analysis of campaigns with several methods per algorithm (roles
+  reference, variant and tts_r; platforms cpu and gpu): e3_summary.csv, e3_tts.csv,
+  e3_ratios.csv (groups dsb_gpu, dsb_cpu, sa_cpu, sa_gpu, the four ratios with the conservative
+  interval and the min_ columns), e3_variants.csv (replicas compared by global index, equal and
+  the first index that differs), e3_tts_r.csv, quality_equal_time.csv with N methods, the fixed
+  budget of 60000 ms and p1000, p995, p990, the plots tts_bars_<f>, quality_time_<instance> and
+  tts_r_<instance>, and the lines E3, E3_EQUAL and E3_DONE.
+
+### Changed
+
+- python/sbmc_campaign.py: the rules that looked at the id of a method for its algorithm look
+  at algo; the commands and the status use the replicas, reps and warmup of the configuration.
+  Dry runs of f07_e2, f07_e3, f11_e2, f15_gset_g2, f15_gset_g5, f18_e8_tune and f21_e2
+  (and f07_e9, f18_e8_fp16, f18_sbref, f07_dwave) are identical to those of F21-R1.
+- python/sbmc_e3.py: the campaign of phase 07 (f07_e3.toml) gives the same files and lines as
+  before; transferred_steps uses the selection of the runner.
+- scripts/laptop/f21e2.sh uses the shared functions: the tree may have changes under
+  results/f21/ (GIT_STATUS says "in results/f21/"), the build marker is
+  results/f21/build_summary.txt; steps, other lines and verdict unchanged.
+- tests/python/test_sbmc_campaign.py (every new key and its errors, g4, a real campaign with the
+  cpu build) and tests/python/test_sbmc_e3.py (a fake campaign with seven methods and two
+  selection files, success_within, budget_range).
+
+### Notes
+
+- The solver code is that of fase-20 (D1): only python/, scripts/, bench/ and tests/ changed.
+- No GPU in the delivery environment: the scripts ran with simulated tools; the campaign and
+  the analysis of the laptop are not verified here. A small real campaign on G11 with the cpu
+  build (C1 and C2, two selection files, R as an array, reps and warmup per method, compare)
+  gave equal=1 for C2 against C2 at other R and reps and for C1 against C1 at another R, and
+  equal=0 against C2 with seed 2.
+- Review by cldArchitect before the commit: f21e3.sh counted the configurations of the dry run
+  from the lines "run:" alone and read every line "skip:" as a method without a selection, but
+  a dry run after an interruption prints "skip: <command>" for the complete configurations: the
+  resumed campaign would have stopped at DRY_RUN ("unexpected line"). The count is now every
+  line "run:" or "skip:" with a command, and only the lines "skip: instance ..." are the methods
+  without a selection (checked on a fresh and a resumed dry run, with and without a row none:
+  395 and 379). The estimate of f21_e3.toml and f21e3.sh uses the gains of G8 over C2 per
+  replica measured in F20-R2 at R 4096 (1.13 on K2000 to 2.79 on G77) instead of 3.9: sa_g8
+  about 2.4 h, the campaign about 5.4 h. Checks with the real files (G-set, the tuning files of
+  F21-R1, K2000): dry runs of f07_e2, f07_e3, f07_dwave, f11_e2, f15_gset_g2, f15_gset_g5,
+  f18_e8_tune, f18_e8_fp32, f18_e8_fp16, f18_e8_tf32, f18_e8_bf16, f18_sbref and f21_e2 and the
+  status of the first eight identical before and after; f21_e3 with a selection of D12 built
+  from results/f11/e2: 395 configurations in the order of the table; the SHA-256 of K2000 read
+  from data/README.md equals the file. A small real campaign with the cpu build on G11 and a
+  dense instance of 300 nodes (references C1 and C2 on two selection files, C2 at R 48 with
+  compare, C4 at the transferred configuration against C1, C1 with its own reps and warmup, C2
+  at R 8, 16, 64): every E3_EQUAL with equal=1, also C4 against C1 natively with AVX-VNNI, the
+  six CSV files and the three kinds of plot. cpu and cpu-strict 50/50 without skips or
+  warnings; flake8 and shellcheck clean.
+
 ## [F21-R1] - 2026-12-19
 
 ### Added

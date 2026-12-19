@@ -25,6 +25,12 @@ tolerance of 1e-12):
    five wrong forms (exit status 2), the column family of instances.csv with ids joined by ";",
    and the choice of the row of a selection by _selected_row: the evaluation instance first, then
    the equal rows of the tuning instance, else an error with the count.
+7. several methods of the same algorithm (F21-C2): the keys algo, selection as an array,
+   replicas (an integer or an array with the suffix _R<R>), reps, warmup, instances and compare of
+   [[method]]: 28 wrong forms (exit status 2), the commands, ids and result paths of --dry-run, the
+   order of the configurations, the selection among several files (exactly one file gives the
+   row; three errors of exit status 1), a real run with sbmc_run (resumed, one configuration
+   repeated) and the status estimate with several numbers of replicas.
 The files go to --workdir only (a folder of the build tree, emptied first).
 
 Exit status: 0 passed, 1 failed, 77 when the executables are missing. The last line is
@@ -191,6 +197,60 @@ def main() -> int:
                                                              'target = "best-found"'), sa, "", ""),
         "repeated instance id": (base_instance + base_instance, sa, "", ""),
     }
+    ref = sa.replace('id = "sa"', 'id = "ref"')  # F21-C2: a method with a free id
+    both = base_instance + instance_text("fy", root / "tests/data/torus_4x6_pm1.rudy")
+    fragments = {"invalid dSB variant": "allowed: c1, c4, g1, g2, g4, g5, g9"}
+    for name, (instances, methods, fragment) in {
+            "unknown algo": (base_instance, ref + 'algo = "xyz"\n', "unknown algorithm"),
+            "algo not a string": (base_instance, ref + "algo = 3\n", "unknown algorithm"),
+            "free id without algo": (base_instance, ref, "another id with the key 'algo'"),
+            "free id with a bad form": (base_instance, sa.replace('id = "sa"', 'id = "Ref-1"')
+                                        + 'algo = "sa"\n', "does not match"),
+            "algo dsb with the keys of sa": (base_instance, ref + 'algo = "dsb"\n',
+                                             "unknown key 'a'"),
+            "variant of another algo": (base_instance, dsb.replace('id = "dsb"', 'id = "ref"')
+                                        .replace('"g2"', '"c2"') + 'algo = "dsb"\n'
+                                        "steps = { fx = [5] }\n", "is invalid for dsb"),
+            "repeated method id": (base_instance, ref + 'algo = "sa"\n'
+                                   + dsb.replace('id = "dsb"', 'id = "ref"')
+                                   + 'algo = "dsb"\nsteps = { fx = [5] }\n', "repeated method"),
+            "replicas zero": (base_instance, sa + "replicas = 0\n", "must be >= 1"),
+            "replicas empty array": (base_instance, sa + "replicas = []\n", "non-empty array"),
+            "replicas repeated": (base_instance, sa + "replicas = [4, 4]\n", "repeated value 4"),
+            "replicas boolean": (base_instance, sa + "replicas = true\n", "expected an integer"),
+            "replicas array with a float": (base_instance, sa + "replicas = [4, 8.0]\n",
+                                            "not an integer >= 1"),
+            "reps zero": (base_instance, sa + "reps = 0\n", "must be >= 1"),
+            "reps a float": (base_instance, sa + "reps = 2.5\n", "expected an integer"),
+            "warmup negative": (base_instance, sa + "warmup = -1\n", "must be >= 0"),
+            "instances empty": (base_instance, sa + "instances = []\n", "non-empty array"),
+            "instances unknown id": (base_instance, sa + 'instances = ["zz"]\n',
+                                     "'zz' is not the id of an instance"),
+            "instances repeated": (base_instance, sa + 'instances = ["fx", "fx"]\n',
+                                   "repeated value 'fx'"),
+            "steps outside instances": (both, sa.replace("fx = [10]", "fx = [10], fy = [10]")
+                                        + 'instances = ["fx"]\n', "'fy' is not the id"),
+            "compare unknown method": (base_instance, sa + 'compare = "nope"\n',
+                                       "'nope' is not among the [[method]] tables"),
+            "compare itself": (base_instance, sa + 'compare = "sa"\n', "the method itself"),
+            "compare another algo": (base_instance, sa + 'compare = "dsb"\n' + dsb
+                                     + "steps = { fx = [5] }\n", "runs dsb, not sa"),
+            "compare empty array": (base_instance, sa + "compare = []\n", "non-empty array"),
+            "compare element not a string": (base_instance, sa + "compare = [3]\n",
+                                             "non-empty strings"),
+            "compare repeated": (base_instance, sa + 'compare = ["a", "a"]\n',
+                                 "repeated value 'a'"),
+            "selection empty array": (base_instance, '[[method]]\nid = "sa"\nvariant = "c2"\n'
+                                      'selection = []\nsteps = "selected"\n', "non-empty array"),
+            "selection element not a string": (
+                base_instance, '[[method]]\nid = "sa"\nvariant = "c2"\nselection = [3]\n'
+                'steps = "selected"\n', "non-empty strings"),
+            "selection repeated": (
+                base_instance, '[[method]]\nid = "sa"\nvariant = "c2"\n'
+                'selection = ["x.csv", "x.csv"]\nsteps = "selected"\n', "repeated value"),
+    }.items():
+        cases[name] = (instances, methods, "", "")
+        fragments[name] = fragment
     for k, (name, (instances, methods, stages, campaign_change)) in enumerate(cases.items()):
         output = work / f"bad_{k}"
         text = campaign_text("bad", output, tools, instances, methods + stages)
@@ -204,8 +264,8 @@ def main() -> int:
         first = stderr_of(result).strip().splitlines()[0:1]
         ok = (result.returncode == 2 and bool(first) and first[0].startswith("sbmc_campaign: ")
               and str(path) in first[0] and not output.exists() and result.stdout == "")
-        if name == "invalid dSB variant":
-            ok = ok and "allowed: c1, c4, g1, g2, g5, g9" in first[0]
+        if name in fragments:
+            ok = ok and fragments[name] in first[0]
         report.check(f"validation, {name}: exit 2, no file", ok,
                      f"exit {result.returncode}: {first}")
 
@@ -251,6 +311,15 @@ def main() -> int:
     result = run("run", str(g9), "--dry-run", "--notes", "g9")
     report.check("G9 command", result.returncode == 0 and
                  "--algo dsb --variant g9 --steps 10 --dt auto" in result.stdout and
+                 "--replicas 8 --threads 2" in result.stdout, result.stderr or result.stdout)
+
+    g4 = work / "g4.toml"  # F21-C2: G4 with the default encoding of sbmc_run (auto)
+    method = dsb.replace('"g2"', '"g4"') + "steps = { fx = [10] }\n"
+    g4.write_text(campaign_text("g4", output, tools, dense, method))
+    result = run("run", str(g4), "--dry-run", "--notes", "g4")
+    report.check("G4 command", result.returncode == 0 and
+                 "--algo dsb --variant g4 --steps 10 --dt auto" in result.stdout and
+                 "--bit-encoding" not in result.stdout and
                  "--replicas 8 --threads 2" in result.stdout, result.stderr or result.stdout)
 
     g8 = work / "g8.toml"
@@ -469,6 +538,215 @@ def main() -> int:
           and errors["no row"] == "selected.csv: 0 rows for the method sa and the instance G99 "
           "(one expected)" and errors["no row of the method"].startswith("selected.csv: 0 rows"))
     report.check("_selected_row: errors with the count of the rows", ok, f"{errors}")
+
+    # 7. Several methods of the same algorithm (F21-C2).
+    torus = root / "tests/data/torus_4x6_pm1.rudy"
+    both = base_instance + instance_text("fy", torus)
+
+    def dry_commands(name: str, instances: str, methods: str):
+        output = work / f"{name}_out"
+        path = work / f"{name}.toml"
+        path.write_text(campaign_text(name, output, tools, instances, methods), encoding="utf-8")
+        result = run("run", str(path), "--notes", "n", "--dry-run")
+        commands = [shlex.split(line.split(": ", 1)[1]) for line in result.stdout.splitlines()
+                    if line.startswith(("run: ", "skip: ")) and "--algo" in line]
+        return result, commands, output, path
+
+    def option(words: list[str], key: str) -> str:
+        return words[words.index(key) + 1]
+
+    def method_text(method: str, algo: str, variant: str, steps: str, extra: str = "") -> str:
+        keys = ('a = [1.0]\nb = [2.0]\n' if algo == "sa" else 'f = [1.0]\nc0 = ["sigma"]\n')
+        return (f'[[method]]\nid = "{method}"\nalgo = "{algo}"\nvariant = "{variant}"\n{keys}'
+                f"steps = {steps}\n{extra}")
+
+    fx10 = "{ fx = [10] }"
+    result, commands, output, path = dry_commands("algo", base_instance, "".join([
+        method_text("dsb_ref", "dsb", "g2", fx10),
+        method_text("dsb_alt", "dsb", "c4", fx10, 'compare = "dsb_ref"\n'),
+        method_text("sa_big", "sa", "g8", fx10, "replicas = 16\n")]))
+    got = [(option(c, "--algo"), option(c, "--variant"), option(c, "--tag"), option(c, "--out"),
+            option(c, "--replica-out"), option(c, "--replicas")) for c in commands]
+    want = [("dsb", "g2", "dsb_f1.0_csigma_M10", "dsb_ref", "8"),
+            ("dsb", "c4", "dsb_f1.0_csigma_M10", "dsb_alt", "8"),
+            ("sa", "g8", "sa_a1.0_b2.0_S10", "sa_big", "16")]
+    want = [(algo, variant, tag, f"{output}/fx/{method}/{tag}.csv",
+             f"{output}/raw/fx/{method}/{tag}_replicas.csv", replicas)
+            for algo, variant, tag, method, replicas in want]
+    ok = (result.returncode == 0 and got == want and "--sweeps 10 --beta0 0.5 --beta1 2.0"
+          in " ".join(commands[2]) and "--steps 10 --dt auto --dt-factor 1.0 --c0 auto"
+          in " ".join(commands[0]) and not output.exists())
+    report.check("algo: free ids, the algorithm decides the command and the id, one folder per "
+                 "method, equal ids for equal configurations", ok, f"{got}")
+    compare = sc.load_campaign(path).methods
+    report.check("compare: the ids of the other methods, algo kept in the methods",
+                 [m.compare for m in compare] == [(), ("dsb_ref",), ()]
+                 and [m.algo for m in compare] == ["dsb", "dsb", "sa"]
+                 and [m.id for m in compare] == ["dsb_ref", "dsb_alt", "sa_big"],
+                 f"{[(m.id, m.algo, m.compare) for m in compare]}")
+
+    result, commands, output, path = dry_commands("replicas", base_instance, "".join([
+        method_text("sa_r", "sa", "c2", "{ fx = [10, 20] }",
+                    "replicas = [4, 8]\nreps = 3\nwarmup = 1\n"),
+        method_text("sa_p", "sa", "c2", fx10, "replicas = 4\n"),
+        method_text("sa_q", "sa", "c2", fx10, "replicas = [4]\n")]))
+    got = [(option(c, "--tag"), option(c, "--replicas"), option(c, "--reps"),
+            option(c, "--warmup"), option(c, "--out").rsplit("/", 2)[1]) for c in commands]
+    want = [("sa_a1.0_b2.0_S10_R4", "4", "3", "1", "sa_r"),
+            ("sa_a1.0_b2.0_S10_R8", "8", "3", "1", "sa_r"),
+            ("sa_a1.0_b2.0_S20_R4", "4", "3", "1", "sa_r"),
+            ("sa_a1.0_b2.0_S20_R8", "8", "3", "1", "sa_r"),
+            ("sa_a1.0_b2.0_S10", "4", "2", "0", "sa_p"),
+            ("sa_a1.0_b2.0_S10_R4", "4", "2", "0", "sa_q")]
+    report.check("replicas, reps and warmup of a method: the array gives _R<R> (after the steps), "
+                 "an integer gives no suffix, the other methods keep those of [campaign]",
+                 result.returncode == 0 and got == want, f"{got}")
+
+    second = '[[method]]\nid = "m2"\nalgo = "sa"\nvariant = "c2"\na = [1.0]\nb = [2.0]\n'
+    result, commands, output, path = dry_commands("instances", both, "".join([
+        method_text("m1", "sa", "c2", "{ fy = [10] }", 'instances = ["fy"]\n'),
+        second + "steps = { fx = [10], fy = [20] }\n"]))
+    got = [(option(c, "--name"), option(c, "--out").rsplit("/", 2)[1], option(c, "--tag"))
+           for c in commands]
+    report.check("instances: the method runs only on its instances, in the order of the "
+                 "campaign", result.returncode == 0 and got == [
+                     ("fx", "m2", "sa_a1.0_b2.0_S10"), ("fy", "m1", "sa_a1.0_b2.0_S10"),
+                     ("fy", "m2", "sa_a1.0_b2.0_S20")], f"{got}")
+
+    header = "tuning_instance,evaluation_instance,method,config_id,a,b,f,c0_rule,steps\n"
+    files = {"sel_a": header + "ta,fx,sa,sa_a1.0_b2.0_S10,1.0,2.0,,,10\n"
+             "ta,fy,dsb,dsb_f0.5_clambda_M30,,,0.5,lambda,30\n",
+             "sel_b": header + "tb,fy,sa,sa_a2.0_b3.0_S20,2.0,3.0,,,20\ntb,fx,dsb,none,,,,,\n",
+             "sel_c": header + "tc,fx,sa,sa_a1.0_b2.0_S10,1.0,2.0,,,10\n",
+             "sel_d": header + "td,fy,dsb,dsb_f0.5_clambda_M30,,,0.5,lambda,30\n",
+             "sel_e": header + "te,fz,sa,sa_a1.0_b2.0_S10,1.0,2.0,,,10\n"}
+    for stem, text in files.items():
+        (work / f"{stem}.csv").write_text(text, encoding="utf-8")
+    sel = {stem: str(work / f"{stem}.csv") for stem in files}
+
+    def selection_methods(names: list[str]) -> str:
+        listing = ", ".join(f'"{sel[n]}"' for n in names)
+        return ('[[method]]\nid = "m_sa"\nalgo = "sa"\nvariant = "c2"\n'
+                f'selection = [{listing}]\nsteps = "selected"\n'
+                '[[method]]\nid = "m_dsb"\nalgo = "dsb"\nvariant = "c1"\n'
+                f'selection = [{listing}]\nsteps = "selected"\n')
+
+    result, commands, output, path = dry_commands("selection", both,
+                                                  selection_methods(["sel_a", "sel_b"]))
+    got = [(option(c, "--name"), option(c, "--out").rsplit("/", 2)[1], option(c, "--tag"))
+           for c in commands]
+    want = [("fx", "m_sa", "sa_a1.0_b2.0_S10"), ("fy", "m_sa", "sa_a2.0_b3.0_S20"),
+            ("fy", "m_dsb", "dsb_f0.5_clambda_M30")]
+    skip_line = f"skip: instance fx, method m_dsb: no selection in {sel['sel_b']}"
+    ok = (result.returncode == 0 and got == want and skip_line in result.stdout.splitlines()
+          and "--beta0 0.5 --beta1 2.0" in " ".join(commands[0])
+          and "--beta0 1.0 --beta1 3.0" in " ".join(commands[1])
+          and "--steps 30 --dt auto --dt-factor 0.5 --c0 lambda" in " ".join(commands[2]))
+    report.check("selection as an array: exactly one file gives the row, a row none is skipped "
+                 "and named with its file", ok, f"{got}; {result.stderr.strip()[:200]}")
+    errors = {}
+    for key, names in (("two files", ["sel_a", "sel_c"]), ("no file", ["sel_d", "sel_e"]),
+                       ("missing file", ["sel_a", "missing"])):
+        sel["missing"] = str(work / "missing.csv")
+        result, _, output, _ = dry_commands("selection_" + key.replace(" ", "_"), both,
+                                            selection_methods(names))
+        errors[key] = (result.returncode, stderr_of(result).strip(), result.stdout)
+    two = errors["two files"]
+    none = errors["no file"]
+    two_text = ("sbmc_campaign: 2 of the 2 selection files give a row for the method m_sa (sa) "
+                "and the instance fx (exactly one expected): "
+                f"{sel['sel_a']}: 1 rows, {sel['sel_c']}: 1 rows")
+    none_text = ("sbmc_campaign: 0 of the 2 selection files give a row for the method m_sa (sa) "
+                 "and the instance fx")
+    missing_text = f"sbmc_campaign: cannot read the selection {sel['missing']}"
+    ok = (two[0] == 1 and two[2] == "" and two[1].startswith(two_text)
+          and none[0] == 1 and none[1].startswith(none_text)
+          and f"{sel['sel_d']}: 0 rows, {sel['sel_e']}: 0 rows" in none[1]
+          and errors["missing file"][0] == 1
+          and errors["missing file"][1].startswith(missing_text))
+    report.check("selection as an array: two files, no file and a missing file are errors of "
+                 "exit status 1 with the files and their counts", ok,
+                 f"{[(k, v[0], v[1][:160]) for k, v in errors.items()]}")
+
+    # Real runs: several methods, an array of replicas, reps and warmup per method, selection.
+    sel_x = work / "sel_x.csv"
+    sel_x.write_text(header + "tx,sparse_24_unit,sa,sa_a1.0_b2.0_S10,1.0,2.0,,,10\n",
+                     encoding="utf-8")
+    sel_y = work / "sel_y.csv"
+    sel_y.write_text(header + "ty,sparse_24_unit,dsb,dsb_f1.0_csigma_M10,,,1.0,sigma,10\n",
+                     encoding="utf-8")
+    steps10 = "{ sparse_24_unit = [10] }"
+    output = work / "multi_out"
+    toml = work / "multi.toml"
+    toml.write_text(campaign_text(
+        "multi", output, tools, instance_text("sparse_24_unit", sparse, "40"), "".join([
+            method_text("sa_ref", "sa", "c2", steps10, "replicas = 8\n"),
+            method_text("sa_arr", "sa", "c2", steps10,
+                        'replicas = [4, 8]\nreps = 1\nwarmup = 0\ncompare = "sa_ref"\n'),
+            '[[method]]\nid = "sa_sel"\nalgo = "sa"\nvariant = "c2"\n'
+            f'selection = ["{sel_y}", "{sel_x}"]\nsteps = "selected"\n',
+            '[[method]]\nid = "dsb_sel"\nalgo = "dsb"\nvariant = "c1"\n'
+            f'selection = ["{sel_y}", "{sel_x}"]\nsteps = "selected"\n'])), encoding="utf-8")
+    result = run("run", str(toml), "--notes", "multi")
+    done = events(result.stdout, "done")
+    report.check("real run: 5 configurations of 4 methods done", result.returncode == 0
+                 and len(done) == 5 and not events(result.stdout, "fail"),
+                 f"exit {result.returncode}, {len(done)} done; {stderr_of(result).strip()[:200]}")
+
+    def table(path: Path) -> list[dict[str, str]]:
+        with open(path, newline="", encoding="utf-8") as handle:
+            return list(csv.DictReader(handle))
+
+    folder = output / "sparse_24_unit"
+    plan = [("sa_ref", "sa_a1.0_b2.0_S10", 2, 8), ("sa_arr", "sa_a1.0_b2.0_S10_R4", 1, 4),
+            ("sa_arr", "sa_a1.0_b2.0_S10_R8", 1, 8), ("sa_sel", "sa_a1.0_b2.0_S10", 2, 8),
+            ("dsb_sel", "dsb_f1.0_csigma_M10", 2, 8)]
+    problems = []
+    for method, tag, reps, size in plan:
+        try:
+            rows = table(folder / method / f"{tag}.csv")
+            replica_rows = table(output / "raw/sparse_24_unit" / method / f"{tag}_replicas.csv")
+        except OSError as error:
+            problems.append(f"{method}/{tag}: {error}")
+            continue
+        if not (len(rows) == reps and all(r["run_tag"] == tag and r["replicas"] == str(size)
+                                          for r in rows)
+                and len(replica_rows) == reps * size):
+            problems.append(f"{method}/{tag}: {len(rows)} rows, {len(replica_rows)} replica rows")
+    report.check("real run: the files of every configuration, with reps x R replica rows, the "
+                 "tag with _R<R> and the replicas of the row", not problems, "; ".join(problems))
+
+    def cuts(method: str, tag: str) -> dict[int, tuple[str, str, str]]:
+        rows = table(output / "raw/sparse_24_unit" / method / f"{tag}_replicas.csv")
+        return {int(r["replica"]): (r["best_cut"], r["best_step"], r["final_cut"]) for r in rows}
+
+    same = cuts("sa_ref", "sa_a1.0_b2.0_S10") == cuts("sa_sel", "sa_a1.0_b2.0_S10")
+    small, large, reference = (cuts("sa_arr", "sa_a1.0_b2.0_S10_R4"),
+                               cuts("sa_arr", "sa_a1.0_b2.0_S10_R8"),
+                               cuts("sa_ref", "sa_a1.0_b2.0_S10"))
+    report.check("equal configurations of two methods give the same replicas, and C2 gives the "
+                 "same replica for the same global index at R 4 and 8",
+                 same and all(reference[i] == large[i] for i in large)
+                 and all(reference[i] == small[i] for i in small), f"{same}")
+    result = run("run", str(toml), "--notes", "multi")
+    report.check("real run, second launch: every configuration skip", result.returncode == 0
+                 and len(events(result.stdout, "skip")) == 5 and not events(result.stdout, "run"),
+                 f"exit {result.returncode}")
+    (output / "raw/sparse_24_unit/sa_arr/sa_a1.0_b2.0_S10_R4_replicas.csv").unlink()
+    result = run("status", str(toml))
+    last = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else ""
+    estimate = [line for line in result.stdout.splitlines()
+                if "sa_a1.0_b2.0_S10_R4: partial" in line]
+    report.check("status: a partial configuration is estimated from another number of replicas "
+                 "of the same method (scaled by R)", result.returncode == 0 and "done=4 partial=1 "
+                 "todo=0" in last and last.endswith("unknown=0") and len(estimate) == 1
+                 and "(estimate " in estimate[0], f"{last} | {estimate}")
+    result = run("run", str(toml), "--notes", "multi")
+    repeated = [line.split(" ")[3] for line in events(result.stdout, "run")]
+    report.check("real run, third launch: only the configuration with a missing replica file "
+                 "is repeated", result.returncode == 0
+                 and repeated == ["config=sa_a1.0_b2.0_S10_R4"]
+                 and len(events(result.stdout, "skip")) == 4, f"{repeated}")
 
     verdict = "PASS" if report.failures == 0 else "FAIL"
     print(f"CAMPAIGN_VERDICT: {verdict}")
