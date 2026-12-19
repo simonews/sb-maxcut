@@ -18,7 +18,7 @@
 #     results/f21/r1/summary.txt with "F21E2_VERDICT: PASS" and results/f21/e2/selected.csv with
 #     the rows of dsb and sa for G22, G43, G48, G55, G63, G70, G81 (else: bash
 #     scripts/laptop/f21e2.sh "NOTES" first).
-#  2. Build of the cuda preset and ctest 73/73 (f21_build_cuda of f21common.sh): reused when
+#  2. Build of the cuda preset and ctest 76/76 (f21_build_cuda of f21common.sh): reused when
 #     results/f21/build_summary.txt has the fingerprint of the code (git ls-tree -r HEAD without
 #     results/), so a commit of results alone does not build again.
 #  3. Dry run of bench/configs/f21_e3.toml: 395 configurations minus those of the methods that

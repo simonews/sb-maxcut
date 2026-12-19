@@ -3,6 +3,77 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F21-R3] - 2026-12-19
+
+### Added
+
+- Add apps/sbmc_trajectory.cpp (V1): C0 or C1 with the full trace on one instance, dt and c0 with
+  the rules and functions of sbmc_run (auto, lambda, values; the spectrum once), and three CSV
+  files: PREFIX_traj.csv (the positions and momenta of K spins i_k = floor(k n / K) of Q replicas
+  at the steps 0, E, 2E, ... and M), PREFIX_cut.csv (the cut of every replica at every step, with
+  the cut functions of the library) and PREFIX_hist.csv (the positions of replica 0 in B bins of
+  [-1, 1]); one line on stdout with dt, c0, a0, W and the best cut. It checks final_cut, best_cut
+  and best_step of every replica against the cuts of the trace (bSB on the evaluated steps only)
+  before writing, and stops on a trace above 2^31 bytes. CPU only, built in every preset.
+- Add python/sbmc_e4.py: the plan of E4 (408 points, 35 probes, the steps of every point from the
+  probe and the points before it for repetitions of about 2000 ms, E4b) shared with the campaign
+  script, and the analysis: e4_steps.csv (median, quartiles, gops = 4 nnz R / t, traffic models
+  of every series, intensity, compute and DRAM roofs, roof fraction, algorithm and tuning of the
+  report lines, telemetry), e4_cross.csv, e4_winners.csv, e4_roofs.csv, e4b.csv, the plots
+  steps_vs_r, roofline, e4b and telemetry and analysis.txt (ROOF, NOTE, WINNER, CPU, CROSS,
+  FRACTION, CLOCK, E4B, E4_DONE). New traffic models from src/gpu: g6-P, g9 and g5 on the CSR
+  of G81.
+- Add python/sbmc_v1.py: params (the options of a configuration of a campaign restricted to those
+  of sbmc_trajectory, and dt and c0 of its first CSV row) and analyze (traj, hist and cut of
+  every case, quality_time of G22, G55, G81 and K2000 with the points of the quality_time of
+  sbmc_e3.py, v1_figures.csv).
+- Add scripts/laptop/f21e4.sh (E4 and E4b with the roofs at the start and at the end, the
+  continuous log of nvidia-smi, resumable, a series stopped after a point that fails twice),
+  scripts/laptop/f21v1.sh (the three cases of V1 on the CPU with the parameters of E3 and E8) and
+  scripts/laptop/f21all.sh (pre-flight, keep Windows awake with SetThreadExecutionState, the four
+  stages in order with SKIP of the stages already PASS on HEAD, --force, stop at the first error,
+  results/f21/all_summary.txt).
+- Add tests/python/test_sbmc_trajectory.py (label apps: against sbmc_trace bit for bit, the cuts,
+  C1 with 1 and 4 threads, the errors), test_sbmc_e4.py and test_sbmc_v1.py (label python),
+  registered in tests/CMakeLists.txt: 53 tests in cpu and cpu-strict, 76 in cuda.
+
+### Changed
+
+- apps/CMakeLists.txt: the target sbmc_trajectory (sbmc::flags, sbmc::cpu, sbmc::cli11, outside
+  CUDA, in the list of the runtime DLLs on Windows) and the comment at the top.
+- scripts/laptop/f21common.sh: EXPECTED_TESTS 76; f21_build_cuda also requires the executables of
+  F21_BUILD_APPS (set by f21e4.sh and f21v1.sh), to reuse the build and after it; new
+  f21_python_check, f21_gset_check, f21_k2000_check and f21_summary_verdict.
+- scripts/laptop/f21e2.sh and f21e3.sh: "73/73" becomes "76/76" in the header, nothing else.
+
+### Notes
+
+- The solver code is that of fase-20 (D1): one new application and its line in
+  apps/CMakeLists.txt.
+- No GPU in the delivery environment: f21e4.sh and f21all.sh ran with simulated sbmc_run,
+  sbmc_bench, nvidia-smi and powershell.exe; sbmc_trajectory, its test and f21v1.sh ran with the
+  cpu build (f21v1.sh on a reduced E3 of the cpu build: c1, c2 and c4 in place of the GPU
+  variants, steps 50 and 100, R 16).
+- Review by cldArchitect before the commit: f21all.sh did not record a real Ctrl+C. Ctrl+C reaches
+  the stage and f21all.sh; bash ran the trap "exit 130" as soon as the stage had exited, so no
+  INTERRUPTED line and no results/f21/all_summary.txt were written (the delivery tested a stage
+  that exits with 130 by itself, not a SIGINT to the process group). The trap now sets a flag
+  during a stage, stage() writes "STAGE <name> INTERRUPTED" and the verdict INTERRUPTED (exit
+  130), and outside a stage the run ends with "INTERRUPTED: outside a stage"; checked with SIGINT
+  sent to the process group during a stage and while keep_awake starts. sbmc_v1.py takes the
+  points of quality_time from the rows "point" of results/f21/e3/quality_equal_time.csv, written
+  by sbmc_e3.py analyze from the same points, instead of measuring them again from the replica
+  files of raw/, which are not in git: V1 analyze also runs from a clone. above_dram of
+  e4_steps.csv is 1 when gops exceeds the DRAM roof at the intensity of the point (it was
+  roof_fraction > 1, which also counted a point above a compute roof alone); test_sbmc_e4 checks
+  it. The secondary axis of traj_<case> is p(t_m) / a0 = 1 - m / M at the state of step m (it
+  was the pressure of the next step). Checks: cpu and cpu-strict 53/53 without skips or warnings
+  (test_k2000 with the file); flake8, shellcheck -x and clang-format 18 clean; sbmc_trajectory
+  with the cpu build on G22 (dSB M 1000; bSB with ARGS from params on f18_e8_fp32.toml, dt and
+  c0 equal to the row) and on K2000 (dSB M 2000, 15 s on two cores), check=PASS, plots traj, hist
+  and cut looked at; f21all.sh in a sandbox repository: PASS, SKIP, FAIL, INTERRUPTED during a
+  stage and outside, KEEP_AWAKE with a stand-in stopped at the end, usage.
+
 ## [F21-R2] - 2026-12-19
 
 ### Added

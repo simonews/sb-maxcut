@@ -1,5 +1,6 @@
 # shellcheck shell=bash
-# Shared by the scripts of phase 21 (f21e2.sh, f21e3.sh). Sourced, not run:
+# Shared by the scripts of phase 21 (f21e2.sh, f21e3.sh, f21e4.sh, f21v1.sh, f21all.sh). Sourced,
+# not run:
 # . scripts/laptop/f21common.sh, from the root of the repository.
 #
 # f21_frozen_check (D1: the solver code is the tag fase-20, frozen) prints one line on stdout and
@@ -29,7 +30,14 @@
 #   f21_toolkit_check        the tools, the cuda preset of CMakeUserPresets.json, nvcc V13.4.92
 #   f21_driver_check         driver 621.47 (nvidia-smi)
 #   f21_power_check          power limit of 55 W or more (nvidia-smi.exe -q -d POWER)
-#   f21_build_cuda           build of the cuda preset and ctest 73/73, once for a given code
+#   f21_build_cuda           build of the cuda preset and ctest 76/76, once for a given code; the
+#                            executables build/cuda/apps/sbmc_run, sbmc_spectrum and those of
+#                            F21_BUILD_APPS (F21-C3, set by the caller: sbmc_bench,
+#                            sbmc_trajectory) must exist, also to reuse the build
+#   f21_python_check         .venv with NumPy and matplotlib (F21-C3)
+#   f21_gset_check NAME...   data/gset/NAME with the SHA-256 of data/gset/SHA256SUMS (F21-C3)
+#   f21_k2000_check          data/raw/k2000/WK2000_1.rud with the SHA-256 of data/README.md
+#   f21_summary_verdict FILE "<verdict> <commit>" of the summary of a script, or "- -"
 #   f21_run_campaign         python/sbmc_campaign.py run, resumable
 #   f21_campaign_status      CAMPAIGN <done>/<total> t_solve_h=<hours> (PASS when complete)
 # The build marker is results/f21/build_summary.txt, one line:
@@ -49,7 +57,8 @@ F21_BUILD_SUMMARY=results/f21/build_summary.txt
 MIN_POWER_W=55
 NVCC_BUILD=V13.4.92
 EXPECTED_DRIVER=621.47
-EXPECTED_TESTS=73
+EXPECTED_TESTS=76
+K2000_FILE=data/raw/k2000/WK2000_1.rud
 
 f21_frozen_check() {
   local commit=${F21_FROZEN_COMMIT:-$FROZEN_COMMIT} tagged head base short
@@ -212,15 +221,21 @@ f21_code_fingerprint() {
   printf '%s\n' "$tree" | awk -F '\t' '$2 !~ /^"?results\//' | sha256sum | cut -d ' ' -f 1
 }
 
-# Build the cuda preset and ctest it, once for each fingerprint of the code.
+# Build the cuda preset and ctest it, once for each fingerprint of the code. F21_BUILD_APPS: more
+# executables of build/cuda/apps that the caller needs (separated by spaces).
 f21_build_cuda() {
   local head short code start=$SECONDS phase log warnings total=0 failed=1 skipped counts home
-  local how=incremental verdict=FAIL built
-  local -a build_command
+  local how=incremental verdict=FAIL built app present=1
+  local -a build_command extra apps
+  read -r -a extra <<<"${F21_BUILD_APPS:-}"
+  apps=(sbmc_run sbmc_spectrum "${extra[@]}")
   head=$(git rev-parse HEAD) || stop "cannot read HEAD"
   short=${head:0:7}
   code=$(f21_code_fingerprint) || stop "cannot compute the fingerprint of the code"
-  if [ -x build/cuda/apps/sbmc_run ] && [ -x build/cuda/apps/sbmc_spectrum ] &&
+  for app in "${apps[@]}"; do
+    [ -x "build/cuda/apps/$app" ] || present=0
+  done
+  if [ "$present" -eq 1 ] &&
     built=$(grep -s "^commit=[0-9a-f]* code=$code .* verdict=PASS\$" "$F21_BUILD_SUMMARY"); then
     built=${built#commit=}
     say "BUILD: PASS (reused ${built:0:7}; ctest $EXPECTED_TESTS/$EXPECTED_TESTS at the first" \
@@ -269,6 +284,12 @@ f21_build_cuda() {
       "failed ${failed:-unknown}, skipped $skipped, warnings $warnings)"
     stop "cuda build or ctest did not meet the acceptance checks (see $LOGDIR/)"
   fi
+  for app in "${apps[@]}"; do
+    if [ ! -x "build/cuda/apps/$app" ]; then
+      say "BUILD: FAIL (build/cuda/apps/$app missing after the build)"
+      stop "the cuda build has no $app"
+    fi
+  done
   say "BUILD: PASS ($how, $total/$total tests, skipped 0, warnings 0, $((SECONDS - start)) s," \
     "commit $short)"
 }
@@ -346,4 +367,52 @@ f21_campaign_status() {
   say "CAMPAIGN $complete/$total t_solve_h=$hours: FAIL (not complete, expected" \
     "$EXPECTED_CONFIGS; rerun the script to resume)"
   return 1
+}
+
+# .venv with NumPy and matplotlib (the analyses).
+f21_python_check() {
+  "$PY" -I -c 'import numpy, matplotlib' >"$LOGDIR/python.log" 2>&1 ||
+    stop "NumPy or matplotlib missing in .venv: run scripts/setup_python.sh"
+}
+
+# G-set files of data/gset (in git) with the SHA-256 of data/gset/SHA256SUMS.
+f21_gset_check() {
+  local name expected actual
+  [ -f data/gset/SHA256SUMS ] || stop "data/gset/SHA256SUMS missing"
+  for name in "$@"; do
+    [ -f "data/gset/$name" ] || stop "data/gset/$name missing (it is in git: check the checkout)"
+    expected=$(awk -v n="$name" '$2 == n { print $1 }' data/gset/SHA256SUMS)
+    [ -n "$expected" ] || stop "data/gset/SHA256SUMS has no line for $name"
+    actual=$(sha256sum -- "data/gset/$name" | cut -d ' ' -f 1)
+    [ "$actual" = "$expected" ] ||
+      stop "data/gset/$name has SHA-256 ${actual:0:12}, expected ${expected:0:12}"
+  done
+}
+
+# K2000 with the SHA-256 of its table in data/README.md (the first SHA-256 row after "## K2000").
+f21_k2000_check() {
+  local expected actual
+  expected=$(awk '/^## K2000/ { k = 1; next } /^## / { k = 0 }
+       k && /^\| SHA-256/ { gsub(/[`| ]/, "", $0); sub(/^SHA-256/, "", $0); print; exit }' \
+    data/README.md)
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || stop "no SHA-256 of K2000 in data/README.md"
+  [ -f "$K2000_FILE" ] || stop "$K2000_FILE missing: run bash scripts/fetch_data.sh --k2000"
+  actual=$(sha256sum -- "$K2000_FILE" | cut -d ' ' -f 1)
+  [ "$actual" = "$expected" ] ||
+    stop "$K2000_FILE has SHA-256 ${actual:0:12}, expected ${expected:0:12}: run bash$(
+      ) scripts/fetch_data.sh --k2000"
+}
+
+# The verdict (PASS, FAIL, ...) and the commit of the header (short or long) of the summary of a
+# script of phase 21: the first line "<PREFIX> <date> branch=... commit=<sha> ..." and the line
+# "<PREFIX>_VERDICT: <verdict> ...". "- -" when the file or a field is missing.
+f21_summary_verdict() {
+  local file=$1 verdict commit
+  if [ ! -f "$file" ]; then
+    echo "- -"
+    return
+  fi
+  verdict=$(grep -m 1 -E '^F21[A-Z0-9]+_VERDICT: ' "$file" | sed 's/^[^:]*: \([A-Z]*\).*/\1/')
+  commit=$(head -n 1 "$file" | grep -o ' commit=[0-9a-f]*' | cut -d = -f 2)
+  echo "${verdict:--} ${commit:--}"
 }

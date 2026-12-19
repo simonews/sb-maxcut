@@ -14,7 +14,7 @@
 #     .venv with NumPy and matplotlib; G23, G58, G60, G77, G44, G49 in data/raw/gset with the
 #     SHA-256 of data/gset/SHA256SUMS (else: bash scripts/fetch_data.sh --gset); results/f11/e2.
 #  2. Build of the cuda preset (from scratch when build/cuda is missing or comes from another
-#     source, else incremental) and ctest 73/73 without skipped tests or warnings. It is done
+#     source, else incremental) and ctest 76/76 without skipped tests or warnings. It is done
 #     once for a given code: results/f21/build_summary.txt, the marker shared by the scripts of
 #     phase 21 (f21_build_cuda of f21common.sh), keeps the commit and the fingerprint of the
 #     code (git ls-tree -r HEAD without results/), and the next launches with the same code

@@ -255,6 +255,17 @@ sbmc_add_python_test(test_sbmc_e9 python
 sbmc_add_python_test(test_sbmc_micro python
                      ARGS "--pyroot" "${PROJECT_SOURCE_DIR}/python"
                           "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/micro")
+# python/sbmc_e4.py and python/sbmc_v1.py (phase 21): the analysis of E4 on a synthetic tree of
+# results/f21/e4 (<build>/tests/e4/) and the parameters and plots of V1 on synthetic files and a
+# synthetic E3 (<build>/tests/v1/).
+sbmc_add_python_test(test_sbmc_e4 python
+                     ARGS "--pyroot" "${PROJECT_SOURCE_DIR}/python"
+                          "--root" "${PROJECT_SOURCE_DIR}"
+                          "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/e4")
+sbmc_add_python_test(test_sbmc_v1 python
+                     ARGS "--pyroot" "${PROJECT_SOURCE_DIR}/python"
+                          "--root" "${PROJECT_SOURCE_DIR}"
+                          "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/v1")
 
 # --- Applications ---------------------------------------------------------------------------
 # sbmc_run (apps/), run from the repository root (its defaults are relative to it); its CSV files
@@ -308,6 +319,14 @@ sbmc_add_python_test(test_sbmc_bruteforce apps
                      ARGS "--tool" "$<TARGET_FILE:sbmc_bruteforce>"
                           "--data" "${CMAKE_CURRENT_SOURCE_DIR}/data"
                           "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/bruteforce")
+# sbmc_trajectory (apps/, phase 21) against sbmc_trace, with absolute paths; its files go to
+# <build>/tests/trajectory/.
+sbmc_add_python_test(test_sbmc_trajectory apps
+                     ARGS "--tool" "$<TARGET_FILE:sbmc_trajectory>"
+                          "--trace-tool" "$<TARGET_FILE:sbmc_trace>"
+                          "--data" "${CMAKE_CURRENT_SOURCE_DIR}/data"
+                          "--gset" "${PROJECT_SOURCE_DIR}/data/gset"
+                          "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/trajectory")
 # sbmc_spectrum (apps/, phase 07), with absolute paths; its files go to <build>/tests/spectrum/.
 sbmc_add_python_test(test_sbmc_spectrum apps
                      ARGS "--tool" "$<TARGET_FILE:sbmc_spectrum>"
