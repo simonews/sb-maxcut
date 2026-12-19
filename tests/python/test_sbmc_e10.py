@@ -18,6 +18,14 @@ def require(ok, message):
         raise AssertionError(message)
 
 
+def stderr_of(process):
+    """Ignore only the two known Kaggle sitecustomize diagnostic lines."""
+    ignored = {"Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+               "ModuleNotFoundError: No module named 'wrapt'"}
+    return "".join(line for line in process.stderr.splitlines(keepends=True)
+                   if line.strip() not in ignored)
+
+
 def test(root):
     out = root / e10.OUTPUT
     data = []
@@ -59,7 +67,7 @@ def test(root):
     for bad in (data[:-1], data + data[:1], [data[0][:6] + ["nan"] + data[0][7:], data[1]]):
         e10.sc.write_csv(path, e10.COLUMNS, bad)
         proc = subprocess.run(analyze, capture_output=True, text=True)
-        require(proc.returncode == 1 and proc.stderr.startswith("sbmc_e10: "), proc.stderr)
+        require(proc.returncode == 1 and stderr_of(proc).startswith("sbmc_e10: "), proc.stderr)
     require(subprocess.run(cmd, capture_output=True).returncode == 2, "usage exit")
 
 

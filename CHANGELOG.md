@@ -3,6 +3,19 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R6b] - 2026-12-19
+
+### Fixed
+
+- test_sbmc_e10 ignores the two diagnostic lines that the sitecustomize of the Kaggle image
+  writes to stderr ("Error in sitecustomize; set PYTHONVERBOSE for traceback:" and
+  "ModuleNotFoundError: No module named 'wrapt'"), as test_sbmc_campaign,
+  test_sbmc_campaign_series, test_sbmc_micro and test_sbmc_tts do since F11-R1. In the Kaggle
+  session of F20-R6 it failed in t4-strict, t4 and t4 with MPI and NCCL, the only failure of
+  the session; the log was lost with the session, and the failure was reproduced with a
+  sitecustomize that writes the same two lines (the original test fails on its check that
+  stderr starts with "sbmc_e10: ", the corrected one passes). Correction by cldArchitect.
+
 ## [F20-R6] - 2026-12-18
 
 ### Added
