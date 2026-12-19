@@ -1,0 +1,8 @@
+[doctest] doctest version is "2.5.3"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:     3 |     3 passed | 0 failed | 0 skipped
+[doctest] assertions: 77048 | 77048 passed | 0 failed |
+[doctest] Status: SUCCESS!
+C4_SUMMARY: avx_vnni=1 rows=65 comparisons=450
+C4_VERDICT: PASS

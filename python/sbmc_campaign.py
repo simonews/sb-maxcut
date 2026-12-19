@@ -44,7 +44,7 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
   family = "G1"                            # optional: the evaluation instance of its family
   note = "..."                             # optional: a note for the tables of the analysis
 
-  [[method]]                               # one or more; id "sa" (variant "c2")
+  [[method]]                               # one or more; id "sa" (variant "c2" or "g8")
   id = "sa"
   variant = "c2"
   a = [0.5, 1.0, 2.0]                      # sa: beta0 = a / h
@@ -53,7 +53,7 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
 
   [[method]]
   id = "dsb"
-  variant = "c1"                           # dSB accepts "c1", "g1", "g2" or "g5"
+  variant = "c1"                           # dSB accepts "c1", "c4", "g1", "g2", "g5" or "g9"
   f = [0.25, 0.5, 1.0]                     # dsb: --dt auto --dt-factor f
   c0 = ["sigma", "lambda"]                 # dsb: --c0 auto (rule sigma) | --c0 lambda
   steps = { G2 = [1000, 2000, 4000, 8000] }
@@ -93,7 +93,8 @@ executable is the sbmc_run of the series. Each configuration is one call:
            --tag <configuration> --out <output>/<instance>/<method>/<configuration>.csv
            --replica-out <output>/raw/<instance>/<method>/<configuration>_replicas.csv
 
-with the parameters "--algo sa --variant c2 --sweeps S --beta0 repr(a/h) --beta1 repr(b/w)" or
+with --threads also passed to g8 (host check), and parameters
+"--algo sa --variant c2|g8 --sweeps S --beta0 repr(a/h) --beta1 repr(b/w)" or
 "--algo dsb --variant <variant> --steps M --dt auto --dt-factor repr(f) --c0 auto|lambda", from the
 repository root, in the environment of the runner without the OMP_* variables; the stdout of
 sbmc_run goes to the log of the campaign, its stderr to the log and to stderr. A series of
@@ -170,7 +171,7 @@ EXIT_OK, EXIT_DATA, EXIT_USAGE = 0, 1, 2
 NAME_RE = re.compile(r"[a-z0-9_]+\Z")
 ID_RE = re.compile(r"[A-Za-z0-9_]+\Z")
 DECIMAL_RE = re.compile(r"[0-9]+\Z")
-METHODS = {"sa": ("c2",), "dsb": ("c1", "g1", "g2", "g5"),
+METHODS = {"sa": ("c2", "g8"), "dsb": ("c1", "c4", "g1", "g2", "g5", "g9"),
            "bsb": ("c1", "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16")}
 C0_RULES = {"sigma": "auto", "lambda": "lambda"}  # rule -> value of --c0
 GRID = "grid"
@@ -1455,7 +1456,8 @@ class Parser(argparse.ArgumentParser):
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser = Parser(prog=PROG,
-                    description="Resumable sbmc_run campaigns. dSB variants: c1, g1, g2, g5. "
+                    description="Resumable sbmc_run campaigns. "
+                                "dSB variants: c1, c4, g1, g2, g5, g9. "
                                 "bSB variants: c1, g6-fp32, g6-tf32, g6-fp16, g6-bf16.")
     parser.add_argument("--root", default=".", help="repository root (default: the current "
                                                     "directory)")

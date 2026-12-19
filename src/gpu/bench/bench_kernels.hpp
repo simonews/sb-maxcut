@@ -58,7 +58,7 @@ struct BlockClock {
   unsigned long long ns_end;
 };
 
-enum class Kernel { read, write, copy, ffma, dp4a, popc, imma, hmma };
+enum class Kernel { read, write, copy, ffma, dp4a, popc, imma, hmma, bmma, bmma256 };
 
 struct Shape {
   int blocks = 0;
@@ -107,6 +107,12 @@ void launch_ffma(Shape shape, float b, float c, int iterations, double* out, Blo
 void launch_dp4a(Shape shape, int x_bytes, int y, int iterations, long long* out,
                  BlockClock* clocks, cudaStream_t stream);
 void launch_popc(Shape shape, std::uint32_t key, int log2_iterations, std::uint32_t* out,
+                 BlockClock* clocks, cudaStream_t stream);
+// Binary MMA: eight independent fragments per warp. Output is [thread][q][entry],
+// two entries for K=128, four for K=256. Every word of A is a and of B is b.
+// Expected entry e: q + e + iterations * (K / 32) * popcount(a ^ b).
+int bmma256_version();
+void launch_bmma(Shape shape, bool wide, unsigned a, unsigned b, int iterations, int* out,
                  BlockClock* clocks, cudaStream_t stream);
 void launch_imma(Shape shape, const std::int8_t* a, const std::int8_t* b, int iterations,
                  std::int32_t* out, BlockClock* clocks, cudaStream_t stream);

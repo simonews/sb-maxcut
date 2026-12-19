@@ -195,7 +195,7 @@ def main() -> int:
         ok = (result.returncode == 2 and bool(first) and first[0].startswith("sbmc_campaign: ")
               and str(path) in first[0] and not output.exists() and result.stdout == "")
         if name == "invalid dSB variant":
-            ok = ok and "allowed: c1, g1, g2, g5" in first[0]
+            ok = ok and "allowed: c1, c4, g1, g2, g5, g9" in first[0]
         report.check(f"validation, {name}: exit 2, no file", ok,
                      f"exit {result.returncode}: {first}")
 
@@ -224,6 +224,31 @@ def main() -> int:
             ok = (ok and args_run[start:start + len(params)] == params
                   and args_run[args_run.index("--tag") + 1] == tag)
         report.check(f"bsb {name} commands and ids", ok, result.stderr or result.stdout)
+
+    c4 = work / "c4.toml"
+    dense = instance_text("fx", root / "tests/data/four_nodes.rudy")
+    method = dsb.replace('"g2"', '"c4"') + "steps = { fx = [10] }\n"
+    c4.write_text(campaign_text("c4", output, tools, dense, method))
+    result = run("run", str(c4), "--dry-run", "--notes", "c4")
+    report.check("C4 command", result.returncode == 0 and
+                 "--algo dsb --variant c4 --steps 10 --dt auto" in result.stdout and
+                 "--replicas 8 --threads 2" in result.stdout, result.stderr or result.stdout)
+
+    g9 = work / "g9.toml"
+    dense = instance_text("fx", root / "tests/data/four_nodes.rudy")
+    method = dsb.replace('"g2"', '"g9"') + "steps = { fx = [10] }\n"
+    g9.write_text(campaign_text("g9", output, tools, dense, method))
+    result = run("run", str(g9), "--dry-run", "--notes", "g9")
+    report.check("G9 command", result.returncode == 0 and
+                 "--algo dsb --variant g9 --steps 10 --dt auto" in result.stdout and
+                 "--replicas 8 --threads 2" in result.stdout, result.stderr or result.stdout)
+
+    g8 = work / "g8.toml"
+    g8.write_text(campaign_text("g8", output, tools, base_instance, sa.replace('"c2"', '"g8"')))
+    result = run("run", str(g8), "--dry-run", "--notes", "g8")
+    report.check("G8 command", result.returncode == 0 and
+                 "--algo sa --variant g8 --sweeps 10 --beta0 0.5 --beta1 2.0 "
+                 "--replicas 8 --threads 2" in result.stdout, result.stderr or result.stdout)
 
     # 3. --dry-run: 16 lines in the order of section 5.2.
     output = work / "dry_out"

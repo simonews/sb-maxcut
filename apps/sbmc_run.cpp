@@ -1,7 +1,8 @@
 // sbmc_run: runs a solver of the project on one instance and writes one CSV row per repetition,
 // with the results schema 2 (sbmc/results.hpp). Simulated bifurcation, dSB or bSB: phase 04, the
 // sequential reference C0 (variant c0); phase 05, C1 with OpenMP over blocks of replicas
-// (variant c1, --threads). Simulated annealing (--algo sa), phase 06: the sequential reference
+// (variant c1, --threads). C4 uses AVX-VNNI on dense INT8 J for dSB with --threads.
+// Simulated annealing (--algo sa), phase 06: the sequential reference
 // (variant c0) and C2 with OpenMP over blocks of replicas (variant c2, --threads). Phase 07: the
 // automatic dt and c0 from the estimate of the spectrum of J (sbmc/spectrum.hpp); part 4, the
 // build for Windows (E9): --affinity and --print-topology, Windows only (apps/win_platform.cpp,
@@ -14,10 +15,11 @@
 //   sbmc_run (--instance FILE | --dense N --instance-seed S | --sparse N --density P
 //              --instance-seed S) --algo dsb|bsb|sa --replicas R [--spmm-alg auto|alg1|alg2|alg3]
 //            [--steps M --dt auto|X [--dt-factor F] | --sweeps S --beta0 X --beta1 X]
-//            [--name NAME] [--variant c0|c1|c2|g1|g2|g3|g3c|g3b|g3bc|g4|g5|g6-P|o1]
-//            [--threads T] [--a0 X]
+//            [--name NAME] [--variant c0|c1|c2|c4|g1|g2|g3|g3c|g3b|g3bc|g4|g5|g6-P|o1|g8|g9]
+//            [--threads T] [--a0 X] [--sa-warps auto|1|2|4|8]
 //            [--c0 auto|lambda|X] [--eval-every K] [--device D] [--no-telemetry] [--cuda-graph]
 //            [--lt-candidates K] [--gpu-check device|host] [--bit-encoding auto|1|2]
+//            [--bmma-config auto|NAME]
 //            [--bit-config auto|warp_rows|tile_small|tile_large]
 //            [--wmma-config auto|NAME] [--tile-config auto|NAME]
 //            [--seed S] [--reps K] [--warmup K] [--target best-known|none|INTEGER]
@@ -26,14 +28,16 @@
 //   sbmc_run --print-topology [--affinity p1|p|e|all]
 //   sbmc_run --version
 //
+// G9 uses one-bit BMMA and reports bmma_b1 and the selected tile on stderr.
+// G8 runs SA on CUDA with --sa-warps auto|1|2|4|8 and reports its layout per call.
 // O1 streams INT8 panels for dSB. Only o1 accepts --panel-bytes, --stream-buffers and
 // --resident-bytes. Each call prints the product report followed by a stream report.
 // --steps and --dt are required with dsb and bsb. CPU variants c0 and c1 support both.
-// GPU variants g1, g2, g3, g3c, g3b, g3bc, g4 and g5 require dsb.
+// GPU variants g1, g2, g3, g3c, g3b, g3bc, g4, g5 and g9 require dsb.
 // G6 variants g6-fp32, g6-tf32, g6-fp16 and g6-bf16 require bsb. They support --eval-every,
 // --lt-candidates and all common GPU options and print the generic product report.
-// --sweeps, --beta0 and --beta1 with sa, which takes the variants c0 and c2 and where --steps,
-// --dt, --c0, --a0 and --eval-every are not used. --threads applies to c1, c2 and GPU variants.
+// --sweeps, --beta0 and --beta1 with sa, which takes the variants c0, c2 and g8 where --steps,
+// --dt, --c0, --a0 and --eval-every are not used. --threads applies to c1, c2, c4 and GPUs.
 // --replica-out needs --out and another file (compared with std::filesystem::weakly_canonical).
 // For SB, --dt auto sets dt = F * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)), with
 // F = --dt-factor (default 1, allowed only with --dt auto); otherwise dt is a finite number > 0.
@@ -157,10 +161,12 @@
 #include <thread>
 
 #include <sbmc/gpu_info.hpp>
+#include <sbmc/sa_gpu.hpp>
 #include <sbmc/sb_gpu.hpp>
 
 #include "gpu/gpu_sampler.hpp"
 #include "gpu/sb_bits.hpp"
+#include "gpu/sb_bmma.hpp"
 #include "gpu/sb_tile.hpp"
 #include "gpu/sb_wmma.hpp"
 #endif
@@ -194,14 +200,16 @@ struct Options {
   std::string beta0;  // sa
   std::string beta1;  // sa
   std::string variant = "c0";
-  int threads = 0;  // c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 and g5
+  int threads = 0;  // c1, c2, c4 and GPU variants
   int device = 0;
   int lt_candidates = 8;
+  std::string sa_warps = "auto";
   std::string gpu_check = "device";
   std::string bit_encoding = "auto";  // g4: auto, 1 or 2
-  std::string bit_config = "auto";    // g4: auto or a name of kBitConfigs
-  std::string wmma_config = "auto";   // g3b and g3bc: auto or a name of kSbWmmaConfigs
-  std::string tile_config = "auto";   // g3 and g3c: auto or a name of kSbTileConfigs
+  std::string bmma_config = "auto";
+  std::string bit_config = "auto";   // g4: auto or a name of kBitConfigs
+  std::string wmma_config = "auto";  // g3b and g3bc: auto or a name of kSbWmmaConfigs
+  std::string tile_config = "auto";  // g3 and g3c: auto or a name of kSbTileConfigs
   bool no_telemetry = false;
   bool cuda_graph = false;
   std::int64_t panel_bytes = 268435456;
@@ -339,7 +347,7 @@ std::vector<std::string> wmma_config_values() {
 bool gpu_variant_of(std::string_view variant) {
   return variant == "g1" || variant == "g2" || variant == "g3" || variant == "g3c" ||
          variant == "g3b" || variant == "g3bc" || variant == "g4" || variant == "g5" ||
-         variant == "o1" || variant.starts_with("g6-");
+         variant == "g9" || variant == "o1" || variant == "g8" || variant.starts_with("g6-");
 }
 
 bool has_line_break(std::string_view text) {
@@ -756,19 +764,40 @@ int run(const Options& options, bool dense) {
 
   // The solver of the algorithm and of the variant; t_solve_ms is the duration of its call.
 #if SBMC_WITH_GPU
-  std::int64_t gpu_calls = 0;  // the calls of g2, g3, g3c, g3b, g3bc, g4 or g5, reported on stderr
+  std::int64_t gpu_calls = 0;  // calls reported on stderr, including warm-ups
 #endif
   const auto solve = [&](std::int64_t first_replica) {
     SolveOutcome outcome;
     if (sa) {
       sa_params.first_replica = first_replica;
       const auto start = std::chrono::steady_clock::now();
-      const sbmc::SaResult result = options.variant == "c2"
-                                        ? sbmc::run_sa_openmp(instance, sa_params, options.threads)
-                                        : sbmc::run_sa_sequential(instance, sa_params);
+#if SBMC_WITH_GPU
+      sbmc::gpu::SaGpuReport report;
+      outcome.start = start;
+#endif
+      const sbmc::SaResult result = [&] {
+#if SBMC_WITH_GPU
+        if (options.variant == "g8") {
+          const int warps = options.sa_warps == "auto" ? -1 : options.sa_warps.front() - '0';
+          return sbmc::gpu::run_sa_gpu(instance, sa_params,
+                                       {options.device, options.threads, false, warps, &report});
+        }
+#endif
+        return options.variant == "c2" ? sbmc::run_sa_openmp(instance, sa_params, options.threads)
+                                       : sbmc::run_sa_sequential(instance, sa_params);
+      }();
       outcome.t_solve_ms =
           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
               .count();
+#if SBMC_WITH_GPU
+      if (options.variant == "g8") {
+        std::cerr << "sbmc_run: g8 call=" << ++gpu_calls << " replicas=" << options.replicas
+                  << " layout=" << report.layout << " warps=" << report.warps
+                  << " acc_bits=" << report.acc_bits << " table_bytes=" << report.table_bytes
+                  << " shared_bytes=" << report.shared_bytes
+                  << " device_bytes=" << report.device_bytes << '\n';
+      }
+#endif
       outcome.threads = result.threads;  // 1 for C0
       outcome.times = result.times;
       for (const sbmc::SaReplicaResult& r : result.per_replica) {
@@ -812,6 +841,14 @@ int run(const Options& options, bool dense) {
           opt.spmm_alg = options.spmm_alg == "auto" ? -1 : options.spmm_alg.back() - '1';
           return sbmc::gpu::run_sb_gpu_sparse(instance, sb_params, opt);
         }
+        if (options.variant == "g9") {
+          for (int k = 0; k < sbmc::gpu::kSbBmmaConfigCount; ++k) {
+            if (options.bmma_config == sbmc::gpu::kSbBmmaConfigs[k].name) {
+              opt.bmma_config = k;
+            }
+          }
+          return sbmc::gpu::run_sb_gpu_bmma(instance, sb_params, opt);
+        }
         if (options.variant == "g4") {
           opt.bit_encoding = bit_encoding_of(options.bit_encoding);
           opt.bit_config = bit_config_index(options.bit_config);
@@ -833,6 +870,9 @@ int run(const Options& options, bool dense) {
           return sbmc::gpu::run_sb_gpu_fp32(instance, sb_params, opt);
         }
 #endif
+        if (options.variant == "c4") {
+          return sbmc::run_sb_vnni(instance, sb_params, options.threads);
+        }
         return options.variant == "c1" ? sbmc::run_sb_openmp(instance, sb_params, options.threads)
                                        : sbmc::run_sb_sequential(instance, sb_params);
       }();
@@ -1141,7 +1181,8 @@ int main(int argc, char** argv) {
   Options options;
   CLI::App app{
       "Runs simulated bifurcation (dsb or bsb: the sequential reference C0, or C1 with OpenMP over "
-      "blocks of replicas, or G1 with cuBLAS FP32, G2 with cuBLASLt INT8 or G4 with the bit "
+      "blocks of replicas, or C4 with AVX-VNNI for dense dSB, or G1 with cuBLAS FP32, "
+      "G2 with cuBLASLt INT8, G9 with one-bit BMMA or G4 with the bit "
       "product for dSB only, or G6 with cuBLASLt for bSB only) "
       "or simulated annealing (sa: the sequential reference C0, or C2 with OpenMP over blocks of "
       "replicas) on one instance, and "
@@ -1154,28 +1195,33 @@ int main(int argc, char** argv) {
   });
   app.footer(
       "dsb and bsb need --steps and --dt and take the variants c0 and c1; "
-      "g1, g2, g3, g3c, g3b, g3bc, g4 and g5 are CUDA dSB only; "
-      "sa needs --sweeps, --beta0 and --beta1, takes the variants c0 and c2, and takes neither "
+      "c4 requires dSB, dense INT8 J and AVX-VNNI; "
+      "g1, g2, g3, g3c, g3b, g3bc, g4, g5 and g9 are CUDA dSB only; "
+      "sa needs --sweeps, --beta0 and --beta1, takes the variants c0, c2 or g8, and takes neither "
       "--steps, --dt, --c0, "
       "--a0 nor --eval-every. Repetition k runs the solver with first_replica = k * R and the same "
       "--seed: different global replicas, hence different initial conditions. --threads only with "
-      "--variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4, g5, o1 or g6-*; threads is the "
+      "--variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, g4, g5, g8, g9, o1 or g6-*; "
+      "threads is the "
       "solver team "
       "(host check for the GPU variants, 1 for c0). "
-      "--device, --no-telemetry and --gpu-check are for all GPU variants; "
+      "--device and --no-telemetry apply to all GPU variants. G8 reports the layout on stderr "
+      "and accepts --sa-warps for dense rows only (ignored for CSR). G8 excludes --gpu-check "
+      "and --cuda-graph. "
       "g6-* is CUDA bsb only and reports the selected product and algorithm on stderr; "
       "--wmma-config is g3b and g3bc only; --lt-candidates is for g2, o1 and g6-*; "
       "--tile-config is g3 and g3c only (in a CUDA build without the Tile kernels both "
-      "fail in the solver, exit status 1); --bit-encoding and --bit-config are g4 only "
+      "fail in the solver, exit status 1); --bmma-config is g9 only; "
+      "--bit-encoding and --bit-config are g4 only "
       "(--bit-config warp_rows needs --replicas "
       "<= 32; --bit-encoding 1 needs every off-diagonal coupling +-1, otherwise the solver fails "
       "with exit status 1). "
       "--gpu-check device (default) checks all energies on GPU and up to three cuts on host; "
       "host checks all cuts on host. GPU columns are for "
-      "the GPU variants; g2, g3, g3c, g3b, g3bc, g4 and g5 report the chosen algorithm, "
+      "the GPU variants; g2, g3, g3c, g3b, g3bc, g4, g5 and g9 report the chosen algorithm, "
       "tile shape or "
       "configuration on stderr after each call (\"sbmc_run: g2 call=...\", \"sbmc_run: g3 "
-      "call=... product=...\", the same for g3c, g3b, g3bc, g4 and g5). Telemetry covers "
+      "call=... product=...\", the same for g3c, g3b, g3bc, g4, g5 and g9). Telemetry covers "
       "t_run_ms with its sampling tail outside measured times. --replica-out "
       "(with --out, on another file) appends one row per replica of every repetition. --target "
       "best-known needs a row of the table with the n and m of the instance. Times: t_solve_ms is "
@@ -1277,16 +1323,21 @@ int main(int argc, char** argv) {
   app.add_option("--variant", options.variant,
                  "Variant: c0: the sequential reference; c1: OpenMP over blocks of replicas (dsb "
                  "and bsb); c2: OpenMP over blocks of replicas (sa); g1: CUDA FP32 (dsb); "
+                 "c4: OpenMP and AVX-VNNI (dense INT8 dsb); "
                  "g2: CUDA INT8 (dsb); g3: CUDA Tile, fused product and update (dsb); g3c: CUDA "
                  "Tile product with the update kernels of the engine (dsb); g4: CUDA bit product, "
-                 "XOR and popcount (dsb); g6-fp32, g6-tf32, g6-fp16, g6-bf16: "
-                 "CUDA cuBLASLt (bsb); o1: streamed INT8 panels (dsb, no CUDA Graphs)")
+                 "XOR and popcount (dsb); g9: CUDA one-bit BMMA (dsb); "
+                 "g6-fp32, g6-tf32, g6-fp16, g6-bf16: "
+                 "CUDA cuBLASLt (bsb); g8: CUDA SA; o1: streamed INT8 panels (dsb, no CUDA Graphs)")
       ->capture_default_str()
-      ->check(CLI::IsMember({"c0", "c1", "c2", "g1", "g2", "g3", "g3c", "g3b", "g3bc", "g4", "g5",
-                             "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16", "o1"}));
+      ->check(CLI::IsMember({"c0", "c1", "c2", "c4", "g1", "g2", "g3", "g3c", "g3b", "g3bc", "g4",
+                             "g5", "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16", "o1", "g8", "g9"}));
+  auto* sa_warps = app.add_option("--sa-warps", options.sa_warps, "G8 dense block warps")
+                       ->capture_default_str()
+                       ->check(CLI::IsMember({"auto", "1", "2", "4", "8"}));
   CLI::Option* threads =
       app.add_option("--threads", options.threads,
-                     "OpenMP threads of c1, c2 or the final check of the GPU variants (0: the "
+                     "OpenMP threads of c1, c2, c4 or the GPU host check including G8 (0: the "
                      "default number of OpenMP threads; at most 1024)")
           ->capture_default_str()
           ->type_name("T")
@@ -1329,6 +1380,11 @@ int main(int argc, char** argv) {
                      "otherwise 2), 1 (one bit per coupling) or 2 (value and mask bits)")
           ->capture_default_str()
           ->check(CLI::IsMember({"auto", "1", "2"}));
+  auto* bmma_config = app.add_option("--bmma-config", options.bmma_config,
+                                     "g9 only: auto measures in prep, or force a named BMMA tile")
+                          ->capture_default_str()
+                          ->check(CLI::IsMember(
+                              {"auto", "k128_64x32", "k128_128x64", "k256_64x32", "k256_128x64"}));
   CLI::Option* bit_config =
       app.add_option("--bit-config", options.bit_config,
                      "g4 only: configuration of the field, auto (chosen by a measurement in the "
@@ -1496,6 +1552,32 @@ int main(int argc, char** argv) {
       return usage_error("--resident-bytes requires --variant o1");
     }
   }
+  if (options.variant == "g9" && options.algo != "dsb") {
+    return usage_error("--variant g9 requires --algo dsb");
+  }
+  if (bmma_config->count() && options.variant != "g9") {
+    return usage_error("--bmma-config requires --variant g9");
+  }
+  if (sa_warps->count() && options.variant != "g8") {
+    return usage_error("--sa-warps requires --variant g8");
+  }
+  if (options.variant == "g8") {
+    if (options.algo != "sa") {
+      return usage_error("--variant g8 requires --algo sa");
+    }
+    if (options.cuda_graph) {
+      return usage_error("--cuda-graph is not available with g8");
+    }
+    if (gpu_check->count()) {
+      return usage_error("--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5 or g9");
+    }
+#if !SBMC_WITH_GPU
+    return usage_error("--variant g8 requires a CUDA build (SBMC_ENABLE_CUDA)");
+#endif
+  }
+  if (options.variant == "c4" && options.algo != "dsb") {
+    return usage_error("--variant c4 requires --algo dsb");
+  }
   if (options.cuda_graph && !gpu_variant_of(options.variant)) {
     return usage_error("--cuda-graph requires a GPU variant");
   }
@@ -1598,6 +1680,9 @@ int main(int argc, char** argv) {
   if (options.variant == "g2") {
     return usage_error("--variant g2 requires a CUDA build (SBMC_ENABLE_CUDA)");
   }
+  if (options.variant == "g9") {
+    return usage_error("--variant g9 requires a CUDA build (SBMC_ENABLE_CUDA)");
+  }
   if (options.variant == "g4") {
     return usage_error("--variant g4 requires a CUDA build (SBMC_ENABLE_CUDA)");
   }
@@ -1614,10 +1699,13 @@ int main(int argc, char** argv) {
 #endif
   const bool gpu_variant = gpu_variant_of(options.variant);
   if (device->count() > 0 && !gpu_variant) {
-    return usage_error("--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
+    return usage_error(
+        "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, g9, o1 or g8");
   }
   if (no_telemetry->count() > 0 && !gpu_variant) {
-    return usage_error("--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
+    return usage_error(
+        "--no-telemetry requires "
+        "--variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, g9, o1 or g8");
   }
   if (lt_candidates->count() > 0 && options.variant != "g2" && options.variant != "o1" &&
       !options.variant.starts_with("g6-")) {
@@ -1642,14 +1730,16 @@ int main(int argc, char** argv) {
     return usage_error("--wmma-config requires --variant g3b or g3bc");
   }
   if (gpu_check->count() > 0 && !gpu_variant) {
-    return usage_error("--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
+    return usage_error("--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5 or g9");
   }
   const bool use_dense = dense->count() > 0;
   if (instance->count() == 0 && !use_dense && !sparse->count()) {
     return usage_error("an instance is required: use --instance, --dense or --sparse");
   }
   if (threads->count() > 0 && options.variant == "c0") {
-    return usage_error("--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5");
+    return usage_error(
+        "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
+        "g4, g5, g8, g9, o1 or g6-*");
   }
   if (replica_out->count() > 0 && options.out.empty()) {
     return usage_error("--replica-out requires --out");

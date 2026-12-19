@@ -8,9 +8,13 @@
 // For m2, variant is m2-<exchange>, t_comm_ms is the largest run-only exchange time, and
 // rank lines include exchange, rows (real), comm_ms, panels per block, panel_rows and,
 // only for a short last panel, rest=same or its fallback algorithm without spaces.
-// A failure inside the M2 step loop aborts the communicator (see run_m2).
+// Mode m3 adds replica blocks and optional bit packing (m3-<exchange>-c<C>[-bits]).
+// Its rank reports include replica_blocks and sign_bits. With C > 1, comm_ms can be
+// partly hidden by the next product. C = 1 without bits uses M2 unchanged.
+// A failure inside the M2 or M3 step loop aborts the communicator (see run_m2).
 //
-//   mpiexec -n P sbmc_multi --mode m1|m2 [--exchange mpi|nccl] [--panel-bytes B]
+//   mpiexec -n P sbmc_multi --mode m1|m2|m3 [--exchange mpi|nccl] [--panel-bytes B]
+//            [--replica-blocks C] [--sign-bits]
 //            (--instance FILE | --dense N --instance-seed S |
 //            --sparse N --density P --instance-seed S) --algo dsb --replicas R --steps M
 //            --dt auto|X [--dt-factor F] [--c0 auto|lambda|X] [--a0 X] [--variant g1|g2|g4|g5]
@@ -78,6 +82,8 @@ struct Options {
   std::string mode, instance_file, name;
   std::string exchange = SBMC_WITH_NCCL ? "nccl" : "mpi";
   std::int64_t panel_bytes = multi::kM2PanelBytes;
+  int replica_blocks = 1;
+  bool sign_bits = false;
   std::int64_t dense_n = 0, sparse_n = 0;
   std::uint64_t instance_seed = 0, threshold = 0;
   std::string density, algo;
@@ -424,16 +430,21 @@ void parse(CLI::App& app, Options& o, int argc, char** argv) {
     return has_line_break(value) ? "line breaks are not allowed (one CSV row per line)" : "";
   };
   app.set_version_flag("--version", version_text());
-  app.add_option("--mode", o.mode, "m1: split replicas, m2: split rows (g2 only)")
+  app.add_option("--mode", o.mode, "m1: split replicas, m2/m3: split rows (g2 only)")
       ->required()
-      ->check(CLI::IsMember({"m1", "m2"}))
+      ->check(CLI::IsMember({"m1", "m2", "m3"}))
       ->callback_priority(CLI::CallbackPriority::First);
-  auto* exchange = app.add_option("--exchange", o.exchange, "Sign and energy exchange (m2 only)")
+  auto* exchange = app.add_option("--exchange", o.exchange, "Exchange for m2/m3")
                        ->check(CLI::IsMember({"mpi", "nccl"}));
   auto* panel = app.add_option("--panel-bytes", o.panel_bytes,
-                               "M2 only: INT8 panel budget in bytes (default 1073741824). "
+                               "M2/M3: INT8 panel budget in bytes (default 1073741824). "
                                "0 disables splitting for diagnostics and may fault on large J")
                     ->transform(decimal);
+  auto* blocks = app.add_option("--replica-blocks", o.replica_blocks,
+                                "M3: replica blocks dividing R (default 1)")
+                     ->transform(decimal);
+  auto* bits = app.add_flag("--sign-bits", o.sign_bits, "M3: exchange packed signs")
+                   ->disable_flag_override();
   auto* file = app.add_option("--instance", o.instance_file, "Instance in rudy format");
   auto* dense = app.add_option("--dense", o.dense_n, "DenseSpinGlass with N spins")
                     ->transform(decimal)
@@ -511,13 +522,22 @@ void parse(CLI::App& app, Options& o, int argc, char** argv) {
   app.add_option("--tag", o.tag, "Run tag in each result row")->check(no_line_break);
   app.parse(argc, argv);
 
+  require(!blocks->count() || o.mode == "m3", "--replica-blocks requires --mode m3");
+  require(!bits->count() || o.mode == "m3", "--sign-bits requires --mode m3");
+  require(o.replica_blocks >= 1, "--replica-blocks must be >= 1");
+  if (o.mode == "m3" && o.replicas % o.replica_blocks != 0) {
+    throw OptionError(
+        "run_m2: replicas = " + std::to_string(o.replicas) +
+        " must be a multiple of replica_blocks = " + std::to_string(o.replica_blocks));
+  }
+  require(o.mode != "m3" || o.variant == "g2", "--mode m3 supports --variant g2 only");
   require(o.mode != "m2" || o.variant == "g2", "--mode m2 supports --variant g2 only");
   require(o.variant == "g1" || o.variant == "g2" || o.variant == "g4" || o.variant == "g5",
           "--variant must be g1, g2, g4 or g5");
-  require(!panel->count() || o.mode == "m2", "--panel-bytes requires --mode m2");
+  require(!panel->count() || o.mode != "m1", "--panel-bytes requires --mode m2");
   require(o.panel_bytes >= 0, "--panel-bytes must be >= 0");
-  require(!exchange->count() || o.mode == "m2", "--exchange requires --mode m2");
-  require(o.mode != "m2" || o.exchange != "nccl" || SBMC_WITH_NCCL,
+  require(!exchange->count() || o.mode != "m1", "--exchange requires --mode m2");
+  require(o.mode == "m1" || o.exchange != "nccl" || SBMC_WITH_NCCL,
           "--exchange nccl requires a build with NCCL");
   require(file->count() || dense->count() || sparse->count(),
           "an instance is required: use --instance, --dense or --sparse");
@@ -644,14 +664,20 @@ void print_reports(const multi::Context& ctx, std::int64_t call, const multi::M1
               << " algorithm=" << r.report.algorithm << " tuning_ms=" << fixed3(r.report.tuning_ms)
               << " t_prep_ms=" << fixed3(r.times.prep_ms) << " t_run_ms=" << fixed3(r.times.run_ms)
               << " t_check_ms=" << fixed3(r.times.check_ms);
-    if (o.mode == "m2") {
+    if (o.mode != "m1") {
       const auto layout = multi::m2_layout(outcome.result.n, ctx.size, r.rank);
       const auto panels = multi::m2_panels(layout, o.panel_bytes);
+      if (o.replica_blocks > 1) {
+        std::cerr << " comm_overlap=possible";
+      }
       std::cerr << " exchange=" << o.exchange << " rows=" << layout.real
                 << " comm_ms=" << fixed3(r.comm_ms) << " panels=" << panels.count
                 << " panel_rows=" << panels.rows;
       if (panels.rest) {
         std::cerr << " rest=" << r.rest_algorithm;
+      }
+      if (o.mode == "m3") {
+        std::cerr << " replica_blocks=" << o.replica_blocks << " sign_bits=" << int(o.sign_bits);
       }
     }
     std::cerr << '\n';
@@ -786,13 +812,14 @@ void run(const multi::Context& ctx, const Options& o) {
     n = sbmc::num_spins(inst);
   });
   std::unique_ptr<multi::Exchange> exchange;
-  if (o.mode == "m2") {
+  if (o.mode != "m1") {
     const auto layout = multi::m2_layout(n, ctx.size, ctx.rank);
     if (o.replicas < 1) {
       throw sbmc::InvalidArgument("run_m2: replicas = " + std::to_string(o.replicas) +
                                   " must be at least 1");
     }
-    exchange = multi::make_exchange(ctx, o.exchange, o.replicas, layout.rows * o.replicas);
+    const int rc = o.replicas / o.replica_blocks;
+    exchange = multi::make_exchange(ctx, o.exchange, rc, layout.count(rc, o.sign_bits));
   }
   RunInfo info;
   if (o.dt == "auto" || o.c0 == "lambda") {
@@ -839,10 +866,18 @@ void run(const multi::Context& ctx, const Options& o) {
   multi::M2Options rows;
   rows.gpu = options.gpu;
   rows.panel_bytes = o.panel_bytes;
+  rows.replica_blocks = o.replica_blocks;
+  rows.sign_bits = o.sign_bits;
   std::vector<int> local_ranks;
   root_phase(ctx, [&] {
     info.name = instance_name(o);
-    info.variant = exchange ? "m2-" + std::string(exchange->name()) : "m1-" + o.variant;
+    info.variant = exchange ? o.mode + "-" + std::string(exchange->name()) : "m1-" + o.variant;
+    if (o.mode == "m3") {
+      info.variant += "-c" + std::to_string(o.replica_blocks);
+      if (o.sign_bits) {
+        info.variant += "-bits";
+      }
+    }
     info.environment = process_environment();
     info.omp_places = environment_variable("OMP_PLACES");
     info.omp_proc_bind = environment_variable("OMP_PROC_BIND");

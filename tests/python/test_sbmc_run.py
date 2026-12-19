@@ -123,7 +123,8 @@ OUTPUTS = ["runs.csv", "g1.csv", "name.csv", "dense.csv", "bad_header.csv", "unu
            "toy_best_known.csv", "c2.csv", "c2_replicas.csv", "c2_g1.csv", "c0_g1.csv",
            "loop", "q4.csv", "taskset.csv", "omp_env.csv", "omp_none.csv", "omp_newline.csv",
            "tag.csv", "schema1.csv", "auto_lambda.csv", "auto_values.csv", "auto_factor.csv",
-           "auto_four.csv", "auto_unused.csv", "empty_5.rudy"]
+           "auto_four.csv", "auto_unused.csv", "empty_5.rudy", "vnni_c4.csv",
+           "vnni_c4_replicas.csv", "vnni_c1.csv", "vnni_c1_replicas.csv"]
 # F07-C2, section 5.7: the extremes of the spectrum of J of G1 with 100 iterations, the dt and c0
 # derived from them, and dt with --dt-factor 0.75.
 G1_LAMBDA = (-48.78749417418736, 13.27415171569161)
@@ -262,6 +263,35 @@ def same_rows_but(rows_a: list[dict[str, str]], rows_b: list[dict[str, str]],
         return ["number of rows"]
     return sorted({c for a, b in zip(rows_a, rows_b) for c in COLUMNS
                    if c not in ignored and a.get(c) != b.get(c)})
+
+
+def check_c4(report: Report, run: Runner, workdir: Path) -> None:
+    common = ["--dense", "257", "--instance-seed", "1", "--algo", "dsb", "--replicas", "33",
+              "--steps", "12", "--dt", "1.25", "--threads", "2", "--reps", "2",
+              "--warmup", "0", "--seed", "7", "--target", "1"]
+    data = {}
+    for variant in ("c4", "c1"):
+        path = workdir / f"vnni_{variant}.csv"
+        rep = workdir / f"vnni_{variant}_replicas.csv"
+        result = run(common + ["--variant", variant, "--out", str(path),
+                               "--replica-out", str(rep)])
+        if variant == "c4" and result.returncode == 1:
+            reason = "run_sb_vnni: AVX-VNNI is not available on this CPU or build"
+            report.check("C4 unavailable", reason in result.stderr and not rep_lines(result.stdout)
+                         and not path.exists() and not rep.exists(), result.stderr)
+            return
+        if result.returncode or not path.exists() or not rep.exists():
+            report.check(f"{variant} output", False, result.stderr)
+            return
+        header, rows, _ = read_rows(path)
+        _, replicas, _ = read_rows(rep)
+        ok = (header == COLUMNS and len(rows) == 2 and
+              all(row["variant"] == variant and row["threads"] == "2" for row in rows)
+              and not check_replica_rows(rows, replicas, 33, 1))
+        report.check(f"{variant} metadata and replica rows", ok)
+        data[variant] = [(x["replica"], x["best_cut"], x["best_step"], x["final_cut"])
+                         for x in replicas]
+    report.check("C4 equals C1", data["c4"] == data["c1"])
 
 
 def check_c1(report: Report, run: Runner, workdir: Path, strict: bool) -> None:
@@ -842,6 +872,7 @@ def main() -> int:
         ("--variant c3", four + base + ["--variant", "c3"]),
         ("--bit-encoding 3", four + base + ["--variant", "g4", "--bit-encoding", "3"]),
         ("--bit-encoding one", four + base + ["--variant", "g4", "--bit-encoding", "one"]),
+        ("bad BMMA name", four + base + ["--variant", "g9", "--bmma-config", "bad"]),
         ("--bit-config huge", four + base + ["--variant", "g4", "--bit-config", "huge"]),
         ("--bit-config 0", four + base + ["--variant", "g4", "--bit-config", "0"]),
         ("--tile-config 64x64x16", four + base + ["--variant", "g3", "--tile-config", "64x64x16"]),
@@ -870,6 +901,13 @@ def main() -> int:
     out_relative = ["--out", os.path.relpath(workdir / "unused.csv", root)]
     replica_out = ["--replica-out", str(workdir / "unused_replicas.csv")]
     sa_usage_cases = [
+        ("g8 dsb", four + base + ["--variant", "g8"], "--variant g8 requires --algo sa"),
+        ("sa warps", four + sa + ["--variant", "c2", "--sa-warps", "1"],
+         "--sa-warps requires --variant g8"),
+        ("graph g8", four + sa + ["--variant", "g8", "--cuda-graph"],
+         "--cuda-graph is not available with g8"),
+        ("check g8", four + sa + ["--variant", "g8", "--gpu-check", "host"],
+         "--gpu-check requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5 or g9"),
         ("o1 bsb", four + ["--algo", "bsb", *base[2:], "--variant", "o1"],
          "--variant o1 requires --algo dsb"),
         ("panel with g2", four + base + ["--variant", "g2", "--panel-bytes", "1"],
@@ -900,6 +938,9 @@ def main() -> int:
         ("--sweeps with dsb", four + base + ["--sweeps", "10"], "--sweeps requires --algo sa"),
         ("--beta0 with dsb", four + base + ["--beta0", "0.1"], "--beta0 requires --algo sa"),
         ("--beta1 with dsb", four + base + ["--beta1", "3"], "--beta1 requires --algo sa"),
+        ("c4 bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c4"],
+         "--variant c4 requires --algo dsb"),
+        ("c4 sa", four + sa + ["--variant", "c4"], "--variant c4 requires --algo dsb"),
         ("--variant c1 with sa", four + sa + ["--variant", "c1"],
          "--variant c1 is not available with --algo sa"),
         ("--beta1 < --beta0", four + sa[:6] + ["--beta0", "3", "--beta1", "0.1"],
@@ -913,14 +954,17 @@ def main() -> int:
         ("--variant c2 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "c2"],
          "--variant c2 requires --algo sa"),
         ("--threads 2 with the default variant", four + base + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
+         "g4, g5, g8, g9, o1 or g6-*"),
         ("--variant c0 --threads 1", four + base + ["--variant", "c0", "--threads", "1"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
+         "g4, g5, g8, g9, o1 or g6-*"),
         ("--threads 2 with sa and the default variant", four + sa + ["--threads", "2"],
-         "--threads requires --variant c1, c2, g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--threads requires --variant c1, c2, c4, g1, g2, g3, g3c, g3b, g3bc, "
+         "g4, g5, g8, g9, o1 or g6-*"),
         ("--variant c3 with sa", four + sa + ["--variant", "c3"],
-         "--variant: c3 not in {c0,c1,c2,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
-         "g6-bf16,o1}"),
+         "--variant: c3 not in {c0,c1,c2,c4,g1,g2,g3,g3c,g3b,g3bc,g4,g5,g6-fp32,g6-tf32,g6-fp16,"
+         "g6-bf16,o1,g8,g9}"),
         ("--replica-out on the --out file", four + sa + out + ["--replica-out", out[1]],
          "--replica-out must differ from --out"),
         ("--replica-out on the --out file, with ./", four + sa + out_relative
@@ -933,9 +977,9 @@ def main() -> int:
          "--variant g1 requires --algo dsb"),
         ("g1 with sa", four + sa + ["--variant", "g1"], "--variant g1 requires --algo dsb"),
         ("device with c0", four + base + ["--device", "0"],
-         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--device requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, g9, o1 or g8"),
         ("no telemetry with c0", four + base + ["--no-telemetry"],
-         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4 or g5"),
+         "--no-telemetry requires --variant g1, g2, g3, g3c, g3b, g3bc, g4, g5, g9, o1 or g8"),
     ]
     if args.cuda == "0":
         sa_usage_cases.append(("g1 without CUDA", four + base + ["--variant", "g1"],
@@ -952,6 +996,8 @@ def main() -> int:
                                "--lt-candidates", "1"], "--lt-candidates requires --variant g2"))
     else:
         sa_usage_cases.extend([
+            ("g8 without CUDA", four + sa + ["--variant", "g8"],
+             "--variant g8 requires a CUDA build (SBMC_ENABLE_CUDA)"),
             ("o1 without CUDA", four + base + ["--variant", "o1"],
              "--variant o1 requires a CUDA build (SBMC_ENABLE_CUDA)"),
             ("g2 without CUDA", four + base + ["--variant", "g2"],
@@ -963,7 +1009,7 @@ def main() -> int:
         sa_usage_cases.append((f"gpu-check with {variant}",
                                four + base + ["--variant", variant, "--gpu-check", "host"],
                                "--gpu-check requires --variant g1, g2, g3, g3c, g3b, "
-                               "g3bc, g4 or g5"))
+                               "g3bc, g4, g5 or g9"))
     if args.cuda == "0":
         for variant in ("g1", "g2"):
             sa_usage_cases.append((f"gpu-check with {variant} without CUDA",
@@ -971,6 +1017,22 @@ def main() -> int:
                                    f"--variant {variant} requires a CUDA build (SBMC_ENABLE_CUDA)"))
     # F12-R2: G4. Its messages, in the order of the checks of sbmc_run: --algo, the CUDA build,
     # --bit-encoding and --bit-config without g4, warp_rows with more than 32 replicas.
+    sa_usage_cases.extend([
+        ("g9 bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g9"],
+         "--variant g9 requires --algo dsb"),
+        ("g9 sa", four + sa + ["--variant", "g9"], "--variant g9 requires --algo dsb"),
+        ("BMMA on c1", four + base + ["--variant", "c1", "--bmma-config", "auto"],
+         "--bmma-config requires --variant g9"),
+    ])
+    if args.cuda == "0":
+        for name in ("auto", "k128_64x32", "k128_128x64", "k256_64x32", "k256_128x64"):
+            sa_usage_cases.append((f"g9 {name}", four + base + ["--variant", "g9",
+                                                                "--bmma-config", name],
+                                   "--variant g9 requires a CUDA build (SBMC_ENABLE_CUDA)"))
+    else:
+        sa_usage_cases.append(("bit config on g9", four + base + ["--variant", "g9",
+                                                                  "--bit-config", "auto"],
+                               "--bit-config requires --variant g4"))
     no_cuda_g4 = "--variant g4 requires a CUDA build (SBMC_ENABLE_CUDA)"
     sa_usage_cases += [
         ("g4 with bsb", four + ["--algo", "bsb"] + base[2:] + ["--variant", "g4"],
@@ -1106,6 +1168,8 @@ def main() -> int:
         ("--out with another header", four + base + ["--out", str(bad_header)]),
         ("--variant c1 --replicas 0", four + ["--algo", "dsb", "--replicas", "0", "--steps", "10",
                                               "--dt", "1.25", "--variant", "c1"]),
+        ("--variant c4 --replicas 0", four + ["--algo", "dsb", "--replicas", "0", "--steps", "10",
+                                              "--dt", "1.25", "--variant", "c4"]),
         ("--replica-out with another header",
          four + base + ["--out", str(workdir / "unused.csv"),
                         "--replica-out", str(workdir / "bad_replicas.csv")]),
@@ -1116,6 +1180,14 @@ def main() -> int:
         ok = result.returncode == 1 and result.stderr.strip() != "" and not rep_lines(result.stdout)
         report.check(f"exit 1: {name}", ok,
                      f"exit {result.returncode}: {result.stderr.strip().splitlines()[0:1]}")
+    # C4 on compressed rows: a library error as for c1 (exit 1), before the feature check.
+    result = run(["--instance", "tests/data/torus_4x6_pm1.rudy"] + base + ["--variant", "c4"])
+    first = result.stderr.strip().splitlines()[0:1]
+    expected = ("sbmc_run: run_sb_vnni: C4 needs a dense INT8 J: a DenseSpinGlass, or a Graph "
+                "with n <= 32768, |w| <= 127 and 8m >= n(n - 1)")
+    report.check("exit 1: --variant c4 on a sparse instance",
+                 result.returncode == 1 and first == [expected] and not rep_lines(result.stdout),
+                 f"exit {result.returncode}: {first}")
     # The same new file named "q4.csv" and "./q4.csv" from the folder of the test: the first
     # element of "q4.csv" does not exist, so the paths are compared only once made absolute.
     q4 = subprocess.run([args.sbmc_run, "--instance", str(root / FOUR)] + sa
@@ -1261,6 +1333,7 @@ def main() -> int:
     check_stdout(report, "dense", result, rows, False)
 
     check_c1(report, run, workdir, args.strict_fp == "1")
+    check_c4(report, run, workdir)
     check_sa(report, run, workdir)
     check_replica_out(report, run, workdir)
     check_c2(report, run, workdir)

@@ -104,6 +104,14 @@ target_compile_definitions(test_sb_openmp PRIVATE
 add_test(NAME test_sb_openmp COMMAND test_sb_openmp)
 set_tests_properties(test_sb_openmp PROPERTIES LABELS "cpu")
 
+# C4 checks its preconditions even on hosts without AVX-VNNI.
+add_executable(test_sb_vnni cpu/test_sb_vnni.cpp)
+set_target_properties(test_sb_vnni PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                              "${CMAKE_CURRENT_BINARY_DIR}/cpu")
+target_link_libraries(test_sb_vnni PRIVATE sbmc::flags sbmc::cpu doctest OpenMP::OpenMP_CXX)
+add_test(NAME test_sb_vnni COMMAND test_sb_vnni)
+set_tests_properties(test_sb_vnni PROPERTIES LABELS "cpu" SKIP_RETURN_CODE 77)
+
 # C2, simulated annealing with OpenMP over blocks of replicas: the constants SA-1 to SA-9 and C2
 # against the reference field by field (the same in every preset).
 add_executable(test_sa_openmp cpu/test_sa_openmp.cpp)
@@ -271,6 +279,12 @@ sbmc_add_python_test(test_sbmc_g3 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3")
 sbmc_add_python_test(test_sbmc_g3b python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g3b")
+sbmc_add_python_test(test_sbmc_g9 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g9")
+sbmc_add_python_test(test_sbmc_c4 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/c4")
+sbmc_add_python_test(test_sbmc_g8 python
+                     ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g8")
 sbmc_add_python_test(test_sbmc_g5 python
                      ARGS "--workdir" "${CMAKE_CURRENT_BINARY_DIR}/g5")
 sbmc_add_python_test(test_sbmc_e11 cpu
@@ -460,6 +474,18 @@ if(SBMC_ENABLE_CUDA)
   set_tests_properties(test_sb_bits PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_bits>")
 
+  add_executable(test_sb_bmma gpu/test_sb_bmma.cu)
+  set_target_properties(test_sb_bmma PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sb_bmma PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sb_bmma PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sb_bmma COMMAND test_sb_bmma)
+  set_tests_properties(test_sb_bmma PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_bmma>")
+
   # test_sb_tile (gpu, phase 13): G3 from sbmc/sb_gpu.hpp and src/gpu/sb_tile.hpp. H, in every
   # build: the table of the tile shapes, the checks of the launches and the preconditions (a)-(h0)
   # of run_sb_gpu_tile with their messages and order (without the Tile kernels, (h0), then 77).
@@ -522,6 +548,18 @@ if(SBMC_ENABLE_CUDA)
   add_test(NAME test_sb_ballistic COMMAND test_sb_ballistic)
   set_tests_properties(test_sb_ballistic PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
   list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sb_ballistic>")
+
+  add_executable(test_sa_gpu gpu/test_sa_gpu.cu)
+  set_target_properties(test_sa_gpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+                                                "${CMAKE_CURRENT_BINARY_DIR}/gpu")
+  target_compile_definitions(test_sa_gpu PRIVATE
+                             "SBMC_TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data\""
+                             "SBMC_DATA_DIR=\"${PROJECT_SOURCE_DIR}/data\""
+                             "SBMC_STRICT_FP_BUILD=$<BOOL:${SBMC_STRICT_FP}>")
+  target_link_libraries(test_sa_gpu PRIVATE sbmc::flags sbmc::cuda_rpath sbmc::gpu sbmc::cpu)
+  add_test(NAME test_sa_gpu COMMAND test_sa_gpu)
+  set_tests_properties(test_sa_gpu PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
+  list(APPEND _sbmc_cuda_executables "$<TARGET_FILE:test_sa_gpu>")
 
   add_executable(test_sb_stream gpu/test_sb_stream.cu)
   set_target_properties(test_sb_stream PROPERTIES RUNTIME_OUTPUT_DIRECTORY

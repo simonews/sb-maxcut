@@ -1,0 +1,30 @@
+F20R2 2026-12-14T21:05:15Z branch=fase-20 commit=4af69fe cpu="13th Gen Intel(R) Core(TM) i7-13620H" nproc=16 OMP=none gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9
+MODES: PASS  POWER: PASS (Current Power Limit 95.00 W, at least 55 W)
+BUILD_cpu-strict: PASS (47/47, skipped 0, warnings 0, 104 s)
+BUILD_cpu: PASS (47/47, skipped 0, warnings 0, 102 s)
+BUILD_cuda-strict: PASS (69/69, skipped 0, warnings 0, 331 s)
+BUILD_cuda: PASS (69/69, skipped 0, warnings 0, 299 s)
+TEST_cuda-strict: PASS SA_GPU_H:27/27 SA_GPU_EQ:31/31 SA_GPU_REP:2/2 SA_GPU_CHK:2/2 SA_GPU_VERDICT:PASS
+TEST_cuda: PASS SA_GPU_H:27/27 SA_GPU_EQ:31/31 SA_GPU_REP:2/2 SA_GPU_CHK:2/2 SA_GPU_VERDICT:PASS
+TEST_cuda-strict: test_sa_openmp and test_sa_sequential PASS
+SANITIZER_memcheck_sa: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app SA_GPU_VERDICT: PASS)
+SANITIZER_racecheck_1000_1: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app rep 0:)
+SANITIZER_racecheck_1000_4: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app rep 0:)
+SANITIZER_racecheck_1001_1: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app rep 0:)
+SANITIZER_racecheck_1001_4: ATTACHED_CLEAN (exit 0; RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings); app rep 0:)
+SANITIZER_memcheck_G22: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SANITIZER_memcheck_G81: ATTACHED_CLEAN (exit 0; ERROR SUMMARY: 0 errors; app rep 0:)
+SCAN: INFO 16 measurements in scan/ and measure.log
+WARPS K2000 R1024=2 R4096=1 recommended w=2 if R<=2048 else 1, keep auto elsewhere
+SERIES: PASS completed=20 skipped=0
+EQ c2_r1024 g8_r1024: PASS
+EQ c2_r1024 g8_r4096: PASS
+EQ c2_r1024 g8_r16384: PASS
+SUMMARY: INFO T_batch_ms/P_s/TTS99_ms/speedup_per_replica
+ORDER c2_r1024 g8_r1024 g8_r4096 g8_r16384 R1/new(g8_r1024)
+G23 990.7/0.005273/990.7/NA 1860/0.005273/1860/0.5326 2272/0.004395/2272/1.744 9707/0.004822/9707/1.633 2.367
+G58 2730/0.3377/2730/NA 4233/0.3377/4233/0.645 6098/0.3296/6098/1.791 2.604e+04/0.3283/2.604e+04/1.678 1.789
+G60 3234/0.2355/3234/NA 3852/0.2355/3852/0.8397 5506/0.2358/5506/2.35 1.86e+04/0.2353/1.86e+04/2.782 1.928
+G77 5.167e+04/0.001758/1.321e+05/NA 6.754e+04/0.001758/1.726e+05/0.7651 7.414e+04/0.0009766/8.532e+04/2.788 2.129e+05/0.001221/2.129e+05/3.884 1.648
+K2000 1822/0.2803/1822/NA 1709/0.2803/1709/1.066 6470/0.2822/6470/1.126 2.517e+04/0.2821/2.517e+04/1.158 2.488
+F20R2_VERDICT: PASS (total 3093 s; full logs: /home/simone/sbmc_logs/f20r2/)

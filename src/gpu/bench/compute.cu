@@ -5,12 +5,14 @@
 #include <cuda_runtime.h>
 #include <mma.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
 #include "gpu/bench/bench_kernels.hpp"
 #include "gpu/bench/clock_probe.cuh"
 #include "gpu/check.hpp"
+#include "gpu/sb_bmma.hpp"
 
 namespace sbmc::gpu::bench {
 namespace {
@@ -108,6 +110,48 @@ __global__ void popc_kernel(std::uint32_t key, int log2_iterations, std::uint32_
   probe.end(clocks);
 }
 
+// One instruction per chain and iteration. The operands are runtime inputs.
+template <bool Wide>
+__global__ void binary_kernel(unsigned a, unsigned b, int iterations, int* out,
+                              BlockClock* clocks) {
+#if __CUDA_ARCH__ < 800
+  if constexpr (Wide) {
+    return;
+  }
+#endif
+  ClockProbe probe;
+  probe.begin();
+  constexpr int entries = Wide ? 4 : 2;
+  int d[kChains][entries];
+#pragma unroll
+  for (int q = 0; q < kChains; ++q) {
+#pragma unroll
+    for (int e = 0; e < entries; ++e) {
+      d[q][e] = q + e;
+    }
+  }
+  for (int it = 0; it < iterations; ++it) {
+#pragma unroll
+    for (int q = 0; q < kChains; ++q) {
+      if constexpr (Wide) {
+#if __CUDA_ARCH__ >= 800
+        ::sbmc::gpu::detail::xor256(d[q][0], d[q][1], d[q][2], d[q][3], a, a, a, a, b, b);
+#endif
+      } else {
+        ::sbmc::gpu::detail::xor128(d[q][0], d[q][1], a, b);
+      }
+    }
+  }
+#pragma unroll
+  for (int q = 0; q < kChains; ++q) {
+#pragma unroll
+    for (int e = 0; e < entries; ++e) {
+      out[(global_thread() * kChains + q) * entries + e] = d[q][e];
+    }
+  }
+  probe.end(clocks);
+}
+
 __global__ void imma_kernel(const signed char* a, const signed char* b, int iterations, int* out,
                             BlockClock* clocks) {
   ClockProbe probe;
@@ -182,6 +226,10 @@ Shape compute_kernel_shape(Kernel kernel, int sm_count) {
       return persistent_shape(dp4a_kernel, kScalarThreads, sm_count);
     case Kernel::popc:
       return persistent_shape(popc_kernel, kScalarThreads, sm_count);
+    case Kernel::bmma:
+      return persistent_shape(binary_kernel<false>, kTensorThreads, sm_count);
+    case Kernel::bmma256:
+      return persistent_shape(binary_kernel<true>, kTensorThreads, sm_count);
     case Kernel::imma:
       return persistent_shape(imma_kernel, kTensorThreads, sm_count);
     case Kernel::hmma:
@@ -206,6 +254,22 @@ void launch_dp4a(Shape shape, int x_bytes, int y, int iterations, long long* out
 void launch_popc(Shape shape, std::uint32_t key, int log2_iterations, std::uint32_t* out,
                  BlockClock* clocks, cudaStream_t stream) {
   popc_kernel<<<shape.blocks, shape.threads, 0, stream>>>(key, log2_iterations, out, clocks);
+  SBMC_CUDA_CHECK_LAUNCH();
+}
+
+int bmma256_version() {
+  cudaFuncAttributes attr{};
+  SBMC_CUDA_CHECK(cudaFuncGetAttributes(&attr, binary_kernel<true>));
+  return std::min(attr.binaryVersion, attr.ptxVersion);  // JIT of compute_75 PTX: no k256
+}
+
+void launch_bmma(Shape shape, bool wide, unsigned a, unsigned b, int iterations, int* out,
+                 BlockClock* clocks, cudaStream_t stream) {
+  if (wide) {
+    binary_kernel<true><<<shape.blocks, shape.threads, 0, stream>>>(a, b, iterations, out, clocks);
+  } else {
+    binary_kernel<false><<<shape.blocks, shape.threads, 0, stream>>>(a, b, iterations, out, clocks);
+  }
   SBMC_CUDA_CHECK_LAUNCH();
 }
 

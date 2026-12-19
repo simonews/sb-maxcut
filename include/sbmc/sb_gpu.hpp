@@ -54,6 +54,9 @@
 // and replica signs in shared memory. Five row-padded configurations and five 16-byte panel
 // configurations feed the same INT32 accumulator. G3b fuses the update, G3bc emits the field.
 //
+// G9 (phase 20) reuses the one-bit layout of G4 and computes its counts with BMMA
+// XOR + popcount, m8n8k128 or, with sm_80 and newer code, m16n8k256.
+//
 // G6 (phase 18): ballistic dynamics with J x in FP32, TF32, FP16 or BF16 via cuBLASLt.
 // Accumulation, field and x/y are FP32. J sign(x) is a separate, exact energy product.
 //
@@ -89,6 +92,8 @@ namespace sbmc::gpu {
 // G3b/G3bc: wmma_fused/wmma_int8, with the index and name in kSbWmmaConfigs.
 // G5: spmm_int8, ALG1/ALG2/ALG3, usable candidate count, table index and tuning time.
 // G6: lt_fp32, lt_tf32, lt_fp16 or lt_bf16, algorithm and candidate fields as for G2.
+// G9: product "bmma_b1", algorithm the entry name in kSbBmmaConfigs, chosen its table
+// index, candidates the number measured (1 if forced), tuning_ms included in prep.
 struct SbGpuReport {
   std::string product;
   std::string algorithm;
@@ -154,6 +159,7 @@ struct SbGpuOptions {
   std::int64_t stream_panel_bytes = std::int64_t{1} << 28;  // [1, 2^30], at least 128 rows
   int stream_buffers = 2;                                   // 2 or 3
   std::int64_t stream_resident_bytes = -1;  // -1 automatic, 0 none, positive: upper bound
+  int bmma_config = -1;  // G9 only: -1 measures in prep, 0..3 force a configuration.
 };
 
 // G1: dSB on the GPU in FP32 with cuBLAS. Built only with SBMC_ENABLE_CUDA.
@@ -236,6 +242,22 @@ SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params,
 // After the preconditions: GpuError for CUDA failures; sbmc::Error with "internal" for a
 // discrepancy in the final check. The optional report is written only on success.
 SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params,
+                         const SbGpuOptions& options = {}, int trace_steps = 0);
+
+// G9: G4 one_bit with a binary Tensor Core XOR + popcount field. The exact same counts
+// give bitwise equality with G4 one_bit and G2 in every preset (T7 against C0 in strict).
+// The G4 contract applies to replica independence, keep_final_state, threads, device
+// restoration, times, device or host check, internal errors, report and CUDA Graphs.
+// In prep take the minimum of three pack + field times after one warm-up per candidate,
+// breaking ties by table index. A forced configuration bypasses measurement.
+// InvalidArgument ("run_sb_gpu_bmma: "), in order:
+// (a) sequential parameters and trace_steps, (b) dSB, (c) device and check_threads >= 0,
+// lt_candidates in [1,8] (then ignored), bmma_config in [-1,3], graph requires no trace,
+// (d) no dense limit, (e) total_weight, (f) unit absolute weights then a complete matrix,
+// (g) c0 as in G2, (h) CUDA device present and in range, (h1) compute capability >= 7.5
+// and loaded code >= sm_80 for forced k256, (i) G4 one_bit device bytes fit in free memory.
+// G4 bit_encoding and bit_config are ignored. Other products ignore bmma_config.
+SbResult run_sb_gpu_bmma(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
 
 // G3: the contract of G2 (result, independence of the replicas, keep_final_state, threads, device

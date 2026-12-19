@@ -121,10 +121,57 @@ def test(args):
         for key in REPLICA_COLUMNS:
             if key not in ("variant", "timestamp"):
                 assert a[key] == b[key], (key, a, b)
+    m3 = mpi + ["--mode", "m3", "--exchange", "mpi"]
+    for c, bits, opts in ((1, 0, []), (3, 0, ["--replica-blocks", "003"]),
+                          (3, 1, ["--replica-blocks", "3", "--sign-bits"])):
+        variant = f"m3-mpi-c{c}" + ("-bits" if bits else "")
+        csv_path = out / f"{variant}.csv"
+        rep_path = out / f"{variant}_replicas.csv"
+        for path in (csv_path, rep_path):
+            path.unlink(missing_ok=True)
+        result = invoke(m3 + batch + opts + ["--panel-bytes", "0", "--out", str(csv_path),
+                                             "--replica-out", str(rep_path)])
+        completed(result)
+        overlap = " comm_overlap=possible" if c > 1 else ""
+        reports = re.findall(
+            r"^sbmc_multi: m3 call=(\d+) rank=(\d+) size=2 .* replicas=33 "
+            r"first_replica=(\d+) product=lt_int8_blocks .* t_check_ms=\S+"
+            rf"{overlap} exchange=mpi rows=(\d+) comm_ms=(\S+) panels=1 panel_rows=512 "
+            rf"replica_blocks={c} sign_bits={bits}$", result.stderr, re.M)
+        assert len(reports) == 6, result.stderr
+        for i, (call, rank, first, count, ms) in enumerate(reports):
+            assert (int(call), int(rank), int(first)) == (1 + i // 2, i % 2, 33 if i >= 4 else 0)
+            assert int(count) == (512 if rank == "0" else 288)
+            assert math.isfinite(float(ms)) and float(ms) >= 0
+        rows = read_rows(csv_path, RESULTS_COLUMNS_2)
+        assert len(rows) == 2
+        for k, row in enumerate(rows):
+            assert (row["variant"], row["ranks"], row["replicas"]) == (variant, "2", "33")
+            assert float(row["t_comm_ms"]) == max(float(r[-1]) for r in reports[2*k+2:2*k+4])
+        rows = read_rows(rep_path, REPLICA_COLUMNS)
+        assert len(rows) == len(single)
+        for a, b in zip(rows, single):
+            assert a["variant"] == variant
+            for key in REPLICA_COLUMNS:
+                if key not in ("variant", "timestamp"):
+                    assert a[key] == b[key], (key, a, b)
+
+    for cmd in (m1, m2):
+        rejected(invoke(cmd + batch + ["--replica-blocks", "1"]), 2,
+                 "--replica-blocks requires --mode m3")
+        rejected(invoke(cmd + batch + ["--sign-bits"]), 2, "--sign-bits requires --mode m3")
+    for value in ("0", "-1"):
+        rejected(invoke(m3 + batch + ["--replica-blocks", value]), 2,
+                 "--replica-blocks must be >= 1")
+    rejected(invoke(m3 + batch + ["--replica-blocks", "0x3"]), 2, "not a decimal integer")
+    rejected(invoke(m3 + batch + ["--replica-blocks", "2"]), 2,
+             "run_m2: replicas = 33 must be a multiple of replica_blocks = 2")
     version = invoke([str(args.multi.resolve()), "--version"])
     completed(version)
     assert re.search(r"\bnccl=(none|\d+\.\d+\.\d+)\b", version.stdout), version.stdout
     if "nccl=none" in version.stdout:
+        rejected(invoke(mpi + ["--mode", "m3", "--exchange", "nccl"] + batch), 2,
+                 "requires a build with NCCL")
         rejected(invoke(m2 + batch + ["--exchange", "nccl"]), 2, "requires a build with NCCL")
     rejected(invoke(m1 + batch + ["--exchange", "mpi"]), 2, "--exchange requires --mode m2")
     rejected(invoke(m1 + batch + ["--panel-bytes", "0"]), 2, "--panel-bytes requires --mode m2")
@@ -138,6 +185,7 @@ def test(args):
     invalid_variant[invalid_variant.index("--variant") + 1] = "g3"
     rejected(invoke(m1 + invalid_variant), 2, "--variant")
     invalid_variant[invalid_variant.index("--variant") + 1] = "g4"
+    rejected(invoke(m3 + invalid_variant), 2, "--mode m3 supports --variant g2 only")
     rejected(invoke(m2 + invalid_variant), 2, "--mode m2 supports --variant g2 only")
     rejected(invoke(m1 + invalid_variant + ["--lt-candidates", "2"]), 2,
              "--lt-candidates requires --variant g2")

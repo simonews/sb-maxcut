@@ -17,7 +17,8 @@ Checks, as in F08-C2, section 5.5, and F08-C3, section 5.4 (6, 7 and the layout 
    with the header of micro schema 1; layout with a --gset folder without G22: exit status 1;
 3. without a GPU (exit status 77) the test stops here and exits with 77;
 4. all --quick --round 2 --notes "test, with a comma": exit status 0; the file starts with the
-   exact header of micro schema 1; at least one row per kernel; every check PASS; schema_version
+   exact header of micro schema 1; at least one row per kernel; PASS (bmma256 may SKIP);
+   schema_version
    1, round 2, the notes; reps >= 5; t_median_ms > 0 and t_q1_ms <= t_median_ms <= t_q3_ms;
    gbps > 0 where bytes are given, gops > 0 for the compute kernels; sm_clock_kernel_mhz between
    100 and 4000 for the kernels that measure it, present for the compute kernels and for the
@@ -64,10 +65,10 @@ TELEMETRY = ["sm_clock_avg_mhz", "sm_clock_min_mhz", "temp_max_c", "power_avg_w"
 KERNELS = {
     "bandwidth": ["read", "write", "copy", "memcpy_d2d"],
     "pcie": ["h2d_pinned", "h2d_pageable", "d2h_pinned", "d2h_pageable"],
-    "compute": ["ffma", "dp4a", "popc", "imma", "hmma"],
+    "compute": ["ffma", "dp4a", "popc", "imma", "hmma", "bmma", "bmma256"],
     "launch": ["launch_latency", "launch_batch_10000"],
 }
-CLOCKED = {"read", "write", "copy", "ffma", "dp4a", "popc", "imma", "hmma"}
+CLOCKED = {"read", "write", "copy", "ffma", "dp4a", "popc", "imma", "hmma", "bmma", "bmma256"}
 NOTES = "test, with a comma"
 MAX_QUICK_BYTES = 64 << 20
 
@@ -204,6 +205,12 @@ def check_rows(report: Report, rows: list[dict[str, str]]) -> None:
     problems: list[str] = []
     for row in rows:
         name = f"{row['kernel']}@{row['size_bytes'] or '-'}"
+        if row["kernel"] == "bmma256" and row["check"] == "SKIP":
+            if (row["reps"] != "0" or row["gops"] or row["t_median_ms"] or
+                    not row["notes"].startswith(NOTES + " skip=bmma256 needs sm_80") or
+                    not row["notes"].endswith("loaded sm_75")):
+                problems.append(f"{name}: malformed skip")
+            continue
         if row["check"] != "PASS":
             problems.append(f"{name}: check {row['check']}")
         if row["schema_version"] != "1" or row["round"] != "2" or row["notes"] != NOTES:

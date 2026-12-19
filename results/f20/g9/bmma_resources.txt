@@ -1,0 +1,56 @@
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi256ELi128ELi64ELi256EEEvPKjS5_Pillii:
+  REG:4 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi256ELi64ELi32ELi128EEEvPKjS5_Pillii:
+  REG:4 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi128ELi128ELi64ELi256EEEvPKjS5_Pillii:
+  REG:142 STACK:0 SHARED:12288 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi128ELi64ELi32ELi128EEEvPKjS5_Pillii:
+  REG:91 STACK:0 SHARED:6144 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+
+Fatbin ptx code:
+================
+arch = sm_89
+code version = [9,4]
+host = linux
+compile_size = 64bit
+compressed
+ptxasOptions = 
+
+Fatbin elf code:
+================
+arch = sm_89
+code version = [1,8]
+host = linux
+compile_size = 64bit
+
+Resource usage:
+ Common:
+  GLOBAL:0
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi256ELi128ELi64ELi256EEEvPKjS5_Pillii:
+  REG:115 STACK:0 SHARED:12288 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi256ELi64ELi32ELi128EEEvPKjS5_Pillii:
+  REG:70 STACK:0 SHARED:6144 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi128ELi128ELi64ELi256EEEvPKjS5_Pillii:
+  REG:126 STACK:0 SHARED:12288 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function _ZN4sbmc3gpu6detail43_GLOBAL__N__c803a81d_10_sb_bmma_cu_a94148dd10bmma_fieldILi128ELi64ELi32ELi128EEEvPKjS5_Pillii:
+  REG:67 STACK:0 SHARED:6144 LOCAL:0 CONSTANT[0]:400 TEXTURE:0 SURFACE:0 SAMPLER:0
+
+Fatbin ptx code:
+================
+arch = sm_75
+code version = [9,4]
+host = linux
+compile_size = 64bit
+compressed
+ptxasOptions = 
+
+Fatbin elf code:
+================
+arch = sm_75
+code version = [1,8]
+host = linux
+compile_size = 64bit
+
+Resource usage:
+ Common:
+  GLOBAL:0

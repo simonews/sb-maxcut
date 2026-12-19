@@ -1,0 +1,2 @@
+sbmc_run: g4 call=1 replicas=1001 product=popc_b1 candidates=2 chosen=1 tuning_ms=5.793 algorithm=tile_small
+rep 0: best_cut 62520 mean_cut 61485.257 t_solve_ms 260.443 t_run_ms 89.614 t_check_ms 19.736

@@ -1,0 +1,54 @@
+## Transcribed by cldArchitect on 2026-12-19 from the screenshot f20k_summary_screenshot.png of
+## the notebook output (Kaggle, GPU T4 x2, 2026-12-19). The archive sbmc_f20k_fase-20_*.tar.gz
+## was not downloaded before the session was closed, so the logs are lost.
+# F20K estimate=70-110min smoke=0 ref=fase-20 NOTES: Kaggle GPU T4 x2 F20-R6 validation
+CONTEXT: PASS (commit=1df33bcc81bd904772a86566a0e606c6b9390738 GPUs=2 cc=7.5,7.5 threads=4 avx_vnni=0 ompi_cuda=mpi_built_with_cuda_support)
+KAGGLE_RUN: FAIL (see logs/3_kaggle_run.log)
+BUILD_t4-strict: FAIL (total=70/70 warnings=0 failed=test_sbmc_e10 skipped=test_sb_vnni (no avx_vnni),test_sb_tile (sm_89 only))
+BUILD_t4: FAIL (total=70/70 warnings=0 failed=test_sbmc_e10 skipped=test_sb_vnni (no avx_vnni),test_sb_tile (sm_89 only))
+GPU_TEST_test_sb_wmma: PASS (SB_WMMA_SUMMARY: H=50/50 T3=106/106 T7=0/0 EQ=60/60 INV=24/24 (T7 only in the strict presets))
+GPU_TEST_INFO test_sb_wmma: G3B_G2_COUNT: 14/14
+GPU_TEST_test_sb_bits: PASS (SB_BITS_SUMMARY: H=62/62 T4=157/157 T7=0/0 EQ=13/13 INV=28/28 (T7 only in the strict presets))
+GPU_TEST_test_sb_sparse: PASS (SB_SPARSE_SUMMARY: H=14/14 T3=160/160 T7=0/0 EQ=10/10 INV=3/3 BIG=4/4)
+GPU_TEST_INFO test_sb_sparse: G5_G2: 10/10 EQUAL
+GPU_TEST_test_sb_ballistic: PASS (SB_BALLISTIC_SUMMARY: H=9/9 T3S=40/40 T3R=40/40 TR=4/4 EVAL=12/12 DET=2/2 CHK=2/2)
+GPU_TEST_test_sb_graph: PASS (SB_GRAPH_SUMMARY: H=5/5 EQ=189/189 CHK=21/21 REP=21/21)
+GPU_TEST_test_sb_stream: PASS (SB_STREAM_SUMMARY: H=31/31 EQ=26/26 REP=2/2 CHK=2/2 G4=1/1 BIG=0/0)
+GPU_TEST_test_sa_gpu: PASS (SA_GPU_SUMMARY: H=27/27 EQ=31/31 REP=2/2 CHK=2/2)
+GPU_TEST_test_sb_bmma: PASS (BMMA_SUMMARY: sass=75 configs=2 comparisons=108)
+GPU_TESTS: PASS (8/8)
+SANITIZER_G9: PASS (memcheck, quick: BMMA_SUMMARY: sass=75 configs=2 comparisons=2, 0 errors)
+BUILD_t4-mpi: FAIL (total=78/78 warnings=0 failed=test_sbmc_e10 skipped=test_sb_vnni (no avx_vnni),test_sb_tile (sm_89 only))
+NCCL: 2.28.9
+M3_TWO_GPUS_MPI: PASS (M2_SUMMARY: H=8/8 T9=30/30 PROD=1/1 ERR=3/3 PANEL=6/6; M3_SUMMARY: DEVICE=40/40 HOST=40/40)
+M3_TWO_GPUS_NCCL: PASS (M2_SUMMARY: H=8/8 T9=30/30 PROD=1/1 ERR=3/3 PANEL=6/6; M3_SUMMARY: DEVICE=40/40 HOST=40/40)
+NCCL_TRANSPORT: SHM
+M3_TWO_GPUS: PASS (MPI and NCCL)
+EQUAL_M3_dense3000: PASS (8 replicas x 3 reps, two GPUs: M2 x2 and M3 x12 vs G2, M3 c1 vs M2)
+EQUAL_M3_G22: PASS (8 replicas x 3 reps, two GPUs: M2 x2 and M3 x12 vs G2, M3 c1 vs M2)
+EQUAL_M3: PASS
+SANITIZER_M3: PASS (MPI, two GPUs, c2, bits, 0 errors in both processes)
+EQ_T4_K2000: PASS (files=6 rows=1024 mismatches=0 against the first file)
+EQ_T4_INFO K2000 g1_vs_g2: EQUAL rows=1024
+EQ_T4_INFO K2000 g3b_vs_g2: EQUAL rows=1024
+EQ_T4_G22: PASS (runs finished; every comparison is INFO)
+EQ_T4_INFO G22 g5_vs_g2: EQUAL rows=1001
+EQ_T4_SA: PASS (G22 c2 vs g8, R=1024 sweeps=1000 beta0=0.22366272042129223 beta1=3.0, mismatches=0)
+EQ_T4: PASS
+SMOKE_TIMING: INFO one run after one warm-up each, target none, no conclusions
+SMOKE_TIMING: INFO dense10000_g2 ms_per_step=7.8978 (dense 10000 R=1024 M=50; t_run_ms=394.890 steps=50 comm_ms=-)
+SMOKE_TIMING: INFO dense10000_g3b ms_per_step=19.5776 (dense 10000 R=1024 M=50; t_run_ms=978.881 steps=50 comm_ms=-)
+SMOKE_TIMING: INFO dense10000_g4 ms_per_step=6.5785 (dense 10000 R=1024 M=50; t_run_ms=328.927 steps=50 comm_ms=-)
+SMOKE_TIMING: INFO dense10000_g9 ms_per_step=2.3776 (dense 10000 R=1024 M=50; t_run_ms=118.880 steps=50 comm_ms=-)
+SMOKE_TIMING: INFO G22_g5 ms_per_step=0.3862 (G22 R=1024 M=200; t_run_ms=77.234 steps=200 comm_ms=-)
+SMOKE_TIMING: INFO G22_g6-fp16 ms_per_step=0.4918 (G22 bsb R=1024 M=200; t_run_ms=98.357 steps=200 comm_ms=-)
+SMOKE_TIMING: INFO G22_g6-fp32 ms_per_step=2.4334 (G22 bsb R=1024 M=200; t_run_ms=486.676 steps=200 comm_ms=-)
+SMOKE_TIMING: INFO G22_sa_c2 ms_per_step=5.8029 (G22 sa R=1024 sweeps=1000; t_run_ms=5802.929 steps=1000 comm_ms=-)
+SMOKE_TIMING: INFO G22_sa_g8 ms_per_step=3.3158 (G22 sa R=1024 sweeps=1000; t_run_ms=3315.767 steps=1000 comm_ms=-)
+SMOKE_TIMING: INFO dense32000_m2_mpi ms_per_step=76.2141 (-n 2 mpi dense 32000 R=2048 M=20; t_run_ms=1524.283 steps=20 comm_ms=587.529)
+SMOKE_TIMING: INFO dense32000_m3_mpi ms_per_step=76.8668 (-n 2 mpi dense 32000 R=2048 M=20; t_run_ms=1537.336 steps=20 comm_ms=926.288)
+SMOKE_TIMING: INFO dense32000_m2_nccl ms_per_step=68.4847 (-n 2 nccl dense 32000 R=2048 M=20; t_run_ms=1369.693 steps=20 comm_ms=442.701)
+SMOKE_TIMING: INFO dense32000_m3_nccl ms_per_step=72.4774 (-n 2 nccl dense 32000 R=2048 M=20; t_run_ms=1449.547 steps=20 comm_ms=1119.741)
+SECRETS: PASS (3 variables searched)
+F20K_ELAPSED: 2571 s
+F20K_VERDICT: FAIL

@@ -1,5 +1,5 @@
 // C1: simulated bifurcation with OpenMP over blocks of replicas and SIMD over the replicas of a
-// block (sbmc/sb_openmp.hpp).
+// block (sbmc/sb_openmp.hpp). C4 specializes the dense dSB field calculation.
 //
 // Preparation [t0, t1), outside the parallel regions of the run and of the check: the
 // preconditions; W (total_weight, which checks the instance in full, B5), c0 (auto_c0, with the
@@ -50,6 +50,13 @@
 #include <sbmc/sb.hpp>
 
 namespace sbmc {
+namespace detail {
+void vnni_row(const std::int8_t* row, std::size_t groups, const std::uint8_t* u, std::int32_t sum,
+              std::int32_t* out) noexcept;
+void vnni_rows2(const std::int8_t* row0, const std::int8_t* row1, std::size_t groups,
+                const std::uint8_t* u, std::int32_t sum0, std::int32_t sum1,
+                std::int32_t* out) noexcept;
+}  // namespace detail
 namespace {
 
 constexpr int kLanes = kSbOpenmpReplicasPerBlock;
@@ -67,16 +74,19 @@ double milliseconds(Clock::time_point from, Clock::time_point to) {
   return std::chrono::duration<double, std::milli>(to - from).count();
 }
 
-[[noreturn]] void invalid(const std::string& reason) {
-  throw InvalidArgument("run_sb_openmp: " + reason);
-}
+struct Reject {
+  const char* prefix;
+  [[noreturn]] void operator()(const std::string& reason) const {
+    throw InvalidArgument(prefix + reason);
+  }
+};
 
 bool finite_positive(float v) {
   return std::isfinite(v) && v > 0.0f;
 }
 
 // The checks of run_sb_sequential on the parameters, same conditions and same order.
-void check_params(const SbParams& p, int trace_steps) {
+void check_params(const SbParams& p, int trace_steps, Reject invalid) {
   if (p.algorithm != SbAlgorithm::ballistic && p.algorithm != SbAlgorithm::discrete) {
     invalid("algorithm " + std::to_string(static_cast<int>(p.algorithm)) +
             " is neither ballistic (0) nor discrete (1)");
@@ -310,6 +320,53 @@ void spin_fields(const DenseJ& j, const Acc* s, float* field, std::int64_t* e) n
   }
 }
 
+// Four consecutive spins of one lane form one unsigned dot-product operand.
+// The whole last group is initialized, even for n = 1. Each group occupies 128 bytes.
+template <typename Acc>
+void pack_signs(const Acc* s, std::size_t n, std::uint8_t* u) noexcept {
+  for (std::size_t i = 0; i < n; i += 4) {
+    const auto* src = s + i * kLaneCount;
+    auto* dst = u + i * kLaneCount;
+#pragma omp simd
+    for (int l = 0; l < kLanes; ++l) {
+      dst[4 * l] = static_cast<std::uint8_t>(src[l] + 1);
+      dst[4 * l + 1] = i + 1 < n ? static_cast<std::uint8_t>(src[kLanes + l] + 1) : 0;
+      dst[4 * l + 2] = i + 2 < n ? static_cast<std::uint8_t>(src[2 * kLanes + l] + 1) : 0;
+      dst[4 * l + 3] = i + 3 < n ? static_cast<std::uint8_t>(src[3 * kLanes + l] + 1) : 0;
+    }
+  }
+}
+
+// ld is a multiple of 64, so each final four-byte load is inside the zero-padded row.
+// Subtracting the signed row sum converts J(s + 1) back to Js exactly. The C1 norm
+// bound applies after this subtraction, before narrowing to Acc. Rows go in pairs through
+// vnni_rows2 (one pass over u for two rows), the last row of an odd n through vnni_row; the
+// rows are finished in increasing order, as in C1.
+template <typename Acc>
+void vnni_fields(const DenseJ& j, const Acc* s, float* field, std::int64_t* e,
+                 const std::int32_t* sums, std::uint8_t* u) noexcept {
+  const std::size_t groups = (j.n + 3) / 4;
+  const auto finish = [&](const std::int32_t* wide, std::size_t i) {
+    Acc acc[kLanes];
+    for (int l = 0; l < kLanes; ++l) {
+      acc[l] = static_cast<Acc>(wide[l]);
+    }
+    finish_spin_row(acc, s + i * kLaneCount, field ? field + i * kLaneCount : nullptr, e);
+  };
+  pack_signs(s, j.n, u);
+  alignas(64) std::int32_t wide[2 * kLanes];
+  std::size_t i = 0;
+  for (; i + 1 < j.n; i += 2) {  // rows in pairs, then the last row of an odd n
+    detail::vnni_rows2(j.row(i), j.row(i + 1), groups, u, sums[i], sums[i + 1], wide);
+    finish(wide, i);
+    finish(wide + kLanes, i + 1);
+  }
+  if (i < j.n) {
+    detail::vnni_row(j.row(i), groups, u, sums[i], wide);
+    finish(wide, i);
+  }
+}
+
 // Integer fields F_i = sum_j J_ij s_j of every lane (compressed rows).
 template <typename Acc>
 void spin_fields(const SparseJ& j, const Acc* s, float* field, std::int64_t* e) noexcept {
@@ -396,6 +453,8 @@ struct WorkArea {
   double* xd = nullptr;  // bSB only
   Acc* s = nullptr;
   Spin* best = nullptr;
+  std::uint8_t* u = nullptr;  // C4 only, after the last aligned array
+  const std::int32_t* sums = nullptr;
 };
 
 template <typename Acc>
@@ -480,7 +539,7 @@ void signs(std::size_t n, const WorkArea<Acc>& a) noexcept {
 }
 
 // All M steps of block b, then its rows of the outputs. No allocation, no exception.
-template <typename Acc, typename Couplings>
+template <typename Acc, bool Vnni, typename Couplings>
 void run_block(const Plan& plan, const Couplings& j, const WorkArea<Acc>& a, int b) noexcept {
   const std::size_t n = plan.n;
   const int r0 = b * kLanes;
@@ -505,7 +564,9 @@ void run_block(const Plan& plan, const Couplings& j, const WorkArea<Acc>& a, int
       signs(n, a);  // s(m), before any update of the step
       std::fill(e, e + kLanes, std::int64_t{0});
     }
-    if (plan.discrete) {
+    if constexpr (Vnni) {
+      vnni_fields(j, a.s, a.field, e, a.sums, a.u);
+    } else if (plan.discrete) {
       spin_fields(j, a.s, a.field, e);
     } else {
       for (std::size_t i = 0; i < n; ++i) {
@@ -553,7 +614,11 @@ void run_block(const Plan& plan, const Couplings& j, const WorkArea<Acc>& a, int
   // s(M), evaluated with every algorithm.
   signs(n, a);
   std::fill(e, e + kLanes, std::int64_t{0});
-  spin_fields(j, a.s, static_cast<float*>(nullptr), e);
+  if constexpr (Vnni) {
+    vnni_fields(j, a.s, nullptr, e, a.sums, a.u);
+  } else {
+    spin_fields(j, a.s, static_cast<float*>(nullptr), e);
+  }
   consider(best, e, plan.steps, n, a);
 
   for (int l = 0; l < real; ++l) {
@@ -602,12 +667,26 @@ void initial_positions(const Plan& plan, int team_request) noexcept {
   }
 }
 
-template <typename Acc, typename Couplings>
+template <typename Acc, bool Vnni, typename Couplings>
 void run_blocks(const DirectCut& direct_cut, const Couplings& j, const Plan& plan, int threads,
                 int& team) {
   const int blocks = (plan.replicas + kLanes - 1) / kLanes;
   const int team_request = std::min(threads, blocks);
-  const std::size_t area_bytes = work_area_bytes<Acc>(plan.n, plan.discrete);
+  const auto base_bytes = work_area_bytes<Acc>(plan.n, plan.discrete);
+  const auto area_bytes = base_bytes + (Vnni ? round_up(plan.n, 4) * kLaneCount : 0);
+  std::vector<std::int32_t> sums;
+  if constexpr (Vnni) {
+    sums.resize(j.n);
+    for (std::size_t i = 0; i < j.n; ++i) {
+      const auto* row = j.row(i);
+      std::int32_t sum = 0;
+#pragma omp simd reduction(+ : sum)
+      for (std::size_t k = 0; k < j.n; ++k) {
+        sum += row[k];
+      }
+      sums[i] = sum;
+    }
+  }
   const AlignedBytes areas = allocate_aligned(area_bytes * static_cast<std::size_t>(team_request));
   std::vector<CheckStatus> status(static_cast<std::size_t>(plan.replicas));
   initial_positions(plan, team_request);
@@ -620,12 +699,15 @@ void run_blocks(const DirectCut& direct_cut, const Couplings& j, const Plan& pla
 #pragma omp single
     team_size = omp_get_num_threads();
 
-    const WorkArea<Acc> area =
-        work_area_at<Acc>(areas.get() + static_cast<std::size_t>(omp_get_thread_num()) * area_bytes,
-                          plan.n, plan.discrete);
+    auto* base = areas.get() + static_cast<std::size_t>(omp_get_thread_num()) * area_bytes;
+    auto area = work_area_at<Acc>(base, plan.n, plan.discrete);
+    if constexpr (Vnni) {
+      area.u = reinterpret_cast<std::uint8_t*>(base + base_bytes);
+      area.sums = sums.data();
+    }
 #pragma omp for schedule(dynamic, 1)
     for (int b = 0; b < blocks; ++b) {
-      run_block(plan, j, area, b);
+      run_block<Acc, Vnni>(plan, j, area, b);
     }
   }
   const Clock::time_point t2 = Clock::now();
@@ -651,7 +733,8 @@ void run_blocks(const DirectCut& direct_cut, const Couplings& j, const Plan& pla
 
   for (std::size_t r = 0; r < status.size(); ++r) {
     if (status[r].mismatch) {
-      throw Error("run_sb_openmp: internal error: replica " + std::to_string(r) +
+      const std::string prefix = Vnni ? "run_sb_vnni: " : "run_sb_openmp: ";
+      throw Error(prefix + "internal error: replica " + std::to_string(r) +
                   ": the direct cut gives " + std::to_string(status[r].cut) +
                   ", (W - best_energy) / 2 gives " + std::to_string(out.per_replica[r].best_cut));
     }
@@ -661,35 +744,59 @@ void run_blocks(const DirectCut& direct_cut, const Couplings& j, const Plan& pla
   plan.out->times.check_ms = milliseconds(t2, t3);
 }
 
-template <typename Couplings>
+template <bool Vnni, typename Couplings>
 void run_with_accumulator(const DirectCut& direct_cut, const Couplings& j, std::int64_t norm,
                           const Plan& plan, int threads, int& team) {
   if (norm <= 32767) {
-    run_blocks<std::int16_t>(direct_cut, j, plan, threads, team);
-  } else if (norm <= 2147483647) {
-    run_blocks<std::int32_t>(direct_cut, j, plan, threads, team);
-  } else {
-    run_blocks<std::int64_t>(direct_cut, j, plan, threads, team);
+    run_blocks<std::int16_t, Vnni>(direct_cut, j, plan, threads, team);
+  } else if (Vnni || norm <= 2147483647) {
+    run_blocks<std::int32_t, Vnni>(direct_cut, j, plan, threads, team);
+  } else if constexpr (!Vnni) {
+    run_blocks<std::int64_t, Vnni>(direct_cut, j, plan, threads, team);
   }
 }
 
-}  // namespace
-
-SbResult run_sb_openmp(const Instance& inst, const SbParams& params, int threads, int trace_steps) {
+template <bool Vnni>
+SbResult solve(const Instance& inst, const SbParams& params, int threads, int trace_steps) {
+  const Reject invalid{Vnni ? "run_sb_vnni: " : "run_sb_openmp: "};
   const Clock::time_point t0 = Clock::now();
   if (threads < 0) {
     invalid("threads = " + std::to_string(threads) +
             " must be >= 0 (0: the default number of OpenMP threads)");
   }
   const int requested = threads > 0 ? threads : omp_get_max_threads();
-  check_params(params, trace_steps);
+  check_params(params, trace_steps, invalid);
+  if (Vnni && params.algorithm != SbAlgorithm::discrete) {
+    invalid("C4 supports dSB only");
+  }
   if (const auto* dense = std::get_if<DenseSpinGlass>(&inst);
       dense != nullptr && dense->n > kMaxDenseSpins) {
-    invalid("n = " + std::to_string(dense->n) +
-            ": C1 stores the J of a DenseSpinGlass as dense INT8 and accepts n <= 32768");
+    invalid("n = " + std::to_string(dense->n) + (Vnni ? ": C4" : ": C1") +
+            " stores the J of a DenseSpinGlass as dense INT8 and accepts n <= 32768");
   }
-  const std::int64_t total = total_weight(inst);  // full check of the instance
-  const float c0 = params.c0 > 0.0f ? params.c0 : auto_c0(inst);
+  const auto checked = [&](auto fn) {
+    if constexpr (Vnni) {
+      try {
+        return fn();
+      } catch (const InvalidArgument& error) {
+        invalid(error.what());
+      }
+    } else {
+      return fn();
+    }
+  };
+  const auto total = checked([&] { return total_weight(inst); });
+  if constexpr (Vnni) {
+    if (const auto* g = std::get_if<Graph>(&inst); g && !dense_graph(*g)) {
+      invalid(
+          "C4 needs a dense INT8 J: a DenseSpinGlass, or a Graph with n <= 32768, "
+          "|w| <= 127 and 8m >= n(n - 1)");
+    }
+    if (!sb_vnni_available()) {
+      throw Error("run_sb_vnni: AVX-VNNI is not available on this CPU or build");
+    }
+  }
+  const float c0 = params.c0 > 0.0f ? params.c0 : checked([&] { return auto_c0(inst); });
   const std::vector<float> p = pressure_schedule(params.a0, params.steps);
 
   const std::int64_t n = num_spins(inst);
@@ -731,19 +838,39 @@ SbResult run_sb_openmp(const Instance& inst, const SbParams& params, int threads
   if (const auto* g = std::get_if<Graph>(&inst)) {
     const std::int64_t norm = g->edges.empty() ? 0 : max_row_norm(*g);
     const DirectCut direct_cut{g, nullptr};
-    if (dense_graph(*g)) {
-      run_with_accumulator(direct_cut, make_dense(*g), norm, plan, requested, team);
-    } else {
-      run_with_accumulator(direct_cut, make_sparse(*g), norm, plan, requested, team);
+    if (Vnni || dense_graph(*g)) {
+      run_with_accumulator<Vnni>(direct_cut, make_dense(*g), norm, plan, requested, team);
+    } else if constexpr (!Vnni) {
+      run_with_accumulator<false>(direct_cut, make_sparse(*g), norm, plan, requested, team);
     }
   } else {
     const auto& dense = std::get<DenseSpinGlass>(inst);
     const DenseJ j = make_dense(dense);
     const DirectCut direct_cut{nullptr, &j};
-    run_with_accumulator(direct_cut, j, dense.n - 1, plan, requested, team);
+    run_with_accumulator<Vnni>(direct_cut, j, dense.n - 1, plan, requested, team);
   }
   result.threads = team;
   return result;
+}
+
+}  // namespace
+
+namespace detail {
+// Internal test seam: run the production packer and C1 reference on the same input.
+void vnni_reference(const std::int8_t* row, std::size_t n, const std::int32_t* signs,
+                    std::uint8_t* u, std::int32_t* expected) noexcept {
+  pack_signs(signs, n, u);
+  std::fill_n(expected, kLanes, 0);
+  dense_row_sum(row, n, signs, expected);
+}
+}  // namespace detail
+
+SbResult run_sb_openmp(const Instance& inst, const SbParams& params, int threads, int trace_steps) {
+  return solve<false>(inst, params, threads, trace_steps);
+}
+
+SbResult run_sb_vnni(const Instance& inst, const SbParams& params, int threads) {
+  return solve<true>(inst, params, threads, 0);
 }
 
 }  // namespace sbmc

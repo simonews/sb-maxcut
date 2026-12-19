@@ -67,6 +67,7 @@
 #include "gpu/resources.hpp"
 #include "gpu/sb_ballistic.hpp"
 #include "gpu/sb_bits.hpp"
+#include "gpu/sb_bmma.hpp"
 #include "gpu/sb_fp32.hpp"
 #include "gpu/sb_int8.hpp"
 #include "gpu/sb_rows.hpp"
@@ -1164,6 +1165,11 @@ SbResult run_sb_gpu_int8(const Instance& inst, const SbParams& params, const SbG
 SbResult run_sb_gpu_bits(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
                          int trace_steps) {
   return run_engine<BitsProduct>(inst, params, options, trace_steps);
+}
+
+SbResult run_sb_gpu_bmma(const Instance& inst, const SbParams& params, const SbGpuOptions& options,
+                         int trace_steps) {
+  return run_engine<BmmaProduct>(inst, params, options, trace_steps);
 }
 
 // G3 (tile_fused) and variant (c): the same preconditions, in the same order, for both products.

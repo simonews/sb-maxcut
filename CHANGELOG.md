@@ -3,6 +3,232 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F20-R6b] - 2026-12-19
+
+### Fixed
+
+- test_sbmc_e10 ignores the two diagnostic lines that the sitecustomize of the Kaggle image
+  writes to stderr ("Error in sitecustomize; set PYTHONVERBOSE for traceback:" and
+  "ModuleNotFoundError: No module named 'wrapt'"), as test_sbmc_campaign,
+  test_sbmc_campaign_series, test_sbmc_micro and test_sbmc_tts do since F11-R1. In the Kaggle
+  session of F20-R6 it failed in t4-strict, t4 and t4 with MPI and NCCL, the only failure of
+  the session; the log was lost with the session, and the failure was reproduced with a
+  sitecustomize that writes the same two lines (the original test fails on its check that
+  stderr starts with "sbmc_e10: ", the corrected one passes). Correction by cldArchitect.
+
+## [F20-R6] - 2026-12-18
+
+### Added
+
+- Add scripts/kaggle/f20k.sh, one Kaggle session on two Tesla T4 (sm_75) for what has never
+  run there. It builds and tests t4-strict and t4 (70 tests each) and t4 with MPI and NCCL
+  (78), runs alone the GPU tests of G3b, G4, G5, G6, G7, O1, G8 and G9 and the memcheck of
+  G9, runs test_m2 with two processes on two GPUs (M3, MPI and NCCL), the equality of M2 and
+  M3 (c1, c2, c4, with and without sign bits) with G2 on dense 3000 and G22 and the memcheck
+  of M3, compares per-replica files on T4 (dSB: G2, G4, G9 auto and forced, G7 on K2000; SA:
+  C2 and G8 on G22; G1, G3b and G5 against G2 as INFO) and records an INFO timing. The
+  summary has one line per step and a final PASS, FAIL or PARTIAL; --smoke runs it on the
+  laptop with one GPU and skips the steps that need two.
+- Add to README.md the notebook cell of f20k.sh and the commands for the archive and for
+  the laptop smoke test.
+
+### Notes
+
+- No GPU, MPI or NCCL in the delivery environment: bash -n and shellcheck -x passed, and
+  the script ran with simulated tools (nvidia-smi, mpiexec, cmake, ctest, kaggle_run.sh,
+  solvers and tests) for the passing run, the laptop smoke test, one GPU without --smoke,
+  a skipped test that is not allowed, exit 77 and a wrong count of a test, a failed
+  equality, an exhausted budget, a planted secret, wrong arguments and both interrupts.
+  The command lines of the solvers were parsed by sbmc_run built for t4 (nvcc 13.4.92),
+  which stopped at the missing device, and C2 with sbmc_g8.py ran on G22 on the CPU. The
+  first run on the T4 verifies the counts that the script expects from each test.
+- The counts of test_sb_bmma, test_sb_graph, test_sb_ballistic, test_sb_stream, test_sa_gpu
+  and test_m2 come from the code of the tests; those of G3b, G4 and G5 are only checked for
+  structure (every part passed equal to total, T7 absent). On sm_75 test_sb_tile and, without
+  AVX-VNNI, test_sb_vnni are the only skips that the build accepts besides test_sync_from_zip
+  and test_k2000. No test needed a change for sm_75.
+- The equalities of G1, of the fused G3b and of G5 with G2 are INFO, as in their tests in the
+  production presets; the list eq_info at the top of the script makes any of them part of the
+  verdict.
+- Review by cldArchitect before the commit: outside Kaggle the default output folder is
+  ~/sbmc_logs/f20k instead of ./kaggle-out, which is not ignored by git and would have left an
+  untracked folder in the tree after the laptop smoke test. The exact summary lines expected on
+  sm_75 agree with the laptop logs (sm_89) and the code of the tests: test_sb_graph 297/33/33
+  without the four G3 and G3c grids and the eight TF32 and BF16 grids gives 189/21/21;
+  test_sb_ballistic halves T3S, T3R, EVAL, DET and CHK without TF32 and BF16; test_sb_bmma
+  208 with four tiles gives 108 with the two k128 tiles; test_sb_stream, test_sa_gpu and
+  test_m2 (ERR 3/3 with two processes, as in the Kaggle sessions of phase 16) do not depend
+  on the architecture. bash -n and shellcheck -x clean.
+
+## [F20-R5] - 2026-12-16
+
+### Added
+
+- Add G9, a one-bit dSB product using binary Tensor Core XOR and popcount. Share G4
+  packing, diagonal correction and matrix layout. Tune 64x32 and 128x64 blocks for
+  m8n8k128 and, on loaded sm_80 or newer code, m16n8k256. Support forced tiles.
+- Add bmma and bmma256 compute roofs with eight independent accumulators per warp.
+  The latter records SKIP with a reason when the loaded code predates sm_80.
+- Add field and solver tests, replica comparisons, timing analysis and f20r5.sh for
+  laptop validation, resource inspection, sanitizer checks and local measurements.
+
+### Changed
+
+- Accept g9 in sbmc_run and dSB campaigns. Keep CSV schemas unchanged. Match each
+  timing file to the measured calls in its stderr log, excluding warm-up calls.
+
+### Notes
+
+- The delivery measured dense 40000, beyond the 32768 limits of the spectrum
+  estimator and of G2, with dt=1.25 for G4 and G9 and no G2 point. The review
+  replaced it with dense 32000 (see below).
+- Both CPU presets passed 49 tests and skipped test_sb_vnni on a host without AVX-VNNI.
+  Host emulation checked 32 fragment blocks. A separate CPU harness compared all four
+  kernel bodies against direct signed products in 12 cases. Script tests used simulated
+  tools. CUDA compilation, device equality, SASS, sanitizer and timings remain unverified.
+- Review by cldArchitect before the commit (nvcc 13.4.92, no GPU): the availability of
+  m16n8k256 is the level of the loaded code, min(binaryVersion, ptxVersion) of the k256
+  kernel (sb_bmma_loaded_version; also for bmma256 in sbmc_bench): compute_75 PTX
+  JIT-compiled on an sm_89 device reports binaryVersion 89 but was compiled without
+  m16n8k256, and binaryVersion alone would have offered k256 there. test_sb_bmma also
+  runs n 513 (a second stage with four words) outside the quick mode (208 comparisons)
+  and prints sass and ptx per tile. f20r5.sh: dense 32000 instead of 40000, so G2, G4
+  and G9 all run with dt auto and the fallback is gone; the EQ on dense 3001 uses R 1001,
+  not a multiple of 8 (R 1000 is: the error was in the command). clang-format 18 on
+  sbmc_bench.cpp, sbmc_run.cpp, compute.cu, sb_bmma.cu, sb_bmma.hpp, sb_bmma_host.cpp
+  and test_sb_bmma.cu. SASS of test_sb_bmma: BMMA.88128.XOR.POPC on sm_75 and sm_89,
+  BMMA.168256.XOR.POPC only on sm_89 (the sm_75 k256 kernels are empty, 4 registers);
+  no stack or local memory; registers on sm_89 67, 126, 70, 115 (k128_64x32,
+  k128_128x64, k256_64x32, k256_128x64), on sm_75 91 and 142 for k128.
+
+## [F20-R4] - 2026-12-15
+
+### Added
+
+- Add C4 for dense INT8 dSB. Check compiler and CPU support for AVX-VNNI. Pack 32
+  replicas in groups of four spins and subtract precomputed row sums after VPDPBUSD.
+  Reuse C1 initialization, updates, energy, best-state selection and final checks.
+- Add kernel and solver comparisons, replica equality checks and a C1/C4 timing summary
+  with a speedup plot. Add scripts/laptop/f20r4.sh for validation and measurements.
+
+### Changed
+
+- Accept c4 in sbmc_run and dSB campaigns. Keep the existing CSV schemas.
+
+### Notes
+
+- Both CPU presets passed 48 tests with one skip each. On this host without AVX-VNNI,
+  test_sb_vnni checked preconditions and returned 77. External scalar emulation passed
+  65 row checks and 450 C1 comparisons per preset, including both accumulator widths.
+  All 64 replicas matched for K2000 and dense 3001 in both presets under emulation.
+- Tested the laptop script with simulated tools. Native AVX-VNNI execution, CUDA,
+  Windows builds and performance measurements still require validation.
+- Review by cldArchitect before the commit, on a host with AVX-VNNI (Xeon, 2 cores):
+  C4 takes the rows in pairs (vnni_rows2, one pass over u for two rows, eight
+  accumulators; vnni_row for the last row of an odd n): the kernel goes from about 190
+  to 330 Gop/s, C4 from 2.2-2.3 to 2.6-3.0 times C1 on one thread (dense 2000 and 5000,
+  R 64); three or four rows gave no more. test_sb_vnni also checks the pair kernel
+  against the C1 reference. sbmc_run reports the library errors of c4 with exit 1, as
+  for c1 and every other variant (the delivery made them usage errors, exit 2);
+  test_sbmc_run checks c4 with --replicas 0 and on a sparse instance among the exit-1
+  cases and clears the C4 outputs at start (a second ctest run failed on appended rows).
+  clang-format 18 on sbmc_run.cpp, sb_openmp.cpp, sb_vnni.cpp and test_sb_vnni.cpp.
+  Native results: test_sb_vnni PASS (65 rows, 450 comparisons, 76918 assertions) in cpu
+  and cpu-strict; c1 and c4 equal on all 64 replicas for dense 3001 (M 100) and for a
+  complete +-1 graph of 2000 nodes like K2000 (M 200). cpu-strict and cpu 49 tests
+  (test_k2000 skipped: no data here), cuda-strict and cuda 71, a CUDA build with MPI
+  and NCCL 79 registered, all without warnings; GPU tests skipped (no GPU).
+
+## [F20-R3] - 2026-12-14
+
+### Added
+
+- Add M3 to sbmc_multi for G2 with MPI or NCCL. Split replicas into equal blocks with
+  --replica-blocks and optionally exchange one bit per sign with --sign-bits. Reuse G4
+  packing, restore zero padding on unpack and retain the M2 path for one unpacked block.
+- Use CUDA events to order the compute and communication streams. Enqueue the next product
+  before the current exchange, including across step boundaries. Report the sum of exchange
+  intervals as comm_ms, which can overlap computation. Keep both CSV schemas unchanged.
+- Extend test_m2 and the Python CLI test. Add scripts/laptop/f20r3.sh for local builds,
+  equality checks, shared-GPU timings and memcheck.
+
+### Changed
+
+- Choose two warps automatically for dense G8 with at most 2048 spins and at most
+  2048 replicas. Use one warp for larger batches at that size. Keep the existing rule
+  above 2048 spins and preserve explicit overrides.
+
+### Notes
+
+- CPU and CPU-strict passed 47/47 each. Host checks covered packing, padding, stream order
+  and G8 planning. With emulated GPU operations, MPI passed the M3 comparisons against
+  G2 at one, two and three ranks. The laptop script was also tested with simulated tools.
+- CUDA compilation, device equality, NCCL communication, overlap and sanitizer results
+  still require hardware validation. No scaling measurements in this delivery.
+- Review by cldArchitect before the commit: clang-format 18 on m2.cpp, m2.cu, m2.hpp,
+  sbmc_multi.cpp and test_m2.cpp (layout only); f20r3.sh checks the NCCL files with an if
+  statement (shellcheck SC2015). cpu-strict and cpu 47/47, cuda-strict and cuda 69/69, a
+  CUDA build with MPI and NCCL (77 tests registered), all without warnings; test_m2 host
+  parts 8/8 with one and two MPI ranks; device parts need a GPU.
+
+## [F20-R2] - 2026-12-14
+
+### Added
+
+- Add portable tests of packed field updates, CSR prefetch correction, row uniqueness,
+  accumulator boundaries and dense padding. Extend CUDA comparisons against C2.
+- Add f20r2.sh with resumable series, prior-run comparisons and a measured recommendation
+  for K2000 warps. Keep the automatic rule unchanged pending hardware measurements.
+
+### Changed
+
+- Use INT8 fields for row norms up to 127. Pipeline CSR proposals, load neighbors in groups
+  of eight and stage threshold rows of at most 1024 entries in shared memory. During replay,
+  share a row only between lanes replaying the same sweep.
+- Generate 128 acceptance words per warp at a time. Update four dense INT16 fields per
+  thread with independent halfword sums. Pad shared columns to a multiple of four.
+- Discover SA series by solver and batch size. Report per-replica speedups, compare optional
+  prior runs and plot TTS99 and speedups. Keep the solver CSV schemas and public API intact.
+- Expect 8-bit fields for G1 and 16-bit fields for the 257-spin dense case in the CLI test.
+
+### Notes
+
+- CPU and CPU-strict passed 47/47 each. CUDA and T4 registrations remain 69 and 66,
+  or 77 and 74 with MPI and NCCL. Host emulation matched the reference and C2 for 31 cases.
+- Laptop workflow tested with simulated tools. CUDA compilation, device tests, sanitizer,
+  performance measurements and clang-format 18 were unavailable here.
+- Review by cldArchitect before the commit: clang-format 18 on three C++ files (layout only);
+  the neighbor group arrays of sa_neighbors are value-initialized, because GCC reported
+  -Wmaybe-uninitialized in the host build of test_sa_gpu (cuda-strict). cpu-strict and cpu
+  47/47, cuda-strict and cuda 69/69, no warnings; test_sa_gpu H 27/27 without a GPU; no
+  local memory in the kernels (evolve_thread 94-118 registers, evolve_block 56-64).
+
+## [F20-R1] - 2026-12-14
+
+### Added
+
+- G8 simulated annealing with one thread per replica on CSR rows or one block on dense
+  INT8 rows. Use host acceptance thresholds, device Philox streams and best-sweep replay.
+- Add host emulation, CUDA equivalence and repeatability checks, global replica comparisons,
+  E2-level TTS99 summaries and a resumable laptop validation and measurement script.
+
+### Changed
+
+- Accept SA variant g8 in sbmc_run and the campaign runner. Report the layout and memory
+  plan on stderr and expose --sa-warps for dense rows. Keep both CSV schemas unchanged.
+
+### Notes
+
+- CPU and CPU-strict passed 47/47 each. The CUDA and T4 test registrations count 69 and 66,
+  or 77 and 74 with MPI and NCCL. Host emulation passed. The laptop script used mock tools.
+- CUDA builds, device execution, compute-sanitizer, laptop timings and clang-format 18
+  were unavailable here. The automatic warp count remains provisional pending the scan.
+- Review by cldArchitect before the commit: clang-format 18 on four C++ files (layout only);
+  with g8, --cuda-graph now reports "--cuda-graph is not available with g8" (as o1) instead of
+  "--cuda-graph requires a GPU variant". cpu-strict and cpu 47/47, cuda-strict 69/69 and cuda
+  69 tests, no warnings; registered T4 66, CUDA/T4 with MPI and NCCL 77/74; test_sa_gpu H 12/12
+  without a GPU.
+
 ## [F19-R2] - 2026-12-14
 
 ### Added

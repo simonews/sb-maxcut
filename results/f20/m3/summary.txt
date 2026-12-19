@@ -1,0 +1,25 @@
+F20R3 estimate=28-50min 2026-12-15T16:48:45Z branch=fase-20 commit=60ebd10 gpu="NVIDIA GeForce RTX 4050 Laptop GPU, 621.47" cc=8.9 MPI=4.1.6 NCCL=2.28.9 NOTES=F20-R3 M3 local validation
+POWER: PASS (Current Power Limit 89.67 W, minimum 55 W)
+BUILD_cpu-strict: PASS (47/47, skipped 0, warnings 0, 121 s)
+BUILD_cpu: PASS (47/47, skipped 0, warnings 0, 102 s)
+BUILD_cuda-strict: PASS (69/69, skipped 0, warnings 0, 328 s)
+BUILD_cuda: PASS (69/69, skipped 0, warnings 0, 300 s)
+BUILD_cuda-mpi: PASS (77/77, skipped 0, warnings 0, 433 s)
+TEST_cuda-strict: PASS SA_GPU_H:27/27 SA_GPU_EQ:31/31 SA_GPU_REP:2/2 SA_GPU_CHK:2/2 SA_GPU_VERDICT:PASS
+TEST_cuda: PASS SA_GPU_H:27/27 SA_GPU_EQ:31/31 SA_GPU_REP:2/2 SA_GPU_CHK:2/2 SA_GPU_VERDICT:PASS
+TEST_M2_MPI_NP1: PASS (M2_SUMMARY: H=8/8 T9=30/30 PROD=1/1 ERR=0/0 PANEL=6/6; M3_SUMMARY: DEVICE=40/40 HOST=40/40)
+TEST_M2_MPI_NP2: PASS (M2_SUMMARY: H=8/8 T9=30/30 PROD=1/1 ERR=3/3 PANEL=6/6; M3_SUMMARY: DEVICE=40/40 HOST=40/40)
+TEST_M2_NCCL_NP1: PASS (M2_SUMMARY: H=8/8 T9=30/30 PROD=1/1 ERR=0/0 PANEL=6/6; M3_SUMMARY: DEVICE=40/40 HOST=40/40)
+EQUAL_M3_dense3000: PASS (24 replicas each, 18 M3 and 3 M2 runs vs G2, M3 c1 vs M2)
+EQUAL_M3_G22: PASS (24 replicas each, 18 M3 and 3 M2 runs vs G2, M3 c1 vs M2)
+EQUAL_M3: PASS
+LOCAL_TIMING: INFO (MPI np2, one shared GPU, n=20000 R=1024 M=50, no scaling claim)
+LOCAL_TIMING: INFO m3-mpi-c1 t_run_ms=1368.676 comm_ms=354.874
+LOCAL_TIMING: INFO m3-mpi-c1-bits t_run_ms=1159.698 comm_ms=55.457
+LOCAL_TIMING: INFO m3-mpi-c2 t_run_ms=1188.476 comm_ms=785.258
+LOCAL_TIMING: INFO m3-mpi-c2-bits t_run_ms=1257.022 comm_ms=435.419
+LOCAL_TIMING: INFO m3-mpi-c4 t_run_ms=1357.849 comm_ms=498.483
+LOCAL_TIMING: INFO m3-mpi-c4-bits t_run_ms=1425.480 comm_ms=209.489
+SANITIZER_M3: PASS (MPI np1, c2, bits, 0 errors)
+GIT_STATUS: PASS (104 entries, all in results/f20/m3/)
+F20R3_VERDICT: PASS (total 1427 s; full logs: /home/simone/sbmc_logs/f20r3/)
