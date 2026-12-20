@@ -3,6 +3,20 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F21-R4b] - 2026-12-20
+
+### Fixed
+
+- test_sbmc_v1 and test_sbmc_e11 failed in the laptop repository, at the build of the first stage
+  of f21all.sh (ctest 74/76), because they assumed files missing from the reduced tree in which
+  F21-R4 was delivered and reviewed. test_sbmc_v1 expected exit 1 from params on G63 of
+  f18_e8_fp32.toml, but results/f18/e8/fp32/G63 is in git: the check now runs in a root of the
+  test with the campaign, its selection and the row of G22 only. The regression of test_sbmc_e11
+  compared the names in the committed analysis/ folder of phase 16 with the produced ones without
+  plots, but the committed folder has plots/ too: plots/ is left out on both sides. No change to
+  the analyses or the scripts. Checked with the full results/ of fase-21: cpu and cpu-strict
+  53/53. Correction by cldArchitect.
+
 ## [F21-R4] - 2026-12-20
 
 ### Added

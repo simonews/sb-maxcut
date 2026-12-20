@@ -309,7 +309,7 @@ def regression(work):
     out = work / "phase16"
     proc = run(PHASE16, out)
     assert "E11_EQUAL" not in proc.stdout and "E11_M3" not in proc.stdout
-    committed = sorted(x.name for x in (PHASE16 / "analysis").iterdir())
+    committed = sorted(x.name for x in (PHASE16 / "analysis").iterdir() if x.name != "plots")
     produced = sorted(x.name for x in out.iterdir() if x.name != "plots")
     assert committed == produced, (committed, produced)
     for name in committed:

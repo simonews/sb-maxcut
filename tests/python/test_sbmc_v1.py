@@ -4,7 +4,8 @@
 1. params on bench/configs/f18_e8_fp32.toml of the repository with the real row of G22
    (results/f18/e8/fp32/G22/bsb: f 0.5, lambda, M 250, eval_every 50): the options for
    sbmc_trajectory and dt, c0 and the file of the row; --instance-file accepted; exit 1 when the
-   CSV of the configuration is missing (G63) and 2 for an invalid command line;
+   CSV of the configuration is missing (G63, in a root of the test with the row of G22 only) and
+   2 for an invalid command line;
 2. analyze on a synthetic tree in the work directory: a synthetic E3 (bench/configs/f21_e3.toml of
    the tree, with the method ids of the real one on G22, G55, G81 and K2000, two selection files,
    complete configurations written with write_config of test_sbmc_e3.py), analyzed first by
@@ -187,8 +188,15 @@ def main() -> int:
                  result.returncode == 0 and result.stdout.splitlines() == want
                  and row["eval_every"] == "50" and row["steps"] == "250",
                  f"exit {result.returncode}: {result.stdout.strip()} {result.stderr.strip()}")
+    # A root of its own with the campaign, its selection and the row of G22 only: the repository
+    # has the rows of G55 and G63 too (results/f18/e8/fp32 is in git).
+    alone = work / "f18root"
+    for name in ("bench/configs/f18_e8_fp32.toml", "results/f18/e8/tune/selected.csv",
+                 row_file):
+        (alone / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(repo / name, alone / name)
     result = v1("params", "--campaign", "bench/configs/f18_e8_fp32.toml", "--instance", "G63",
-                "--method", "bsb", "--root", str(repo))
+                "--method", "bsb", "--root", str(alone))
     report.check("params without the CSV of the configuration (G63): exit 1",
                  result.returncode == 1 and "missing" in result.stderr, result.stderr.strip())
     result = v1("params", "--campaign", "bench/configs/f18_e8_fp32.toml", "--root", str(repo))
