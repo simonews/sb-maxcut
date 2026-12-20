@@ -3,6 +3,82 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F21-R4] - 2026-12-20
+
+### Added
+
+- Add scripts/kaggle/f21k.sh (F21-C4): the last Kaggle session (GPU T4 x2). Context (HEAD equal
+  to --commit, else STOP; FROZEN with f21_frozen_check of scripts/laptop/f21common.sh; two GPUs
+  of compute capability 7.5; venv and K2000 as f20k.sh), one build of the preset t4 with MPI and
+  NCCL 2.28.9 (ctest 81 with the skips of f20k.sh on sm_75), the roofs of round 1 on device 0
+  (e4t4/micro_start.csv; bmma256 must be SKIP), nccl-tests with the transport of NCCL_DEBUG=INFO,
+  E11 again with the groups, sizes and options of f16k.sh (35 configurations and CAPACITY_NP1)
+  and one replica file per configuration in e11/raw/replicas, M3 (72 configurations: n 20000
+  and 80000, R 256, 1024, 2048, C 1, 2, 4, bits or not, NCCL and MPI), long (the six strong
+  configurations at 20000 with M = clamp(ceil(5000 / t), 20, 20000)), P2P as INFO
+  (NCCL_P2P_LEVEL=SYS: all_gather_perf, m2-nccl and m3-nccl-c4-bits at 80000 R 1024), the
+  analysis of E11 with --previous (phase 16) and --micro, E4 on the T4 (the plan t4, INFO for
+  the budget), the roofs of round 2, the analysis of E4-T4, the telemetry of nvidia-smi for all
+  the measurements, the key lines of the analyses in summary.txt, the secret scan and the
+  archive sbmc_f21k_<label>_<date>.tar.gz with the lines ARCHIVE and DOWNLOAD NOW. --smoke runs
+  it on one GPU of the laptop. The header has the notebook cells and the estimate with its
+  calculation.
+
+### Changed
+
+- python/sbmc_e11.py: the tags e11_m3 (m3-<nccl|mpi>-c<1|2|4>[-bits], two ranks, the M3 rank
+  lines with replica_blocks and sign_bits), e11_long (any step count not below the common one)
+  and e11_p2p; the receive model of M3 with sign bits ((p - 1) N_loc R / 8 + 8 R bytes per step;
+  with C > 1 the communication share is an upper bound of the exposed part); e11_m3.csv,
+  e11_equal.csv (best_cut, best_step and final_cut of every (rep, replica) of the replica files,
+  equal and the first differing index), e11_long.csv, e11_previous.csv (--previous) and
+  e11_roof.csv (--micro: the equivalent TOPS over p times the imma roof); the lines E11_M3,
+  E11_EQUAL (with E11_EQUAL_DIFF and E11_EQUAL_MISSING), E11_LONG, E11_P2P, E11_PREVIOUS and
+  E11_ROOF before E11_DONE; the plots m3_<n> and long. Without the new groups and options the
+  outputs on the phase-16 folder are those committed (a note on stderr when raw/replicas is
+  missing).
+- python/sbmc_e4.py: the plan t4 (--plan t4 --dir DIR for analyze and as the first arguments of
+  plan_main): dense_n8000_s1 and dense_n20000_s1, g1, g2, g3b, g4b1, g9 and g6-fp16, R 1 to
+  2048 (144 points, 12 probes), no CPU series and no E4b; the files e4t4_steps.csv,
+  e4t4_cross.csv (5 pairs), e4t4_winners.csv and e4t4_roofs.csv, the plots steps_vs_r and
+  roofline of the two instances and the lines ROOF, WINNER, CROSS, FRACTION, CLOCK and E4T4_DONE.
+  The laptop plan is the default and its outputs do not change.
+- tests/python/test_sbmc_e11.py: a synthetic tree with the groups m3 (replica files, one of them
+  different), long and p2p, --previous and --micro on values computed by hand, the errors of the
+  new groups and the regression on the phase-16 folder (the files of its analysis/ folder).
+- tests/python/test_sbmc_e4.py: the plan t4 in process, plan_main --plan t4 (series, steps,
+  counts), analyze --plan t4 on a synthetic campaign of its 144 points and the usage errors; the
+  helpers of the synthetic campaign split in write_points and write_micro (same tree).
+- README.md: the Kaggle section describes f21k.sh (the two notebook cells, the duration, the
+  budget, the download).
+
+### Notes
+
+- No new registered test: 53 tests in cpu and cpu-strict, 76 in cuda, 73 in t4, 81 in t4 with
+  MPI and NCCL. The solver code is that of fase-20 (D1).
+- By the timestamps of the rows of the E11 of phase 16 the session takes about 320 minutes, M3
+  alone about 147 (36 configurations at 80000 of 190 to 272 s each, the host check of the cuts
+  taking 33 s of every call): with a budget of 240 minutes M3 would end around minute 245 and
+  long would be skipped (PARTIAL), and E4-T4 too (INFO).
+- No GPU in the delivery environment: f21k.sh ran with simulated nvidia-smi, mpiexec,
+  sbmc_multi, sbmc_run, sbmc_bench, cmake, ctest, make, the clone of nccl-tests and the setup
+  scripts; the two analyses ran for real on their outputs.
+- Review by cldArchitect before the commit: the default budget of f21k.sh is 360 minutes (the
+  estimate of about 320 with a margin, so that the whole session runs with the cell as it is), and
+  the header and the README suggest Save & Run All (Commit), which needs no browser and keeps
+  /kaggle/working as the output of the version; the notebook cell ends the call of f21k.sh with ||
+  echo "f21k.sh exit $?", so that the cell succeeds and Save & Run All completes also after a FAIL
+  or a PARTIAL (the verdict stays the last lines of summary.txt). The telemetry of nvidia-smi takes
+  one sample per second instead of 500 ms: at 500 ms e11/gpu_log.csv would reach about 4 MB in a
+  session of about 5 h (984 KB for the 70 minutes of E11 in phase 16), close to the 5 MB of a file
+  in git; sbmc_run still records the telemetry of every row of E4-T4. Answers to the questions of
+  the delivery: ROOFS_END stays out of the verdict (the analysis of E4-T4 uses the roofs of round 1
+  when the end is incomplete); a missing K2000 does not stop the session (only test_k2000 needs it,
+  and its skip is allowed). Checks: cpu and cpu-strict 53/53 without skips or warnings; flake8,
+  shellcheck -x clean; sbmc_e11 on the phase-16 folder identical before and after and equal to the
+  committed analysis/ (the plots aside); the laptop plan of sbmc_e4 identical before and after on
+  the synthetic campaign of its test (408 points, plots aside).
+
 ## [F21-R3] - 2026-12-19
 
 ### Added

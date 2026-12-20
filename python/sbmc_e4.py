@@ -5,7 +5,7 @@ crossings between variants and the anomaly of G9 at n 32000 (E4b), from the camp
 scripts/laptop/f21e4.sh in results/f21/e4.
 
 Usage (from the repository root, or with --root):
-  python3 python/sbmc_e4.py analyze [--root R]
+  python3 python/sbmc_e4.py analyze [--root R] [--plan laptop|t4] [--dir DIR]
 
 Plan (shared with f21e4.sh through plan_main): the instances dense_n8000_s1, dense_n20000_s1
 (--dense N --instance-seed 1, --dt 1.25), dense_n32000_s1 and G81 (--instance data/gset/G81,
@@ -97,6 +97,16 @@ R=<1|16|256> best=<c1|c4> ratio_to_gpu=<x>"; "CROSS <instance> <a> <b> R*=<...>"
 low_points=<n> temp_max=<C> power_median=<W>" (over the GPU points; low: the median clock of the
 point below 0.9 times the median of the campaign); "E4B ratio=<x> clock_ratio=<x> normalized=<x>
 chosen=<tile>"; "E4_DONE". Numbers with 4 significant digits; "none" when undefined.
+
+Plan t4 (E4 on the Tesla T4 of the Kaggle session, scripts/kaggle/f21k.sh; --plan t4 --dir DIR,
+also as the first arguments of plan_main): dense_n8000_s1 and dense_n20000_s1, the series g1, g2,
+g3b, g4b1, g9 (dsb) and g6-fp16 (bsb) with the options of the laptop plan on R 1 .. 2048: 144
+points and 12 probes in DIR/runs (DIR relative to the root, or absolute), the same rule of the
+steps, roofs from DIR/micro_start.csv and DIR/micro_end.csv; no CPU series and no E4b (the session
+adds --device 0). Outputs in DIR: e4t4_steps.csv, e4t4_cross.csv (g4b1-g2, g9-g2, g9-g4b1, g3b-g2,
+g2-g1), e4t4_winners.csv, e4t4_roofs.csv, the plots steps_vs_r and roofline of the two instances
+and analysis.txt with the lines ROOF, WINNER, CROSS, FRACTION, CLOCK and "E4T4_DONE"; counts has
+e4b=0 and 720 expected report lines. The laptop plan is the default and does not change.
 
 Incomplete points are left out of the analysis (the campaign script reports them). Exit status:
 0 success; 1 error in the data (a file with another header, a row of another series, no
@@ -211,6 +221,11 @@ PAIRS = {"dense_n8000_s1": PAIRS_DENSE, "dense_n20000_s1": PAIRS_DENSE,
          "dense_n32000_s1": (("g9", "g2"), ("g9", "g4b1"), ("g4b1", "g2")),
          "G81": (("g5", "g2"),)}
 CPU_REPORT_R = (1, 16, 256)
+T4_SERIES = ("g1", "g2", "g3b", "g4b1", "g9", "g6-fp16")
+T4_PAIRS = (("g4b1", "g2"), ("g9", "g2"), ("g9", "g4b1"), ("g3b", "g2"), ("g2", "g1"))
+LAPTOP_PLAN = (INSTANCES, BLOCKS, PAIRS, E4_DIR, E4B_ORDER)
+PLAN = "laptop"
+PREFIX = "e4"
 REPORT = re.compile(r"sbmc_run: (\S+) call=(\d+) replicas=(\d+) (?:product=(\S+) )?"
                     r"candidates=(\d+) chosen=(-?\d+) tuning_ms=(\S+) algorithm=(.*)")
 
@@ -233,6 +248,39 @@ ROOF_UNITS = {"dram_read": "GB/s", "l2_read": "GB/s"}
 # --- The plan ------------------------------------------------------------------------------
 
 
+def use_plan(name: str, directory: str | None = None) -> None:
+    """Select the plan read by the functions of this module: laptop (the default, results/f21/e4)
+    or t4 (the directory DIR of --dir)."""
+    global PLAN, PREFIX, INSTANCES, BLOCKS, PAIRS, E4_DIR, E4B_ORDER
+    if name == "laptop" and directory is None:
+        INSTANCES, BLOCKS, PAIRS, E4_DIR, E4B_ORDER = LAPTOP_PLAN
+        PLAN, PREFIX = "laptop", "e4"
+    elif name == "t4" and directory:
+        INSTANCES = (dense(8000), dense(20000))
+        BLOCKS = {inst.name: T4_SERIES for inst in INSTANCES}
+        PAIRS = {inst.name: T4_PAIRS for inst in INSTANCES}
+        E4_DIR, E4B_ORDER = Path(directory), ()
+        PLAN, PREFIX = "t4", "e4t4"
+    elif name == "t4":
+        raise UsageError("--plan t4 requires --dir DIR")
+    elif name == "laptop":
+        raise UsageError("--dir applies to --plan t4 only")
+    else:
+        raise UsageError(f"unknown plan {name!r} (laptop or t4)")
+
+
+def plan_options(argv: Sequence[str]) -> list[str]:
+    """Remove the leading --plan NAME and --dir DIR of plan_main and select the plan."""
+    args, options = list(argv), {}
+    while args and args[0] in ("--plan", "--dir"):
+        if len(args) < 2 or args[0] in options:
+            raise UsageError(f"invalid option {args[0]}")
+        options[args[0]] = args[1]
+        del args[:2]
+    use_plan(options.get("--plan", "laptop"), options.get("--dir"))
+    return args
+
+
 def instance_of(name: str) -> Instance:
     for inst in INSTANCES:
         if inst.name == name:
@@ -245,7 +293,7 @@ def grid_of(series: str) -> tuple[int, ...]:
 
 
 def plan() -> list[tuple[str, str, int]]:
-    """The 408 points in the order of the campaign: instance, series, R."""
+    """The 408 points (144 with the plan t4) in the order of the campaign: instance, series, R."""
     return [(inst.name, s, r) for inst in INSTANCES for s in BLOCKS[inst.name]
             for r in grid_of(s)]
 
@@ -380,7 +428,10 @@ def series_states(root: Path, instance: str, series: str) -> list[PointState]:
 
 
 def e4b_steps(root: Path) -> int | None:
-    """M of the launches of E4b, from t of the point g9 R 1024 at 32000 (None while missing)."""
+    """M of the launches of E4b, from t of the point g9 R 1024 at 32000 (None while missing, and
+    with the plan t4)."""
+    if not E4B_ORDER:
+        return None
     for state in series_states(root, "dense_n32000_s1", "g9"):
         if state.r == 1024:
             return steps_for(state.ms, T_E4B_MS) if state.complete else None
@@ -443,7 +494,8 @@ def counts(root: Path) -> dict[str, int]:
 
 
 def plan_main(argv: Sequence[str]) -> int:
-    """For scripts/laptop/f21e4.sh, from the repository root:
+    """For scripts/laptop/f21e4.sh and scripts/kaggle/f21k.sh (with the leading options --plan t4
+    --dir DIR), from the repository root:
       series                 one line per series: <instance>|<series>|<R,...>|<options>
       probe I S              1 when the probe of series S on instance I is complete, else 0
       steps I S R            "<M> <complete>" of a point, or "none" while the points before it
@@ -454,6 +506,7 @@ def plan_main(argv: Sequence[str]) -> int:
     Exit status 0, 1 (data), 2 (usage)."""
     root = Path.cwd()
     try:
+        argv = plan_options(argv)
         if not argv:
             raise UsageError("missing command")
         command, args = argv[0], list(argv[1:])
@@ -851,7 +904,8 @@ def analysis_lines(roofs: Roofs, points, crosses, winners, e4b_aggregate, chosen
     for row in roof_rows(roofs):
         lines.append(f"ROOF {row['name']} start={short(row['start'])} end={short(row['end'])} "
                      f"ratio={short(row['ratio'])}")
-    lines.append("NOTE g6-tf32: sbmc_bench has no TF32 kernel, only the memory roof applies")
+    if any("g6-tf32" in block for block in BLOCKS.values()):
+        lines.append("NOTE g6-tf32: sbmc_bench has no TF32 kernel, only the memory roof applies")
     for inst in INSTANCES:
         for lo, hi, name in winner_bands(winners, inst.name):
             lines.append(f"WINNER {inst.name} R={lo}-{hi} {name}")
@@ -891,6 +945,9 @@ def analysis_lines(roofs: Roofs, points, crosses, winners, e4b_aggregate, chosen
                      f"power_median={short(statistics.median(powers) if powers else None)}")
     else:
         lines.append("CLOCK median=none p5=none low_points=0 temp_max=none power_median=none")
+    if not E4B_ORDER:
+        lines.append("E4T4_DONE")
+        return lines
     if e4b_aggregate:
         lines.append(f"E4B ratio={short(e4b_aggregate['ratio_forced_over_auto'])} "
                      f"clock_ratio={short(e4b_aggregate['clock_ratio'])} "
@@ -1050,18 +1107,20 @@ def analyze(root: Path) -> int:
     points = point_rows(root, roofs)
     crosses = cross_rows(points)
     winners = winner_rows(points)
-    e4b, aggregate, chosen = e4b_rows(root)
-    write_csv(out / "e4_steps.csv", STEP_COLUMNS, points)
-    write_csv(out / "e4_cross.csv", CROSS_COLUMNS, crosses)
-    write_csv(out / "e4_winners.csv", WINNER_COLUMNS, winners)
-    write_csv(out / "e4_roofs.csv", ROOF_TABLE_COLUMNS, roof_rows(roofs))
-    write_csv(out / "e4b.csv", E4B_COLUMNS, e4b + ([aggregate] if aggregate else []))
+    e4b, aggregate, chosen = e4b_rows(root) if E4B_ORDER else ([], None, None)
+    write_csv(out / f"{PREFIX}_steps.csv", STEP_COLUMNS, points)
+    write_csv(out / f"{PREFIX}_cross.csv", CROSS_COLUMNS, crosses)
+    write_csv(out / f"{PREFIX}_winners.csv", WINNER_COLUMNS, winners)
+    write_csv(out / f"{PREFIX}_roofs.csv", ROOF_TABLE_COLUMNS, roof_rows(roofs))
+    if E4B_ORDER:
+        write_csv(out / "e4b.csv", E4B_COLUMNS, e4b + ([aggregate] if aggregate else []))
     plots = out / "plots"
     for inst in INSTANCES:
         plot_steps(plots, points, inst)
         plot_roofline(plots, points, roofs, inst)
-    plot_e4b(plots, e4b)
-    plot_telemetry(plots, read_gpu_log(out / "gpu_log.csv"))
+    if E4B_ORDER:
+        plot_e4b(plots, e4b)
+        plot_telemetry(plots, read_gpu_log(out / "gpu_log.csv"))
     lines = analysis_lines(roofs, points, crosses, winners, aggregate, chosen)
     (out / "analysis.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
@@ -1076,8 +1135,10 @@ class Parser(argparse.ArgumentParser):
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser = Parser(prog=PROG, description="E4 of phase 21: time per step, roofline, E4b.")
     commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
-    command = commands.add_parser("analyze", help="analyze results/f21/e4")
+    command = commands.add_parser("analyze", help="analyze results/f21/e4 (or DIR of the plan t4)")
     command.add_argument("--root", default=".", help="repository root (default: .)")
+    command.add_argument("--plan", default="laptop", help="laptop (default) or t4")
+    command.add_argument("--dir", help="directory of the plan t4, relative to the root")
     return parser.parse_args(argv)
 
 
@@ -1087,6 +1148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         root = Path(args.root)
         if not root.is_dir():
             raise UsageError(f"--root {args.root}: not a directory")
+        use_plan(args.plan, args.dir)
         return analyze(root)
     except UsageError as error:
         print(f"{PROG}: {error}", file=sys.stderr)
