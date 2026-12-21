@@ -1,0 +1,6 @@
+sbmc_run: g4 call=1 replicas=64 product=popc_b1 candidates=2 chosen=1 tuning_ms=30.168 algorithm=tile_small
+sbmc_run: g4 call=2 replicas=64 product=popc_b1 candidates=2 chosen=1 tuning_ms=29.931 algorithm=tile_small
+sbmc_run: g4 call=3 replicas=64 product=popc_b1 candidates=2 chosen=1 tuning_ms=118.938 algorithm=tile_small
+sbmc_run: g4 call=4 replicas=64 product=popc_b1 candidates=2 chosen=2 tuning_ms=141.442 algorithm=tile_large
+sbmc_run: g4 call=5 replicas=64 product=popc_b1 candidates=2 chosen=1 tuning_ms=146.109 algorithm=tile_small
+sbmc_run: g4 call=6 replicas=64 product=popc_b1 candidates=2 chosen=1 tuning_ms=126.905 algorithm=tile_small

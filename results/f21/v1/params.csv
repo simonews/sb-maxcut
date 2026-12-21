@@ -1,0 +1,4 @@
+case,instance,algo,campaign,method,args,dt,c0,steps,every,best_cut,target,check,params_equal
+dsb_G22,G22,dsb,bench/configs/f21_e3.toml,dsb_g2,--steps 4000 --dt auto --dt-factor 1.0 --c0 lambda,0.9713319,0.10970665,4000,4,13358,13359,PASS,1
+bsb_G22,G22,bsb,bench/configs/f18_e8_fp32.toml,bsb,--steps 250 --dt auto --dt-factor 0.5 --c0 lambda --eval-every 50,0.48566595,0.10970665,250,1,13335,13359,PASS,1
+dsb_K2000,K2000,dsb,bench/configs/f21_e3.toml,dsb_c4,--steps 2000 --dt auto --dt-factor 1.0 --c0 lambda,1.2496753,0.011259554,2000,2,33261,33337,PASS,1

@@ -1,0 +1,6 @@
+sbmc_run: g6-tf32 call=1 replicas=8 product=lt_tf32 candidates=8 chosen=2 tuning_ms=324.566 algorithm=id=21 tile=21 splitk=1 stages=4
+sbmc_run: g6-tf32 call=2 replicas=8 product=lt_tf32 candidates=8 chosen=2 tuning_ms=0.005 algorithm=id=21 tile=21 splitk=1 stages=4
+sbmc_run: g6-tf32 call=3 replicas=8 product=lt_tf32 candidates=8 chosen=2 tuning_ms=0.004 algorithm=id=21 tile=21 splitk=1 stages=4
+sbmc_run: g6-tf32 call=4 replicas=8 product=lt_tf32 candidates=8 chosen=2 tuning_ms=0.004 algorithm=id=21 tile=21 splitk=1 stages=4
+sbmc_run: g6-tf32 call=5 replicas=8 product=lt_tf32 candidates=8 chosen=2 tuning_ms=0.004 algorithm=id=21 tile=21 splitk=1 stages=4
+sbmc_run: g6-tf32 call=6 replicas=8 product=lt_tf32 candidates=8 chosen=2 tuning_ms=0.004 algorithm=id=21 tile=21 splitk=1 stages=4

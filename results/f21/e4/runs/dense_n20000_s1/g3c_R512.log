@@ -1,0 +1,6 @@
+sbmc_run: g3c call=1 replicas=512 product=tile_int8 candidates=11 chosen=10 tuning_ms=3205.947 algorithm=64x64x128w8g8
+sbmc_run: g3c call=2 replicas=512 product=tile_int8 candidates=11 chosen=10 tuning_ms=3102.616 algorithm=64x64x128w8g8
+sbmc_run: g3c call=3 replicas=512 product=tile_int8 candidates=11 chosen=10 tuning_ms=3113.381 algorithm=64x64x128w8g8
+sbmc_run: g3c call=4 replicas=512 product=tile_int8 candidates=11 chosen=10 tuning_ms=3113.174 algorithm=64x64x128w8g8
+sbmc_run: g3c call=5 replicas=512 product=tile_int8 candidates=11 chosen=10 tuning_ms=3103.867 algorithm=64x64x128w8g8
+sbmc_run: g3c call=6 replicas=512 product=tile_int8 candidates=11 chosen=10 tuning_ms=3111.937 algorithm=64x64x128w8g8

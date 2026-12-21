@@ -1,0 +1,1 @@
+sbmc_run: g2 call=1 replicas=1 candidates=4 chosen=2 tuning_ms=12.220 algorithm=id=23 tile=18 splitk=1 stages=21

@@ -1,0 +1,1 @@
+sbmc_run: g3c call=1 replicas=1 product=tile_int8 candidates=11 chosen=6 tuning_ms=130.660 algorithm=128x64x128w8
