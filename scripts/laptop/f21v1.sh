@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# F21-R3: V1 of phase 21 (reference document, sections 11 and 17.1, point 4): the trajectories of
+# F21-R3: V1 of phase 21: the trajectories of
 # the bifurcation and the cut-time curves ready for the presentation, on the CPU (sbmc_trajectory,
 # C1) with the parameters of E3 and of E8, after scripts/laptop/f21e3.sh (the chain of
 # scripts/laptop/f21all.sh runs it last). In WSL from the branch fase-21, after the commit of

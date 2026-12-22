@@ -1,5 +1,5 @@
 // Estimate of the extremes of the spectrum of J, and the automatic dt and c0 of simulated
-// bifurcation derived from them (phase 07, decision L4; section 6 of the reference document).
+// bifurcation derived from them (phase 07, decision L4).
 //
 // estimate_spectrum runs k = min(iterations, n) steps of the Lanczos method in double on J
 // (J_ij = -w_ij, zero diagonal), with full reorthogonalization: two passes of classical
@@ -15,7 +15,7 @@
 // run with OpenMP over the rows (default number of threads), each row summed in increasing column
 // order; every other sum is sequential, so the result does not depend on the number of threads,
 // bit for bit. The Lanczos method estimates both extremes with the same products J v: the power
-// method suggested by section 6 of the reference document converges badly on the second extreme
+// method converges badly on the second extreme
 // when the spectrum is crowded at that end.
 //
 // Standard C++ only: no CUDA type or header.
@@ -45,7 +45,7 @@ SpectrumEstimate estimate_spectrum(const DenseSpinGlass& g, int iterations = kSp
 SpectrumEstimate estimate_spectrum(const Instance& inst, int iterations = kSpectrumIterations);
 
 // dt = factor * 1.25 * sqrt(2 / (1 - lambda_min / lambda_max)), computed in double and rounded
-// once to float (section 6 of the reference document). InvalidArgument unless lambda_max is
+// once to float. InvalidArgument unless lambda_max is
 // finite and > 0, lambda_min finite and <= 0, factor finite and > 0.
 float spectral_dt(const SpectrumEstimate& s, double factor = 1.0);
 

@@ -6,7 +6,7 @@
 // - DenseSpinGlass: an implicit complete graph with J_ij = +-1, generated on demand from the
 //   couplings stream of its seed (sbmc/philox.hpp), never stored.
 //
-// Conventions (reference document, section 5): J_ij = -w_ij and J_ii = 0; for a DenseSpinGlass
+// Conventions: J_ij = -w_ij and J_ii = 0; for a DenseSpinGlass
 // the J_ij come from the generator and w_ij = -J_ij. With sums in int64:
 //   W = sum_{i<j} w_ij,  E(s) = sum_{i<j} w_ij s_i s_j,  C(s) = sum_{i<j} w_ij [s_i != s_j],
 // so that 2C = W - E; C is computed directly on the edges or pairs, never from W and E.

@@ -1,4 +1,4 @@
-# E2 of phase 11 (reference document, sections 7 and 14.1–14.3; decisions D8–D11).
+# E2 of phase 11 (decisions D8–D11).
 # dSB (G2) and SA (C2) have the same number of configurations on each G-set tuning instance.
 # The synthetic dense instances run dSB only (D10). Three prior runs set their best-found targets.
 # 168 dSB and 102 SA grid configurations, plus three stages. R 1024, 16 threads, five repetitions

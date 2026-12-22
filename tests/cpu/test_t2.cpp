@@ -1,4 +1,4 @@
-// T2 (reference document, section 8.2): on small graphs the heuristic solvers reach the exact
+// T2: on small graphs the heuristic solvers reach the exact
 // optimum of the enumeration C3 and never exceed it. Phase 05: the sequential reference C0
 // (sbmc/sb_sequential.hpp) and C1, simulated bifurcation with OpenMP over blocks of replicas
 // (sbmc/sb_openmp.hpp, three threads). Phase 06: the sequential reference of simulated annealing
@@ -73,7 +73,7 @@ struct T2Case {
 };
 
 // dt = 0.75 on sparse_24_unit.rudy: all its weights are positive, and with lambda_min = -4.359
-// and lambda_max = 3.121 the general formula of the reference document (section 6) gives 1.142.
+// and lambda_max = 3.121 the general formula gives 1.142.
 std::vector<T2Case> t2_cases() {
   const SbAlgorithm dsb = SbAlgorithm::discrete;
   const SbAlgorithm bsb = SbAlgorithm::ballistic;

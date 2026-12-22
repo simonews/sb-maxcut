@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sbmc_e8: the analysis of E8, do reduced precisions worsen bSB? (reference document, 8.4, 14.2).
+"""sbmc_e8: the analysis of E8, do reduced precisions worsen bSB?
 
 Usage (from the repository root, or with --root):
   python3 python/sbmc_e8.py analyze [--root R] [--bootstrap B] [--seed S]

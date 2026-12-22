@@ -44,7 +44,7 @@ using sbmc::Spin;
 
 constexpr std::int64_t kTwoTo31 = std::int64_t{1} << 31;
 
-// The 4-node example of the reference document, A, B, C, D = 0, 1, 2, 3, with the edges AB, BC,
+// The 4-node example, A, B, C, D = 0, 1, 2, 3, with the edges AB, BC,
 // CD, DA, AC of weight 1 in canonical order.
 Graph four_nodes() {
   return Graph{4, {{0, 1, 1}, {0, 2, 1}, {0, 3, 1}, {1, 2, 1}, {2, 3, 1}}};

@@ -6,8 +6,8 @@
 // field never contains a line break. An empty field is written as nothing between two commas.
 //
 // Schema 2 (phase 07) has 56 columns (results_columns()):
-// - 1-43: the first 43 columns of schema 1, with the same names and in the same order: the columns
-//   of section 10.4 of the reference document, in the same order, preceded by schema_version,
+// - 1-43: the first 43 columns of schema 1, with the same names and in the same order: the base
+//   columns, in the same order, preceded by schema_version,
 //   then a0, eval_every, first_replica, threads and target_source;
 // - 44-55: t_prep_ms, t_run_ms, t_check_ms (the times of the solver, sbmc/solve_times.hpp);
 //   dt_rule, c0_rule (how dt and c0 of SB were chosen); lambda_min, lambda_max (estimated

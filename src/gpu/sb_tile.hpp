@@ -1,7 +1,7 @@
 // G3, dSB on the GPU with CUDA Tile C++ (phase 13): the INT8 product F = J s with ct::mma
 // (int8 x int8 -> int32 on the Tensor Cores) fused with the update of dSB in one kernel per step,
 // as a product of the engine of G1, G2 and G4 (D3: INT8 signs, INT32 field, the init, balance,
-// copy and check kernels of sb_fp32.cu). Variant (c) of section 12.7 of the reference document
+// copy and check kernels of sb_fp32.cu). Variant (c) of E5
 // (tile_fused = false) keeps only the product in Tile and updates with the kernels of the engine.
 // Internal header of sbmc_gpu (CUDA types, no Tile types); also included by
 // tests/gpu/test_sb_tile.cu. sb_tile.cu: the Tile kernels and their launches (sm_89 only, built
@@ -19,7 +19,7 @@
 // [p TM, p TM + TM) and replicas [t TR, t TR + TR) of the tile shape of the configuration:
 //   acc = 0 (int32, TM x TR); for k < N_pad / TK: acc = ct::mma(J(bx, k), S(k, t), acc);
 // the loop carries only acc (no loaded tile carried between iterations, no manual prefetch: the
-// known issue of loops in Tile IR 13.4, section 12.6). Field kernel: acc stored into F for every
+// known issue of loops in Tile IR 13.4). Field kernel: acc stored into F for every
 // row of the tile (the padding rows of J are 0, so are those of F) and the replicas r < R only.
 // Fused step kernel: on acc, element by element, the epilogue of the step of the engine (see
 // launch_sb_tile_step). The replica tiles use the true R through masked accesses (MD4): the views

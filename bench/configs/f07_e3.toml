@@ -1,4 +1,4 @@
-# E3 of phase 07 on the CPU (reference document, sections 14.2 and 14.5; decision L8): dSB (C1)
+# E3 of phase 07 on the CPU (decision L8): dSB (C1)
 # against SA (C2) on the evaluation instances G1, G11, G14 and K2000, with the relative parameters
 # chosen by E2 on the tuning instance of the family (results/f07/e2/selected.csv: G2 -> G1,
 # G12 -> G11, G15 -> G14, dense_n2000_s1 -> K2000), recomputed with h, w and the spectrum of the

@@ -1,4 +1,4 @@
-// Simulated bifurcation: the parts common to every variant (reference document, section 6).
+// Simulated bifurcation: the parts common to every variant.
 //
 // Equations of motion, discretised with the symplectic Euler scheme of Goto et al.: at step m,
 // with the field F computed from the positions before the step,
@@ -61,7 +61,7 @@ SBMC_HD constexpr Spin sb_sign(float x) noexcept {
 //   1. y = y + dt * (c0 * field - p * x)
 //   2. x = x + dt_a0 * y
 //   3. if x > 1 or x < -1: x = (x < 0) ? -1 : 1 and y = 0 (x exactly +-1 does not trigger it).
-// c0 * field - p * x has the value of -p * x + c0 * F of the reference document in IEEE
+// c0 * field - p * x has the value of -p * x + c0 * F of the equations above in IEEE
 // arithmetic.
 SBMC_HD constexpr void sb_update(float& x, float& y, float field, float p, float dt, float c0,
                                  float dt_a0) noexcept {

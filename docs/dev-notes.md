@@ -440,7 +440,7 @@ implementation in NumPy of the algorithm of "Spectrum of J, automatic dt and c0"
 The static library `sbmc::cpu` (`src/cpu/`) contains the sequential reference C0,
 `run_sb_sequential(inst, params, trace_steps)` (`sbmc/sb_sequential.hpp`); the parts common to
 every variant are in `sbmc/sb.hpp` (`sbmc::core`). Every spin i of a replica has a position x_i
-and a momentum y_i; the equations of motion of the reference document (section 6) are integrated
+and a momentum y_i; the equations of motion are integrated
 with the symplectic Euler scheme of Goto et al., in FP32 as on the GPU:
 
 ```
@@ -473,8 +473,8 @@ evaluate s(M), the signs after the last step (every algorithm, every eval_every)
 - Time step: `dt = 1.25` (the default of `SbParams`) is the value of the literature for random
   matrices with zero mean, and it fails on graphs with positive weights. On G1, C0 with
   `dt = 1.25` keeps in every replica the cut of the random initial configuration (about 9,600, at
-  step 0). For G1, lambda_min(J) = -48.79 and lambda_max(J) = 13.27, and the general formula of the
-  reference document (section 6), `dt = 1.25 sqrt(2 / (1 - lambda_min / lambda_max))`, gives 0.818;
+  step 0). For G1, lambda_min(J) = -48.79 and lambda_max(J) = 13.27, and the general formula,
+  `dt = 1.25 sqrt(2 / (1 - lambda_min / lambda_max))`, gives 0.818;
   in cldArchitect's emulation `dt = 1.0` fails, 0.83 reaches 11,539 and 0.5 with M = 2000 reaches
   11,624, the best-known value (the test GS-G1 below). The automatic choice of dt comes with the
   estimate of lambda in phase 07 (tuning): until then `sbmc_run` requires `--dt`.
@@ -505,7 +505,7 @@ evaluate s(M), the signs after the last step (every algorithm, every eval_every)
 ## OpenMP simulated bifurcation (C1)
 
 `run_sb_openmp(inst, params, threads = 0, trace_steps = 0)` (`sbmc/sb_openmp.hpp`, in
-`sbmc::cpu`) is C1, the first parallel variant (reference document, sections 7 and 9.7; decision
+`sbmc::cpu`) is C1, the first parallel variant (decision
 H2): bSB and dSB with OpenMP over blocks of replicas and SIMD over the replicas of a block. Its
 parameters, preconditions and result are those of C0, `run_sb_sequential`, plus `threads` (checked
 first: `threads >= 0`); the result has one more field, `SbResult::threads`, which C0 leaves at 1.
@@ -602,7 +602,7 @@ against C1 with one thread on G1 with R = 256 and on K2000 with R = 32
 milliseconds in WSL2). With R = 1024 there are 32 blocks, so the team has the requested size up to
 16 threads. Acceptance: the same best cut, mean cut and successes for every T, the column
 `threads` equal to T, and a speedup of at least 4 with 16 threads with respect to C1 with one
-thread. This is not the experiment E9 of the reference document (section 14.2), which comes in
+thread. This is not the experiment E9, which comes in
 phase 07: C1 and C2 on the P cores only, on the E cores only and on both, with `OMP_PLACES` and
 `OMP_PROC_BIND`, at least five repetitions with median and interquartile range, results schema 2
 and separate times for the preparation, the steps and the final check. Here (results schema 1)
@@ -612,7 +612,7 @@ phase 07 they are measured apart (see "Times of the solvers").
 ## Simulated annealing (reference)
 
 `run_sa_sequential(inst, params)` (`sbmc/sa_sequential.hpp`, in `sbmc::cpu`) is the sequential
-reference of simulated annealing (reference document, section 7): the variant `c0` of
+reference of simulated annealing: the variant `c0` of
 `sbmc_run --algo sa`, and the oracle of C2 (see "C2: simulated annealing with OpenMP"), which gives
 the same results bit for bit. The parts common to every variant are in `sbmc/sa.hpp` (functions
 in `sbmc::core`): `SaParams`, `SaReplicaResult`, `SaResult`, `sa_beta`, `sa_threshold`,
@@ -694,7 +694,7 @@ two independent emulators of the reference and are compared in every preset.
 ## C2: simulated annealing with OpenMP
 
 `run_sa_openmp(inst, params, threads = 0)` (`sbmc/sa_openmp.hpp`, in `sbmc::cpu`) is C2, the
-parallel variant of simulated annealing (reference document, section 7; decision S2 (b)): OpenMP
+parallel variant of simulated annealing (decision S2 (b)): OpenMP
 over blocks of replicas and SIMD over the replicas of a block, with the results of the reference
 `run_sa_sequential` bit for bit. Its parameters, preconditions and result are those of the
 reference, plus `threads`, checked first (`threads >= 0`); the messages start with
@@ -911,7 +911,7 @@ optimum and sequences of best cuts, in every preset.
 
 `solve_bruteforce(inst, threads)` (`sbmc/bruteforce.hpp`, in `sbmc::cpu`) computes the exact
 Max-Cut of an instance with at most 40 spins (`kBruteForceMaxSpins`) by enumeration: the reference
-optimum of the domain test T2 on small graphs (reference document, section 8.2). It returns n, W,
+optimum of the domain test T2 on small graphs. It returns n, W,
 `min_energy`, `max_cut`, `optimal_count`, `best_spins` and `threads`.
 
 - Code and canonical optimum. s and -s have the same energy, so s_0 = +1. A configuration with
@@ -1021,7 +1021,7 @@ of replicas at the optimum is compared exactly, and so are the 16 best cuts of T
 stop at 27), and C1 equals C0 replica by replica (best cut, best step, final cut, best
 configuration); in the production presets FMA contraction may change them. On `sparse_24_unit.rudy`
 dt = 0.75 because its weights are all positive: with lambda_min(J) = -4.359 and
-lambda_max(J) = 3.121, the general formula of the reference document (section 6),
+lambda_max(J) = 3.121, the general formula,
 `dt = 1.25 sqrt(2 / (1 - lambda_min / lambda_max))`, gives 1.142, below the 1.25 of random
 matrices with zero mean (the same issue as on G1, see "Sequential simulated bifurcation").
 The reference of simulated annealing has its own table (see "T2 for SA").
@@ -1092,7 +1092,7 @@ in `data/README.md`.
 
 ## Spectrum of J, automatic dt and c0
 
-Section 6 of the reference document sets the parameters of simulated bifurcation from the
+The parameters of simulated bifurcation are set from the
 spectrum of J: c0 = 1/lambda_max(J) in general (1/(2 sigma sqrt(N)) for random instances, the
 rule of `--c0 auto`), and dt = 1.25 for random matrices, 1.25 sqrt(2 / (1 - lambda_min /
 lambda_max)) in general. Since F07-R2 (decision L4 of phase 07) the library estimates the two
@@ -1144,7 +1144,7 @@ Algorithm, k = min(iterations, n) steps:
    beta_0, ..., beta_{k-2}) by bisection with Sturm counts inside its Gershgorin interval, to an
    absolute error <= 1e-14 max_j (|alpha_j| + |beta_j| + |beta_{j-1}|).
 
-Why Lanczos and not the power method of section 6: with the same number of products J v it
+Why Lanczos and not the power method: with the same number of products J v it
 estimates both extremes, while the power method converges badly on the second extreme when the
 spectrum is crowded at that end. Why a start vector with continuous components: a vector of +-1
 can stay in an invariant subspace; on `tests/data/four_nodes.rudy` it gives 0 and 1 instead of
@@ -1450,7 +1450,7 @@ build/cpu/apps/sbmc_run --instance data/gset/G1 --algo dsb --variant c1 --thread
 K2000: the file is `data/raw/k2000/WK2000_1.rud` and its row in the table is `K2000`, so a run with
 `--target best-known` needs `--name K2000`.
 
-Columns of schema 2 (56, in order: the columns of section 10.4 of the reference document,
+Columns of schema 2 (56, in order: the base columns,
 preceded by `schema_version`; `a0`, `eval_every`, `first_replica`, `threads` and
 `target_source`; the 12 columns of phase 07, from `t_prep_ms` to `run_tag`; `notes`, which stays
 the last column). Schema 1 (phases 03 to 06) had the first 43 of them and `notes`; it is no longer
@@ -1493,7 +1493,7 @@ written (`python/sbmc_tts.py` reads both):
 | `run_tag` | `--tag` | |
 | `notes` | `--notes` | |
 
-Reproducibility (section 8.8 of the reference document): the build information (`git_hash`,
+Reproducibility: the build information (`git_hash`,
 `dirty`, `compiler`) is written at every build by `cmake/sbmc_build_info.cmake` into
 `build/<preset>/generated/sbmc/build_info.hpp`, rewritten only when it changes, so `dirty`
 follows the state of the tracked files at the last build without a new configure. The version of
@@ -1532,7 +1532,7 @@ share the key (timestamp, instance, algo, variant, replicas, steps, seed, rep).
 
 ## Time to solution (python/sbmc_tts.py)
 
-`python/sbmc_tts.py` computes the time to solution TTS99 (reference document, section 8.5) from a
+`python/sbmc_tts.py` computes the time to solution TTS99 from a
 CSV of results and, optionally, its replica file. It runs with the Python of the project (3.12 or
 newer, the one of `.venv`), standard library and NumPy; its functions can also be imported.
 
@@ -1609,8 +1609,8 @@ Example, on the runs of the example of "Replica file":
 
 ## Campaigns
 
-The measurement campaigns of phase 07 run `sbmc_run` many times with a fixed protocol (reference
-document, section 14.3: a warm-up run, 5 repetitions with different replicas, medians, the fixed
+The measurement campaigns of phase 07 run `sbmc_run` many times with a fixed protocol
+(a warm-up run, 5 repetitions with different replicas, medians, the fixed
 power profile). Four Python tools take care of them, from the repository root, with the
 interpreter of `.venv` (NumPy and matplotlib; see "Python reference P0 and T8"):
 
@@ -1749,8 +1749,8 @@ and one thread. In this order (E3 and the check read `results/f07/e2/selected.cs
 
 ### E2: tuning
 
-E2 (reference document, section 14.2; decisions L6 and N1 of phase 07) tunes dSB (C1) and SA (C2)
-with the same budget, the same number of configurations for the two methods (section 7, rule 2):
+E2 (decisions L6 and N1 of phase 07) tunes dSB (C1) and SA (C2)
+with the same budget, the same number of configurations for the two methods (equal tuning budget):
 138 per method, 42 on G2, 48 on G12, 24 on G15 and 24 on the dense instance. The instances are the
 tuning instances G2, G12 and G15 (the families of G1, G11 and G14) and `DenseSpinGlass{2000, 1}`
 (the family of K2000). The grids are relative to the instance, so that the parameters transfer to
@@ -1835,7 +1835,7 @@ takes the largest `best_cut` of all the runs on the instance (stage and grid), a
 beats the stage it says so on stdout and writes the new value in `instances.csv`.
 
 `python/sbmc_e2.py analyze` (stages excluded): for every configuration and level f in {1000, 995,
-990} (thousandths of the target; the relaxed targets of section 8.5) the successes from the
+990} (thousandths of the target; the relaxed targets) the successes from the
 replica file, P_s and its Wilson interval, T_batch and its quartiles, TTS99 and its interval from
 the Wilson bounds, a bootstrap interval (B = 1000, seed [S, index of the configuration in the
 order of the grid counted from 0 over the whole campaign, index of the level]), the best and the
@@ -1896,7 +1896,7 @@ D_crit 0.0862. The first run (F07-R3) gave 3.20/8.62, 3.33/8.48 and 3.80/8.87 ns
 G15. Limits: the times are measured in different ways (`t_run_ms` against `sampling_ns`), on one
 thread only; the aim of rule 5 is to show that the baseline is not weak.
 
-Section 7, rule 5 of the reference document asks to check our SA against an external
+Our SA is checked against an external
 implementation (decision L7): `python/sbmc_dwave.py check` runs our SA (C2 on one thread) and the
 `SimulatedAnnealingSampler` of dwave-samplers 1.8.0 with the same sweeps and the same schedule on
 G2, G12 and G15, with a, b and S chosen by E2 for SA (`steps = "selected"`), R = reads = 1024:
@@ -1930,7 +1930,7 @@ recomputed, with the same seed.
 
 ### E3 on the CPU
 
-E3 (sections 14.2 and 14.5; decision L8) compares dSB (C1) and SA (C2) on the evaluation instances
+E3 (decision L8) compares dSB (C1) and SA (C2) on the evaluation instances
 G1, G11, G14 and K2000 with the parameters of E2 transferred, without tuning on the evaluation
 instance: the relative parameters of the family (G2 -> G1, G12 -> G11, G15 -> G14,
 `dense_n2000_s1` -> K2000; `selection = "results/f07/e2/selected.csv"`), recomputed with h, w and
@@ -1951,13 +1951,13 @@ current campaign.
   transferred configurations with the conservative interval [lo_SA / hi_SB, hi_SA / lo_SB] from
   the Wilson bounds; `common_level` = 1 in the row of the most severe level where both methods
   have P_s > 0; a note (for K2000 "preliminary target (one source)");
-- `quality_equal_time.csv`, the quality at equal time (section 7): per instance and method the
+- `quality_equal_time.csv`, the quality at equal time: per instance and method the
   points of the steps (median of `t_run_ms`, medians of the mean and of the best cut over the
   repetitions); the budgets of the intersection of the two time ranges, [max of the minima, min of
   the maxima], its ends and their geometric mean, with the mean and the best cut of each method
   interpolated linearly in ln t between the two points that contain the budget (no
   extrapolation); `no_overlap` when the ranges do not intersect;
-- `plots/tts_bars_<f>` for f in {1000, 995, 990} (plot 1 of section 14.5: bars per instance and
+- `plots/tts_bars_<f>` for f in {1000, 995, 990} (plot 1: bars per instance and
   method, log y, Wilson error bars, undefined values marked) and `plots/quality_time_<instance>`
   (plot 2: the mean and the best cut against the median of `t_run_ms`, log x, the target as a
   horizontal line).
@@ -1989,7 +1989,7 @@ levels the minima lie on the shortest steps of the grid (G14 and K2000 at 995): 
 
 ### E9 on Windows native
 
-E9 (sections 14.2 and 14.5; decisions D12, L9, W1-W4) measures the OpenMP scaling of C1 (dSB)
+E9 (decisions D12, L9, W1-W4) measures the OpenMP scaling of C1 (dSB)
 and C2 (SA) on Windows native, on the laptop (i7-13620H: 6 P cores with two logical processors
 each and 4 E cores, 16 logical processors in two efficiency classes), and in WSL2 as the control.
 Three steps, from the root of the repository on the branch `fase-07`:
@@ -2205,8 +2205,8 @@ of `test_sbmc_bruteforce` to `build/<preset>/tests/bruteforce/`, those of `test_
 `test_sbmc_campaign`, `test_sbmc_e2`, `test_sbmc_e3`, `test_sbmc_dwave`, `test_sbmc_e9` and
 `test_sbmc_campaign_series` to `build/<preset>/tests/campaign/`, `e2/`, `e3/`, `dwave/`, `e9/` and
 `series/`.
-`tests/data/` holds the input files of the tests: `four_nodes.rudy` (the 4-node example of the
-reference document); two 4 x 6 toroidal grids, `torus_4x6_unit.rudy` (unit weights, maximum
+`tests/data/` holds the input files of the tests: `four_nodes.rudy` (the 4-node
+example); two 4 x 6 toroidal grids, `torus_4x6_unit.rudy` (unit weights, maximum
 cut 48) and `torus_4x6_pm1.rudy` (+-1 weights, maximum cut 24, 35 optimal partitions);
 `sparse_24_unit.rudy`, a sparse random-like graph with 24 nodes, 48 edges of weight 1 and degrees
 between 2 and 6, like the random graphs of the G-set (maximum cut 40, the instance of T2-1 and
@@ -2230,7 +2230,7 @@ Tests in detail (the C++ ones use doctest):
   in blocks, round trip) and T12 (implicit dense instances: reference couplings, sums and rows up
   to n = 160,000, statistics, independence from the number of threads); the cases `detail:`
   (phase 07): `detail::cut_edges_unchecked` equal to `cut_direct` on every spin vector of
-  `four_nodes.rudy` (with the cuts 4 and 3 of the reference document), on 20 vectors of G1 and on
+  `four_nodes.rudy` (with the cuts 4 and 3), on 20 vectors of G1 and on
   64 of `weighted_isolated_13.rudy` (sums beyond 2^31), 0 on graphs without edges;
   `detail::cut_dense_rows_unchecked` equal to `cut_direct` on `DenseSpinGlass{200, 7}` with
   ld = 200 and ld = 256 (padding columns overwritten with 77, never read), on

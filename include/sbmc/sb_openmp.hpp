@@ -1,5 +1,5 @@
 // C1: simulated bifurcation (bSB and dSB) on the CPU with OpenMP over blocks of replicas and SIMD
-// over the replicas of a block (reference document, sections 6, 7 and 9.7; decision H2).
+// over the replicas of a block (decision H2).
 //
 // C4 shares the C1 driver, state and checks, replacing only the dense integer field product.
 //

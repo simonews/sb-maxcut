@@ -1,6 +1,6 @@
 """Ising model of Max-Cut in exact integers, independent of the C++ code.
 
-Conventions (reference document, section 5): J_ij = -w_ij, J_ii = 0;
+Conventions: J_ij = -w_ij, J_ii = 0;
 W = sum_{i<j} w_ij, E(s) = sum_{i<j} w_ij s_i s_j, C(s) = sum_{i<j} w_ij [s_i != s_j],
 so that 2C = W - E. Weights, energies and cuts are exact integers (NumPy int64); the automatic
 c0 is a float64.

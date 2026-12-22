@@ -48,8 +48,8 @@ Real format of the files (it differs from the minimal description "N M, then M l
 - G56, G60 and G61 have CRLF line endings, the other files LF;
 - every file ends with '\n'.
 
-The 13 instances in `gset/` (roles from section 14.1 of the reference document: evaluation, and
-tuning on different instances of the same families):
+The 13 instances in `gset/` (roles: evaluation, and tuning on
+different instances of the same families):
 
 | Instance | n      | m      | Weights | W      | Role       |
 |----------|--------|--------|---------|--------|------------|

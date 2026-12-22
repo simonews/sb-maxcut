@@ -1,4 +1,4 @@
-# E3 of phase 21 (reference document 14.2; decisions D1, D3, D5): how much faster dSB is than SA,
+# E3 of phase 21 (decisions D1, D3, D5): how much faster dSB is than SA,
 # on the evaluation instances G1, G11, G14, G22, G43, G48, G55, G63, G70, G81 and K2000, with every
 # variant, SA on the CPU (C2) and on the GPU (G8). The relative parameters and the steps of every
 # method come from E2: results/f07/e2/selected.csv for G1, G11, G14 and K2000, and
@@ -22,7 +22,7 @@
 # - The minima of phase 07 were on the short border of the grid: the grids go one step lower, and
 #   one higher on the large instances (harder than their tuning instances). Every grid contains
 #   the steps of the E2 of its family; sbmc_e3.py stops if a transferred step is missing.
-# - TTS(R) (reference document 8.5): R 256, 1024, 4096, 16384 at the transferred configuration
+# - TTS(R): R 256, 1024, 4096, 16384 at the transferred configuration
 #   on G22 (dsb_g5_r, sa_c2_r, sa_g8_r) and K2000 (dsb_g2k_r, sa_c2_r, sa_g8_r).
 #
 # Configurations: references 79 + 6 + 85 + 85 + 85 = 340, variants 10 + 11 + 8 + 1 + 1 = 31,

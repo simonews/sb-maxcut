@@ -1,4 +1,4 @@
-// Initial positions x0 of simulated bifurcation (reference document, sections 6 and 8.3).
+// Initial positions x0 of simulated bifurcation.
 //
 // x0 is uniform in [-0.1f, 0.1f) and y0 = 0. The position of spin i in the replica with global
 // index r comes from word i of the stream (run seed, RngDomain::sb_initial_positions, r): it

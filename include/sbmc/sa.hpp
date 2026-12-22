@@ -1,4 +1,4 @@
-// Simulated annealing: the parts common to every variant (reference document, section 7).
+// Simulated annealing: the parts common to every variant.
 //
 // Single-spin Metropolis on the Ising energy E(s) = sum_{i<j} w_ij s_i s_j (sbmc/instance.hpp),
 // with sequential sweeps: sweep k (0 <= k < S) proposes the flip of spin 0, 1, ..., n - 1 in this

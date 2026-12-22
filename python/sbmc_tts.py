@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sbmc_tts: the time to solution TTS99 of the runs of sbmc_run (reference document, section 8.5).
+"""sbmc_tts: the time to solution TTS99 of the runs of sbmc_run.
 
 Usage:
   python3 python/sbmc_tts.py --results FILE [--replicas FILE] [--targets 1000,995,990]

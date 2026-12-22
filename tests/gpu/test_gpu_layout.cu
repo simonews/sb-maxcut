@@ -3,8 +3,8 @@
 //
 // Cases: dense N 1000 and 1031 (DenseSpinGlass, seed kDenseSeed) and sparse G43 (n 1000, from
 // data/gset/) and a random +-1 graph with n 1031 (edge (i, j) when the low 6 bits of a Philox word
-// are 0, weight from its top bit); R = 1, 3, 32, 33 (N and R not multiples of the tiles, test T3
-// of the reference document).
+// are 0, weight from its top bit); R = 1, 3, 32, 33 (N and R not multiples of the tiles, test
+// T3).
 // - PRODUCT: every product, layout and algorithm accepted by the library gives F = J S exactly
 //   on all N_pad x R elements (padding rows 0); the combinations rejected by the library are
 //   listed on lines "REJECTED: ..." and are not failures;

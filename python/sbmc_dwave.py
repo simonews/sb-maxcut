@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""sbmc_dwave: the external check of our SA against dwave-samplers (reference document, section 7,
-rule 5; decision L7 of phase 07).
+"""sbmc_dwave: the external check of our SA against dwave-samplers (decision L7 of phase 07).
 
 Usage (from the repository root, or with --root):
   python3 python/sbmc_dwave.py check CONFIG --notes TEXT

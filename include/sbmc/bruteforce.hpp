@@ -1,5 +1,5 @@
 // Exact Max-Cut by enumeration with Gray code (C3), the reference optimum of the domain tests on
-// small graphs (test T2, reference document, section 8.2).
+// small graphs (test T2).
 //
 // Definitions. A configuration with s_0 = +1 has the code c = sum_{i=1}^{n-1} [s_i = -1] 2^(i-1),
 // an integer in [0, 2^(n-1)). The configurations with s_0 = -1 are the opposites of these and

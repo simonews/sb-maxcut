@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sbmc_e2: the analysis of E2 tuning in phases 07 and 11 (reference document, section 14.2).
+"""sbmc_e2: the analysis of E2 tuning in phases 07 and 11.
 
 Usage (from the repository root, or with --root):
   python3 python/sbmc_e2.py analyze CONFIG [--bootstrap B] [--seed S] [--previous DIR]

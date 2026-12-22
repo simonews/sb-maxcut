@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """sbmc_sbref: the external check of our bSB against the package simulated-bifurcation
-(reference document, section 8.4; decision D3 of phase 18). Informational only.
+(decision D3 of phase 18). Informational only.
 
 Usage (from the repository root, or with --root):
   python3 python/sbmc_sbref.py check CONFIG --notes TEXT

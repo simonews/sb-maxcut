@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 12 (E6, reference document, section 14.2): G4 against G2 as a function of R.
+"""Phase 12 (E6): G4 against G2 as a function of R.
 
 Usage:
   python3 python/sbmc_g4.py analyze --steps CSV --configs CSV --micro CSV --algorithms TXT

@@ -1,4 +1,4 @@
-# The external check of phase 07 (reference document, section 7, rule 5; decision L7): our SA (C2
+# The external check of phase 07 (decision L7): our SA (C2
 # on one thread) against the SimulatedAnnealingSampler of dwave-samplers 1.8.0 with the same
 # sweeps and the same geometric schedule, on the tuning instances G2, G12 and G15, with the
 # parameters of SA chosen by E2 (results/f07/e2/selected.csv: a, b and S of the instance).

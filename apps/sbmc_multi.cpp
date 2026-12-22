@@ -1,8 +1,8 @@
 // sbmc_multi (phase 16, built only with SBMC_ENABLE_MPI): dSB on several GPUs, one MPI rank per
-// GPU, launched with mpiexec. Mode m1 (F16-C1) is the replica decomposition of section 13.2 of the
-// reference document: every rank runs one of the GPU variants g1, g2 (default), g4 or g5 on the
+// GPU, launched with mpiexec. Mode m1 (F16-C1) is the replica decomposition:
+// every rank runs one of the GPU variants g1, g2 (default), g4 or g5 on the
 // whole instance with a contiguous range of the global replicas (sbmc::multi::run_m1), and rank 0
-// gathers the results. Mode m2 (section 13.3) partitions the rows of G2, keeps every replica
+// gathers the results. Mode m2 partitions the rows of G2, keeps every replica
 // and exchanges signs and energy sums via MPI or NCCL. The exchange is reused across calls.
 // NCCL is the default when built and requires distinct GPUs. Otherwise MPI is the default.
 // For m2, variant is m2-<exchange>, t_comm_ms is the largest run-only exchange time, and

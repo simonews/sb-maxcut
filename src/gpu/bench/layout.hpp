@@ -1,5 +1,5 @@
-// The N x R layout microbenchmark of sbmc_bench layout (phase 08, E4, first part; reference
-// document, sections 10.3 and 14.1): the products F = J S of the library variants, one dSB update
+// The N x R layout microbenchmark of sbmc_bench layout (phase 08, E4, first
+// part): the products F = J S of the library variants, one dSB update
 // step with the reduction per replica, the transposes of the row path and the packing of the signs,
 // in column-major and row-major order, with their host references. Internal header of
 // sbmc_gpu_bench (CUDA types), used by apps/sbmc_bench.cpp and tests/gpu/test_gpu_layout.cu.
@@ -55,9 +55,9 @@
 //     replica (__match_any_sync and shuffles) and one atomic per replica and warp.
 //   transpose_s8 (signs, row -> col) and transpose_i32 (fields, col -> row): 32 x 32 tiles in
 //     shared memory (32 x 33, no bank conflicts for 32-bit words), blocks of 32 x 8 threads.
-//   pack: the INT8 signs into R x N_pad/32 words of 32 bits, one replica after the other (section
-//     10.3): word w of replica r at r * (N_pad / 32) + w, bit k = [s(32 w + k, r) == -1] (the
-//     sign bit of section 9.4; padding spins give 0). col: one warp per word with __ballot_sync;
+//   pack: the INT8 signs into R x N_pad/32 words of 32 bits, one replica after the other:
+//     word w of replica r at r * (N_pad / 32) + w, bit k = [s(32 w + k, r) == -1] (the
+//     sign bit; padding spins give 0). col: one warp per word with __ballot_sync;
 //     row: one thread per word with 32 reads (threads of consecutive replicas read consecutive
 //     bytes).
 #pragma once

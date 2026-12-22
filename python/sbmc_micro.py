@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""sbmc_micro: the analysis of the microbenchmarks of phase 08 (E4, first part; reference document,
-sections 10.3, 14.1 and 14.5): the measured roofs, the time per step of the layout families and
+"""sbmc_micro: the analysis of the microbenchmarks of phase 08 (E4, first
+part): the measured roofs, the time per step of the layout families and
 the verdict of rule U5.
 
 Usage:
@@ -31,7 +31,7 @@ the update and the step, the chosen path and the ratio t_row / t_col.
 
 Rule U5 (decision of 2026-11-28): a layout L is admissible on a set of steps if t_L <= 1.10
 t_other everywhere (t_L finite). single: the layout admissible on the four families (both: col,
-the default of section 10.3; none: none); dense and sparse: the same rule on dense_fp32 and
+the default; none: none); dense and sparse: the same rule on dense_fp32 and
 dense_int8, and on sparse_fp32 and sparse_int8. G3 and G4 do not enter the verdict.
 
 Lines on stdout: "ROOF <name> <value> <unit>"; "LAYOUT_FAMILY <family> <dimension>

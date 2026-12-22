@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sbmc_e4: E4 of phase 21 (reference document, sections 14.2, 14.3 and 14.5, plots 3 and 4): the
+"""sbmc_e4: E4 of phase 21: the
 time per step of every variant as a function of R, its place on the measured roofline, the
 crossings between variants and the anomaly of G9 at n 32000 (E4b), from the campaign of
 scripts/laptop/f21e4.sh in results/f21/e4.
@@ -24,7 +24,7 @@ and .log. Roofs: micro_start.csv (sbmc_bench bandwidth and compute, round 1) and
 (round 2) of sbmc_bench; gpu_log.csv, the log of nvidia-smi (fields of src/gpu/gpu_sampler.hpp).
 
 Operations: nnz counts every edge once (dense: n(n - 1) / 2), so the work of a step is
-4 nnz R = 2 n (n - 1) R operations (the 2 N^2 R of section 8.6), also on G81, for every series;
+4 nnz R = 2 n (n - 1) R operations (the 2 N^2 R of the cost model), also on G81, for every series;
 gops = 4 nnz R / t. The bit variants count equivalent operations: the roof popc of sbmc_bench
 counts 64 per 32-bit word and bmma two per bit product (as sbmc_g4.py and sbmc_g9.py).
 

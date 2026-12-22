@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """sbmc_e9: E9 of phase 07, the OpenMP scaling of C1 (dSB) and C2 (SA) on Windows native and in
-WSL2 (reference document, section 14.2; decisions D12, L9, W1-W4), and the bitwise comparison of
+WSL2 (decisions D12, L9, W1-W4), and the bitwise comparison of
 the two builds (section 5.4 of F07-C4).
 
 Usage (from the repository root, or with --root):

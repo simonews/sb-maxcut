@@ -1,5 +1,5 @@
 // C2: simulated annealing on the CPU with OpenMP over blocks of replicas and SIMD over the replicas
-// of a block (reference document, section 7; decision S2 (b)).
+// of a block (decision S2 (b)).
 //
 // The R replicas are split into B = ceil(R / RB) blocks of RB consecutive replicas, RB =
 // kSaOpenmpReplicasPerBlock. An OpenMP loop with schedule(dynamic, 1) distributes the blocks; a

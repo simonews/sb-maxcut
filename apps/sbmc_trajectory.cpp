@@ -1,5 +1,5 @@
 // sbmc_trajectory: the trajectories of simulated bifurcation of one instance, for the plots of the
-// demonstration (V1, phase 21; reference document, sections 11 and 17.1): the positions of a few
+// demonstration (V1, phase 21): the positions of a few
 // spins step by step, the cut of every replica at every step and the histogram of the positions,
 // from the trace of the sequential reference C0 or of C1 (CPU only, every preset).
 //

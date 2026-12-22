@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# F21-R3: E4 of phase 21 on the frozen code of the tag fase-20 (reference document 14.2, 14.3 and
-# 14.5, plots 3 and 4): the time per step of every variant against R and its place on the
+# F21-R3: E4 of phase 21 on the frozen code of the tag fase-20:
+# the time per step of every variant against R and its place on the
 # measured roofline, with repetitions of about 2 s, one equal warm-up, 5 repetitions, the
 # telemetry of sbmc_run, a continuous log of nvidia-smi and the roofs measured at the start and
 # at the end; E4b repeats the anomaly of G9 at n 32000 with repetitions of 10 s.

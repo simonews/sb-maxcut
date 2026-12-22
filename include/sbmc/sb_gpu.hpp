@@ -1,5 +1,5 @@
 // G1 (phase 09): dSB on the GPU in FP32, with the SGEMM of cuBLAS for the field and a kernel for
-// the update (reference document, sections 6, 10.2, 10.3 and 11). G2 (phase 10) shares the engine
+// the update. G2 (phase 10) shares the engine
 // and uses the INT8/INT32 field product of cuBLASLt. Implemented in sbmc_gpu
 // (src/gpu/sb_fp32.hpp, sb_fp32.cu, sb_fp32_host.cpp for the common engine; sb_int8.hpp and
 // sb_int8_host.cpp for G2): defined only in the builds with
@@ -46,7 +46,7 @@
 // formed) G3 gives the bits of C0 and of G2. With --fmad=true the front end of Tile may contract
 // c0 F - p x differently from the SIMT kernel of the engine (FMA probes of phase 01), so in the
 // production presets G3 and G2 may differ in the last bit of x and y and their trajectories may
-// diverge: there the comparison is informative. Variant (c) of section 12.7 (tile_fused = false)
+// diverge: there the comparison is informative. Variant (c) of E5 (tile_fused = false)
 // uses the Tile product with the step kernel of the engine: the same exact F and the same
 // kernels as G2, hence the bits of G2 in every preset.
 //
@@ -197,7 +197,7 @@ struct SbGpuOptions {
 // final evaluation up to the cudaStreamSynchronize that closes them (with trace_steps > 0 it
 // includes trace copies); check, the optional device energy recomputation, copies of results
 // to the host and the direct cut check. Unlike the CPU solvers, output copies are in check:
-// T_batch includes only the solution (reference document, section 8.5).
+// T_batch includes only the solution.
 SbResult run_sb_gpu_fp32(const Instance& inst, const SbParams& params,
                          const SbGpuOptions& options = {}, int trace_steps = 0);
 

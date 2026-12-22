@@ -1,4 +1,4 @@
-# E9 of phase 07 (reference document, section 14.2; decisions D12, L9, W1-W4): the OpenMP scaling
+# E9 of phase 07 (decisions D12, L9, W1-W4): the OpenMP scaling
 # of C1 (dSB) and C2 (SA) on Windows native and in WSL2, on the four loads of the measures of
 # F07-C1 with the relative parameters of E2 of the family (results/f07/e2/selected.csv): G1, SA
 # S 1000 and dSB M 2000; K2000, SA S 200 and dSB M 200. R 1024, 1 warm-up run, 5 repetitions,

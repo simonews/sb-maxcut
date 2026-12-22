@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sbmc_v1: V1 of phase 21 (reference document, sections 11 and 17.1, point 4): the parameters of
+"""sbmc_v1: V1 of phase 21: the parameters of
 the trajectories of the demonstration and the plots ready for the presentation, from the files of
 scripts/laptop/f21v1.sh in results/f21/v1 and from the campaign of E3.
 

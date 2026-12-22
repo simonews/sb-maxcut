@@ -3,6 +3,13 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- README rewritten: results, short names of the implementations, quick start, reproduction.
+- Comments and notes tidied. No code changes: the measurements remain those of the tag `fase-21`.
+
 ## [F21-R5] - 2026-12-22
 
 ### Fixed
@@ -1616,7 +1623,7 @@ code, no change to the results schema or to the replica file.
   instance and method, the plots of sensitivity and of the chosen configurations).
 - `python/sbmc_e3.py`: the analysis of E3 (`e3_summary.csv`, `e3_tts.csv` with the transferred
   configurations, the ratio SA/SB and its conservative interval, the common level;
-  `quality_equal_time.csv`; plots 1 and 2 of section 14.5).
+  `quality_equal_time.csv`; plots 1 and 2).
 - `python/sbmc_dwave.py`: the external check of SA against the `SimulatedAnnealingSampler` of
   dwave-samplers (z of the means, two-sample Kolmogorov-Smirnov, nanoseconds per proposal);
   `DWAVE_VERDICT: SKIP` without dwave-samplers.

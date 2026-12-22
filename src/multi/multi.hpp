@@ -1,4 +1,4 @@
-// M1 (phase 16): the replica decomposition of section 13.2 of the reference document, internal
+// M1 (phase 16): the replica decomposition, internal
 // to the multi-GPU driver (src/multi/, built only with SBMC_ENABLE_MPI; it includes <mpi.h>, so it
 // stays out of include/sbmc/). One MPI rank per GPU; every rank holds the whole instance and runs
 // one of the existing GPU variants on a contiguous range of the global replicas, with the global

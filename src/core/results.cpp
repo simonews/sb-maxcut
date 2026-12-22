@@ -23,8 +23,8 @@
 namespace sbmc {
 namespace {
 
-// Schema 2: columns 1-43 are the first 43 of schema 1 (schema_version, the columns of section 10.4
-// of the reference document in the same order, then a0, eval_every, first_replica, threads and
+// Schema 2: columns 1-43 are the first 43 of schema 1 (schema_version, the base columns
+// in the same order, then a0, eval_every, first_replica, threads and
 // target_source); columns 44-55 are the additions of phase 07 (the times of the solvers, the
 // rules of dt and c0, the extremes of the spectrum of J, the affinity and the OpenMP settings of
 // the process, the tag of the run); notes stays the last column.

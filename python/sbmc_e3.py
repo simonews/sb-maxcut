@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sbmc_e3: the analysis of E3 (reference document, 14.2): on the CPU, dSB (C1) against SA (C2)
+"""sbmc_e3: the analysis of E3: on the CPU, dSB (C1) against SA (C2)
 (phase 07) and, from phase 21, on the CPU and the GPU with several methods per algorithm.
 
 Usage (from the repository root, or with --root):
@@ -33,7 +33,7 @@ campaign, index of the level]). Files, in the output folder of the campaign:
   the maxima], its ends and their geometric mean ("budget": the mean cut and the best cut of each
   method interpolated linearly in ln t between the two consecutive points that contain B, no
   extrapolation); an empty intersection gives one row "no_overlap" for the instance;
-- plots/tts_bars_<f>.pdf and .png, for every level (plot 1 of section 14.5: bars per instance and
+- plots/tts_bars_<f>.pdf and .png, for every level (plot 1: bars per instance and
   method, log y, Wilson error bars, undefined values marked), and plots/quality_time_<instance>
   (plot 2: mean cut and best cut against the median of t_run_ms, log x, the two methods, the
   target as a horizontal line).
@@ -321,7 +321,7 @@ def quality_rows(campaign: sc.Campaign,
 
 
 def plot_tts_bars(stem: Path, permille: int, rows: list[dict[str, str]]) -> None:
-    """Plot 1 of section 14.5: TTS99 per instance and method at one level."""
+    """Plot 1: TTS99 per instance and method at one level."""
     plt = sbmc_e2.pyplot()
     fig, ax = plt.subplots(figsize=sbmc_e2.FIGURE_SIZE)
     level_rows = [r for r in rows if r["level_permille"] == str(permille)]
@@ -358,7 +358,7 @@ def plot_tts_bars(stem: Path, permille: int, rows: list[dict[str, str]]) -> None
 
 def plot_quality(stem: Path, instance: str, series: dict[str, list[tuple[float, float, float]]],
                  target: int) -> None:
-    """Plot 2 of section 14.5: mean and best cut against the median of t_run_ms."""
+    """Plot 2: mean and best cut against the median of t_run_ms."""
     plt = sbmc_e2.pyplot()
     fig, ax = plt.subplots(figsize=sbmc_e2.FIGURE_SIZE)
     for j, method in enumerate(METHOD_PREFIX):
