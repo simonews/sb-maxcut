@@ -1,0 +1,15 @@
+
+configuration      run (s)       min-max (s)  vs 1 thread  vs 16 threads  best cuts
+CPU, 1 thread      1202.98   1188.57-1208.59         1.0x           0.1x  1068694 1068604 1067616
+CPU, 2 threads      565.12     565.02-567.95         2.1x           0.2x  1068694 1068604 1067616
+CPU, 4 threads      282.67     282.25-283.19         4.3x           0.5x  1068694 1068604 1067616
+CPU, 8 threads      161.04     160.19-161.22         7.5x           0.8x  1068694 1068604 1067616
+CPU, 16 threads     128.82     128.01-129.29         9.3x           1.0x  1068694 1068604 1067616
+GPU, FP32            21.33       21.28-21.44        56.4x           6.0x  1068694 1068604 1067616
+GPU, INT8             2.69         2.60-2.72       446.7x          47.8x  1068694 1068604 1067616
+GPU, one bit          1.01         1.01-1.01      1186.3x         127.0x  1068694 1068604 1067616
+
+GPU, one bit, 60000 steps: 288.3 s, 4.805 ms per step (short runs: 5.070), best cut 1083045
+  mean clock 2677.213 MHz, max 77 C, mean 81.92395 W
+
+Cuts of the runs with the same work: identical
