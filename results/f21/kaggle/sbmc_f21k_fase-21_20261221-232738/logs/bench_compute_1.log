@@ -1,0 +1,9 @@
+BENCH_DEVICE 0 Tesla T4 cc=7.5 sm=40 sm_clock_attribute_mhz=1590
+BENCH compute ffma size_bytes=- reps=11 t_median_ms=96.01456 gbps=- gops=7157.194 sm_clock_kernel_mhz=1407.803 samples=12 check=PASS
+BENCH compute dp4a size_bytes=- reps=11 t_median_ms=97.13558 gbps=- gops=28298.37 sm_clock_kernel_mhz=1390.875 samples=11 check=PASS
+BENCH compute popc size_bytes=- reps=10 t_median_ms=108.7433 gbps=- gops=50555.39 sm_clock_kernel_mhz=1256.852 samples=12 check=PASS
+BENCH compute imma size_bytes=- reps=15 t_median_ms=64.47955 gbps=- gops=85260.49 sm_clock_kernel_mhz=1047.512 samples=11 check=PASS
+BENCH compute hmma size_bytes=- reps=17 t_median_ms=57.57789 gbps=- gops=47740.19 sm_clock_kernel_mhz=1175.274 samples=11 check=PASS
+BENCH compute bmma size_bytes=- reps=55 t_median_ms=11.19933 gbps=- gops=981765.7 sm_clock_kernel_mhz=1526.826 samples=11 check=PASS
+BENCH compute bmma256 reps=0 check=SKIP reason=bmma256 needs sm_80 or newer code, loaded sm_75
+BENCH_DONE rows=7 fail=0 seconds=10.6

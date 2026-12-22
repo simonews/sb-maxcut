@@ -1,0 +1,243 @@
+Internal ctest changing into directory: /tmp/sbmc_f21k.WaLA05/src/build/t4-mpi
+Test project /tmp/sbmc_f21k.WaLA05/src/build/t4-mpi
+      Start  1: test_sanity
+ 1/81 Test  #1: test_sanity ......................   Passed    0.00 sec
+      Start  2: test_philox
+ 2/81 Test  #2: test_philox ......................   Passed    0.00 sec
+      Start  3: test_instance
+ 3/81 Test  #3: test_instance ....................   Passed    0.27 sec
+      Start  4: test_sparse
+ 4/81 Test  #4: test_sparse ......................   Passed    0.09 sec
+      Start  5: test_rudy
+ 5/81 Test  #5: test_rudy ........................   Passed    0.00 sec
+      Start  6: test_initial_state
+ 6/81 Test  #6: test_initial_state ...............   Passed    0.03 sec
+      Start  7: test_sb
+ 7/81 Test  #7: test_sb ..........................   Passed    0.00 sec
+      Start  8: test_gset
+ 8/81 Test  #8: test_gset ........................   Passed    0.05 sec
+      Start  9: test_k2000
+ 9/81 Test  #9: test_k2000 .......................   Passed    0.41 sec
+      Start 10: test_results
+10/81 Test #10: test_results .....................   Passed    0.01 sec
+      Start 11: test_spectrum
+11/81 Test #11: test_spectrum ....................   Passed    1.08 sec
+      Start 12: test_sb_sequential
+12/81 Test #12: test_sb_sequential ...............   Passed    1.15 sec
+      Start 13: test_sa_sequential
+13/81 Test #13: test_sa_sequential ...............   Passed    0.02 sec
+      Start 14: test_sb_openmp
+14/81 Test #14: test_sb_openmp ...................   Passed    0.38 sec
+      Start 15: test_sb_vnni
+15/81 Test #15: test_sb_vnni .....................***Skipped   0.00 sec
+      Start 16: test_sa_openmp
+16/81 Test #16: test_sa_openmp ...................   Passed    1.80 sec
+      Start 17: test_bruteforce
+17/81 Test #17: test_bruteforce ..................   Passed    0.30 sec
+      Start 18: test_t2
+18/81 Test #18: test_t2 ..........................   Passed    0.27 sec
+      Start 19: test_solve_times
+19/81 Test #19: test_solve_times .................   Passed    0.20 sec
+      Start 20: test_cpu_topology
+20/81 Test #20: test_cpu_topology ................   Passed    0.00 sec
+      Start 21: test_p0
+21/81 Test #21: test_p0 ..........................   Passed    0.19 sec
+      Start 22: test_t8
+22/81 Test #22: test_t8 ..........................   Passed    0.37 sec
+      Start 23: test_data
+23/81 Test #23: test_data ........................   Passed    1.00 sec
+      Start 24: test_sbmc_tts
+24/81 Test #24: test_sbmc_tts ....................   Passed    6.48 sec
+      Start 25: test_sbmc_e2
+25/81 Test #25: test_sbmc_e2 .....................***Failed   37.27 sec
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+python: 3.13.16 (/tmp/sbmc_f21k.WaLA05/src/.venv/bin/python)
+E2 target 200: exit 0, last line E2_DONE: PASS (exit 0: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 target 200, level 1000: successes and TTS99 of A, B, C: PASS (successes [2, 3, 7], TTS99 ['60.0294208473832', '122.47698473569484', '110.0'])
+E2 target 200, level 995: successes and TTS99 of A, B, C: PASS (successes [4, 7, 8], TTS99 ['24.914460711655217', '50.0', '110.0'])
+E2 target 200, level 990: successes and TTS99 of A, B, C: PASS (successes [5, 8, 8], TTS99 ['17.60692612340843', '50.0', '110.0'])
+E2 target 200: interval of TTS99 of A at 1000: PASS ([19.330677796359478, 232.85873270020127])
+E2 target 200: the choice A at the level 1000: PASS ([{'tuning_instance': 'fx', 'evaluation_instance': 'fy', 'method': 'sa', 'level_permille': '1000', 'config_id': 'sa_a1.0_b2.0_S1000', 'a': '1.0', 'b': '2.0', 'f': '', 'c0_rule': '', 'steps': '1000', 'p_s': '0.25', 'p_s_lo': '0.07147921275210906', 'p_s_hi': '0.5907245696898311', 't_batch_ms': '15.0', 'tts99_ms': '60.0294208473832', 'tts99_lo_ms': '19.330677796359478', 'tts99_hi_ms': '232.85873270020127', 'tts99_boot_lo_ms': '16.609640474436812', 'tts99_boot_hi_ms': 'inf', 'target': '200', 'target_source': 'given', 'grid_edge': 'steps_min'}])
+E2 plots: sens_fx_sa and tts_e2, PDF and PNG, not empty: PASS (sens_fx_sa.pdf 19117, sens_fx_sa.png 95320, tts_e2.pdf 16417, tts_e2.png 36451)
+E2 target 201: no success at 1000, the choice A at 995: PASS (exit 0: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 no success even at 990: the choice none: PASS (exit 0: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 best-found with the stage at 199: target 200: PASS (exit 0: E2 fx best-found target raised from 199 (stages) to 200 (grid)
+E2 fx sa level=1000 config=sa_a1.0_b2.0_S1000 tts99_ms=60.0294208473832 edge=steps_min
+E2_DONE Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 best-found with the stage at 205: target 205: PASS (exit 0: E2 fx sa level=none config=none tts99_ms=none edge=-
+E2_DONE Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 mixed grid: only configured pairs in selected.csv, stdout and plots: PASS (exit 0: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 dSB uses its G2 label: PASS
+E2 bSB tuning and transfer: PASS (Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+)
+E2 family two: 2 row(s) of selected.csv, edge steps_min: PASS ([{'tuning_instance': 'fx', 'evaluation_instance': 'fy', 'method': 'sa', 'level_permille': '1000', 'config_id': 'sa_a1.0_b2.0_S1000', 'a': '1.0', 'b': '2.0', 'f': '', 'c0_rule': '', 'steps': '1000', 'p_s': '0.25', 'p_s_lo': '0.07147921275210906', 'p_s_hi': '0.5907245696898311', 't_batch_ms': '15.0', )
+E2 family none: 1 row(s) of selected.csv, edge steps_min: PASS ([{'tuning_instance': 'fx', 'evaluation_instance': '', 'method': 'sa', 'level_permille': '1000', 'config_id': 'sa_a1.0_b2.0_S1000', 'a': '1.0', 'b': '2.0', 'f': '', 'c0_rule': '', 'steps': '1000', 'p_s': '0.25', 'p_s_lo': '0.07147921275210906', 'p_s_hi': '0.5907245696898311', 't_batch_ms': '15.0', 't)
+E2 family one: 1 row(s) of selected.csv, edge steps_min: PASS ([{'tuning_instance': 'fx', 'evaluation_instance': 'fy', 'method': 'sa', 'level_permille': '1000', 'config_id': 'sa_a1.0_b2.0_S1000', 'a': '1.0', 'b': '2.0', 'f': '', 'c0_rule': '', 'steps': '1000', 'p_s': '0.25', 'p_s_lo': '0.07147921275210906', 'p_s_hi': '0.5907245696898311', 't_batch_ms': '15.0', )
+E2 grid_edge empty and edge=- for a choice inside the grid: PASS (exit 0: [{'tuning_instance': 'fx', 'evaluation_instance': 'fy', 'method': 'sa', 'level_permille': '1000', 'config_id': 'sa_a1.0_b2.0_S2000', 'a': '1.0', 'b': '2.0', 'f': '', 'c0_rule': '', 'steps': '2000', 'p_s': '1.0', 'p_s_lo': '0.6755924351161198', 'p_s_hi': '1.0', 't_batch_ms': '10.0', 'tts99_ms': '10.0', 'tts99_lo_ms': '10.0', 'tts99_hi_ms': '10.22685146703653', 'tts99_boot_lo_ms': '10.0', 'tts99_boot_hi_ms': '10.0', 'target': '200', 'target_source': 'given', 'grid_edge': ''}])
+E2 grid_edge of a choice on two borders: steps_max;a_max: PASS (exit 0: [{'tuning_instance': 'fx', 'evaluation_instance': '', 'method': 'sa', 'level_permille': '1000', 'config_id': 'sa_a2.0_b2.0_S2000', 'a': '2.0', 'b': '2.0', 'f': '', 'c0_rule': '', 'steps': '2000', 'p_s': '1.0', 'p_s_lo': '0.6755924351161198', 'p_s_hi': '1.0', 't_batch_ms': '10.0', 'tts99_ms': '10.0', 'tts99_lo_ms': '10.0', 'tts99_hi_ms': '10.22685146703653', 'tts99_boot_lo_ms': '10.0', 'tts99_boot_hi_ms': '10.0', 'target': '200', 'target_source': 'given', 'grid_edge': 'steps_max;a_max'}] Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 grid_edges: a dimension with one value is not named: PASS
+E2 --previous with the same configurations: 9 common, 9 equal, same choice: PASS (exit 0: E2 fx sa level=1000 config=sa_a1.0_b2.0_S1000 tts99_ms=60.0294208473832 edge=steps_min
+E2_PREVIOUS common=9 equal=9
+E2_SELECTION fx sa previous=sa_a1.0_b2.0_S1000@1000 now=sa_a1.0_b2.0_S1000@1000
+E2_DONE
+ Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+)
+E2 selection_change.csv: one row, level, config, TTS99 and edge before and now: PASS ([{'tuning_instance': 'fx', 'method': 'sa', 'level_permille_previous': '1000', 'level_permille': '1000', 'config_id_previous': 'sa_a1.0_b2.0_S1000', 'config_id': 'sa_a1.0_b2.0_S1000', 'tts99_ms_previous': '60.0294208473832', 'tts99_ms': '60.0294208473832', 'grid_edge_previous': 'steps_min', 'grid_edge': 'steps_min'}])
+E2 --previous with a different configuration: 9 common, 8 equal, the different one with its successes: PASS (exit 0: [('sa_a1.0_b2.0_S4000', '1000', '7', '3')] Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt')
+E2 --previous with another target: nothing equal, the choice moved to 995: PASS (exit 0: E2 fx sa level=995 config=sa_a1.0_b2.0_S1000 tts99_ms=60.0294208473832 edge=steps_min
+E2_PREVIOUS common=9 equal=0
+E2_SELECTION fx sa previous=sa_a1.0_b2.0_S1000@1000 now=sa_a1.0_b2.0_S1000@995
+E2_DONE
+)
+E2 without --previous: neither comparison file is written: PASS (exit 0)
+E2 --previous with a missing folder: exit 1, a message that names the file: FAIL (1: Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+sbmc_e2: cannot read /tmp/sbmc_f21k.WaLA05/src/build/t4-mpi/tests/e2/does_not_exist/e2_summary.csv)
+E2 sbmc_g5 reads selected.csv with and without grid_edge: PASS
+E2 tick_rotation: 0 for few short ids, 45 for a long id or more than 6 ids: PASS
+E2_VERDICT: FAIL
+
+      Start 26: test_sbmc_e3
+26/81 Test #26: test_sbmc_e3 .....................   Passed   14.32 sec
+      Start 27: test_sbmc_dwave
+27/81 Test #27: test_sbmc_dwave ..................   Passed    0.44 sec
+      Start 28: test_sbmc_e9
+28/81 Test #28: test_sbmc_e9 .....................   Passed   20.17 sec
+      Start 29: test_sbmc_micro
+29/81 Test #29: test_sbmc_micro ..................   Passed   14.77 sec
+      Start 30: test_sbmc_e4
+30/81 Test #30: test_sbmc_e4 .....................   Passed   22.16 sec
+      Start 31: test_sbmc_v1
+31/81 Test #31: test_sbmc_v1 .....................   Passed   18.63 sec
+      Start 32: test_sbmc_run
+32/81 Test #32: test_sbmc_run ....................   Passed   22.45 sec
+      Start 33: test_sbmc_g1
+33/81 Test #33: test_sbmc_g1 .....................   Passed    1.91 sec
+      Start 34: test_sbmc_g2
+34/81 Test #34: test_sbmc_g2 .....................   Passed    2.92 sec
+      Start 35: test_sbmc_g4
+35/81 Test #35: test_sbmc_g4 .....................   Passed   12.87 sec
+      Start 36: test_sbmc_g3
+36/81 Test #36: test_sbmc_g3 .....................   Passed   40.46 sec
+      Start 37: test_sbmc_g3b
+37/81 Test #37: test_sbmc_g3b ....................   Passed    4.42 sec
+      Start 38: test_sbmc_g9
+38/81 Test #38: test_sbmc_g9 .....................   Passed    3.58 sec
+      Start 39: test_sbmc_c4
+39/81 Test #39: test_sbmc_c4 .....................   Passed    2.11 sec
+      Start 40: test_sbmc_g8
+40/81 Test #40: test_sbmc_g8 .....................   Passed    3.75 sec
+      Start 41: test_sbmc_g5
+41/81 Test #41: test_sbmc_g5 .....................   Passed    4.30 sec
+      Start 42: test_sbmc_e11
+42/81 Test #42: test_sbmc_e11 ....................   Passed   12.20 sec
+      Start 43: test_sbmc_e8
+43/81 Test #43: test_sbmc_e8 .....................   Passed    4.27 sec
+      Start 44: test_sbmc_e12
+44/81 Test #44: test_sbmc_e12 ....................   Passed    3.03 sec
+      Start 45: test_sbmc_e10
+45/81 Test #45: test_sbmc_e10 ....................   Passed    3.93 sec
+      Start 46: test_sbmc_sbref
+46/81 Test #46: test_sbmc_sbref ..................   Passed    0.36 sec
+      Start 47: test_sbmc_run_gpu
+47/81 Test #47: test_sbmc_run_gpu ................   Passed   48.26 sec
+      Start 48: test_sbmc_bruteforce
+48/81 Test #48: test_sbmc_bruteforce .............   Passed    0.13 sec
+      Start 49: test_sbmc_trajectory
+49/81 Test #49: test_sbmc_trajectory .............   Passed    0.37 sec
+      Start 50: test_sbmc_spectrum
+50/81 Test #50: test_sbmc_spectrum ...............   Passed    0.13 sec
+      Start 51: test_sbmc_campaign
+51/81 Test #51: test_sbmc_campaign ...............   Passed    9.42 sec
+      Start 52: test_sbmc_campaign_series
+52/81 Test #52: test_sbmc_campaign_series ........   Passed    5.11 sec
+      Start 53: test_sync_from_zip
+53/81 Test #53: test_sync_from_zip ...............   Passed    1.84 sec
+      Start 54: test_build_info
+54/81 Test #54: test_build_info ..................   Passed    0.27 sec
+      Start 55: smoke_simt
+55/81 Test #55: smoke_simt .......................   Passed    1.05 sec
+      Start 56: test_curand_philox
+56/81 Test #56: test_curand_philox ...............   Passed    0.46 sec
+      Start 57: test_gpu_base
+57/81 Test #57: test_gpu_base ....................   Passed    0.55 sec
+      Start 58: test_gpu_layout
+58/81 Test #58: test_gpu_layout ..................   Passed    0.92 sec
+      Start 59: test_sb_gpu
+59/81 Test #59: test_sb_gpu ......................   Passed    3.16 sec
+      Start 60: test_sb_bits
+60/81 Test #60: test_sb_bits .....................   Passed    4.06 sec
+      Start 61: test_sb_bmma
+61/81 Test #61: test_sb_bmma .....................   Passed    0.80 sec
+      Start 62: test_sb_tile
+62/81 Test #62: test_sb_tile .....................***Skipped   0.64 sec
+      Start 63: test_sb_wmma
+63/81 Test #63: test_sb_wmma .....................   Passed    2.42 sec
+      Start 64: test_sb_sparse
+64/81 Test #64: test_sb_sparse ...................   Passed    1.90 sec
+      Start 65: test_sb_ballistic
+65/81 Test #65: test_sb_ballistic ................   Passed   14.45 sec
+      Start 66: test_sa_gpu
+66/81 Test #66: test_sa_gpu ......................   Passed    2.94 sec
+      Start 67: test_sb_stream
+67/81 Test #67: test_sb_stream ...................   Passed   32.28 sec
+      Start 68: test_sb_graph
+68/81 Test #68: test_sb_graph ....................   Passed    5.67 sec
+      Start 69: test_dense_gen
+69/81 Test #69: test_dense_gen ...................   Passed    6.41 sec
+      Start 70: test_m1_np1
+70/81 Test #70: test_m1_np1 ......................   Passed    2.34 sec
+      Start 71: test_m1_np2
+71/81 Test #71: test_m1_np2 ......................   Passed    3.07 sec
+      Start 72: test_m1_np3
+72/81 Test #72: test_m1_np3 ......................   Passed    7.07 sec
+      Start 73: test_m2_np1
+73/81 Test #73: test_m2_np1 ......................   Passed    8.02 sec
+      Start 74: test_m2_np2
+74/81 Test #74: test_m2_np2 ......................   Passed    8.83 sec
+      Start 75: test_m2_np3
+75/81 Test #75: test_m2_np3 ......................   Passed   19.80 sec
+      Start 76: test_m2_nccl_np1
+76/81 Test #76: test_m2_nccl_np1 .................   Passed   67.02 sec
+      Start 77: test_sbmc_multi
+77/81 Test #77: test_sbmc_multi ..................   Passed   39.35 sec
+      Start 78: test_gpu_telemetry
+78/81 Test #78: test_gpu_telemetry ...............   Passed    2.31 sec
+      Start 79: test_sbmc_bench
+79/81 Test #79: test_sbmc_bench ..................   Passed   41.67 sec
+      Start 80: check_bench_sass
+80/81 Test #80: check_bench_sass .................   Passed    1.71 sec
+      Start 81: test_cuda_rpath
+81/81 Test #81: test_cuda_rpath ..................   Passed    0.25 sec
+
+99% tests passed, 1 tests failed out of 81
+
+Label Time Summary:
+apps      = 164.56 sec*proc (8 tests)
+cpu       =  29.52 sec*proc (24 tests)
+gpu       = 428.13 sec*proc (25 tests)
+mpi       = 260.50 sec*proc (8 tests)
+probe     =   1.71 sec*proc (1 test)
+python    = 212.47 sec*proc (21 tests)
+tools     =   4.67 sec*proc (4 tests)
+
+Total Test time (real) = 609.18 sec
+
+The following tests did not run:
+	 15 - test_sb_vnni (Skipped)
+	 62 - test_sb_tile (Skipped)
+
+The following tests FAILED:
+	 25 - test_sbmc_e2 (Failed)                             python
+Errors while running CTest

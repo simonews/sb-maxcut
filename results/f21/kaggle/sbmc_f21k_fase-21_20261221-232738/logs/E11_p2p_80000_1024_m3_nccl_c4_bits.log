@@ -1,0 +1,102 @@
+6896ebec12a1:10838:10838 [0] NCCL INFO ENV/Plugin: Could not find: libnccl-env.so
+6896ebec12a1:10838:10838 [0] NCCL INFO Bootstrap: Using eth0:172.19.2.2<0>
+6896ebec12a1:10838:10838 [0] NCCL INFO cudaDriverVersion 13000
+6896ebec12a1:10839:10839 [1] NCCL INFO ENV/Plugin: Could not find: libnccl-env.so
+6896ebec12a1:10839:10839 [1] NCCL INFO cudaDriverVersion 13000
+6896ebec12a1:10838:10838 [0] NCCL INFO NCCL version 2.28.9+cuda13.0
+6896ebec12a1:10839:10839 [1] NCCL INFO Bootstrap: Using eth0:172.19.2.2<0>
+6896ebec12a1:10839:10839 [1] NCCL INFO NCCL version 2.28.9+cuda13.0
+6896ebec12a1:10839:10839 [1] NCCL INFO NET/Plugin: Could not find: libnccl-net.so
+6896ebec12a1:10838:10838 [0] NCCL INFO NET/Plugin: Could not find: libnccl-net.so
+6896ebec12a1:10839:10839 [1] NCCL INFO NET/IB : No device found.
+6896ebec12a1:10839:10839 [1] NCCL INFO NET/IB : Using [RO]; OOB eth0:172.19.2.2<0>
+6896ebec12a1:10839:10839 [1] NCCL INFO Failed to initialize NET plugin IB
+6896ebec12a1:10839:10839 [1] NCCL INFO NET/Socket : Using [0]eth0:172.19.2.2<0>
+6896ebec12a1:10839:10839 [1] NCCL INFO Initialized NET plugin Socket
+6896ebec12a1:10839:10839 [1] NCCL INFO Assigned NET plugin Socket to comm
+6896ebec12a1:10839:10839 [1] NCCL INFO Using network Socket
+6896ebec12a1:10838:10838 [0] NCCL INFO NET/IB : No device found.
+6896ebec12a1:10838:10838 [0] NCCL INFO NET/IB : Using [RO]; OOB eth0:172.19.2.2<0>
+6896ebec12a1:10838:10838 [0] NCCL INFO Failed to initialize NET plugin IB
+6896ebec12a1:10838:10838 [0] NCCL INFO NET/Socket : Using [0]eth0:172.19.2.2<0>
+6896ebec12a1:10838:10838 [0] NCCL INFO Initialized NET plugin Socket
+6896ebec12a1:10838:10838 [0] NCCL INFO Assigned NET plugin Socket to comm
+6896ebec12a1:10838:10838 [0] NCCL INFO Using network Socket
+6896ebec12a1:10839:10839 [1] NCCL INFO ncclCommInitRank comm 0x5d4fa018d9c0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x4b94a73258354525 - Init START
+6896ebec12a1:10838:10838 [0] NCCL INFO ncclCommInitRank comm 0x5a5b9376f690 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x4b94a73258354525 - Init START
+6896ebec12a1:10839:10839 [1] NCCL INFO RAS client listening socket at ::1<28028>
+6896ebec12a1:10838:10838 [0] NCCL INFO RAS client listening socket at ::1<28028>
+6896ebec12a1:10838:10838 [0] NCCL INFO Bootstrap timings total 0.005890 (create 0.004544, send 0.000146, recv 0.000334, ring 0.000207, delay 0.000003)
+6896ebec12a1:10839:10839 [1] NCCL INFO Bootstrap timings total 0.006896 (create 0.000063, send 0.005536, recv 0.000236, ring 0.000067, delay 0.000001)
+6896ebec12a1:10838:10838 [0] NCCL INFO NCCL_P2P_LEVEL set by environment to SYS
+6896ebec12a1:10839:10839 [1] NCCL INFO NCCL_P2P_LEVEL set by environment to SYS
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is 1,3. (GPU affinity = 0-3 ; CPU affinity = 1,3).
+6896ebec12a1:10839:10839 [1] NCCL INFO NVLS multicast support is not available on dev 1 (NVLS_NCHANNELS 0)
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is 0,2. (GPU affinity = 0-3 ; CPU affinity = 0,2).
+6896ebec12a1:10838:10838 [0] NCCL INFO NVLS multicast support is not available on dev 0 (NVLS_NCHANNELS 0)
+6896ebec12a1:10839:10839 [1] NCCL INFO comm 0x5d4fa018d9c0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+6896ebec12a1:10839:10839 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P Chunksize set to 131072
+6896ebec12a1:10838:10838 [0] NCCL INFO comm 0x5a5b9376f690 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+6896ebec12a1:10838:10838 [0] NCCL INFO Channel 00/02 : 0 1
+6896ebec12a1:10838:10838 [0] NCCL INFO Channel 01/02 : 0 1
+6896ebec12a1:10838:10838 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P Chunksize set to 131072
+6896ebec12a1:10839:10839 [1] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 0
+6896ebec12a1:10838:10838 [0] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO Check P2P Type isAllDirectP2p 0 directMode 0 isAllCudaP2p 0
+6896ebec12a1:10839:10852 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+6896ebec12a1:10838:10851 [0] NCCL INFO [Proxy Service] Device 0 CPU core 0
+6896ebec12a1:10838:10853 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 0
+6896ebec12a1:10839:10854 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 3
+6896ebec12a1:10838:10838 [0] NCCL INFO TUNER/Plugin: Could not find: libnccl-tuner.so
+6896ebec12a1:10839:10839 [1] NCCL INFO TUNER/Plugin: Could not find: libnccl-tuner.so
+6896ebec12a1:10839:10839 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+6896ebec12a1:10838:10838 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+6896ebec12a1:10838:10838 [0] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+6896ebec12a1:10839:10839 [1] NCCL INFO 2 coll channels, 2 collnet channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+6896ebec12a1:10838:10838 [0] NCCL INFO CC Off, workFifoBytes 1048576
+6896ebec12a1:10838:10838 [0] NCCL INFO ncclCommInitRank comm 0x5a5b9376f690 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 40 commId 0x4b94a73258354525 - Init COMPLETE
+6896ebec12a1:10838:10838 [0] NCCL INFO Init timings - ncclCommInitRank: rank 0 nranks 2 total 0.27 (kernels 0.22, alloc 0.03, bootstrap 0.01, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+6896ebec12a1:10839:10839 [1] NCCL INFO ncclCommInitRank comm 0x5d4fa018d9c0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 50 commId 0x4b94a73258354525 - Init COMPLETE
+6896ebec12a1:10839:10839 [1] NCCL INFO Init timings - ncclCommInitRank: rank 1 nranks 2 total 0.27 (kernels 0.22, alloc 0.03, bootstrap 0.01, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.00, rest 0.00)
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+6896ebec12a1:10839:10839 [1] NCCL INFO P2P is disabled between connected GPUs 1 and 0. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10838:10838 [0] NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+6896ebec12a1:10838:10838 [0] NCCL INFO P2P is disabled between connected GPUs 0 and 1. You can repress this message with NCCL_IGNORE_DISABLED_P2P=1.
+6896ebec12a1:10839:10839 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+6896ebec12a1:10838:10838 [0] NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+6896ebec12a1:10839:10839 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+6896ebec12a1:10838:10838 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+rep 0: best_cut 7464802 mean_cut 7415824.033 t_solve_ms 42733.034 t_run_ms 5253.354 t_check_ms 36122.708 ranks 2 t_comm_ms 4928.254
+rep 1: best_cut 7470338 mean_cut 7415234.593 t_solve_ms 43375.356 t_run_ms 5337.957 t_check_ms 36652.245 ranks 2 t_comm_ms 5025.650
+rep 2: best_cut 7471029 mean_cut 7416157.851 t_solve_ms 43401.243 t_run_ms 5178.510 t_check_ms 36840.656 ranks 2 t_comm_ms 4882.260
+6896ebec12a1:10838:10838 [0] NCCL INFO comm 0x5a5b9376f690 rank 0 nranks 2 cudaDev 0 busId 40 - Destroy COMPLETE
+6896ebec12a1:10839:10839 [1] NCCL INFO comm 0x5d4fa018d9c0 rank 1 nranks 2 cudaDev 1 busId 50 - Destroy COMPLETE
+6896ebec12a1:10838:10838 [0] NCCL INFO ENV/Plugin: Closing env plugin ncclEnvDefault
+6896ebec12a1:10839:10839 [1] NCCL INFO ENV/Plugin: Closing env plugin ncclEnvDefault

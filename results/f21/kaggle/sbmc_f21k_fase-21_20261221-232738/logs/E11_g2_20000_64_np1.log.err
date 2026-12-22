@@ -1,0 +1,4 @@
+sbmc_run: g2 call=1 replicas=64 candidates=2 chosen=0 tuning_ms=29.215 algorithm=id=21 tile=18 splitk=1 stages=0
+sbmc_run: g2 call=2 replicas=64 candidates=2 chosen=0 tuning_ms=25.615 algorithm=id=21 tile=18 splitk=1 stages=0
+sbmc_run: g2 call=3 replicas=64 candidates=2 chosen=0 tuning_ms=24.737 algorithm=id=21 tile=18 splitk=1 stages=0
+sbmc_run: g2 call=4 replicas=64 candidates=2 chosen=0 tuning_ms=24.644 algorithm=id=21 tile=18 splitk=1 stages=0

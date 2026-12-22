@@ -1,0 +1,464 @@
+2026-12-21T23:27:38Z PHASE_START 1_context
+2026-12-21T23:27:38Z START 1_gpu.log
+2026-12-21T23:27:38Z END 1_gpu.log exit=0 duration_s=0
+2026-12-21T23:27:38Z START 1_compute_cap.log
+2026-12-21T23:27:39Z END 1_compute_cap.log exit=0 duration_s=1
+2026-12-21T23:27:39Z START 1_mpi.log
+2026-12-21T23:27:39Z END 1_mpi.log exit=0 duration_s=0
+2026-12-21T23:27:39Z START 1_ompi.log
+2026-12-21T23:27:39Z END 1_ompi.log exit=0 duration_s=0
+2026-12-21T23:27:39Z PHASE_END 1_context duration_s=1
+2026-12-21T23:27:39Z PHASE_START 1_python
+2026-12-21T23:27:39Z START 1_clone.log
+2026-12-21T23:27:39Z END 1_clone.log exit=0 duration_s=0
+2026-12-21T23:27:39Z START 1_checkout.log
+2026-12-21T23:27:40Z END 1_checkout.log exit=0 duration_s=1
+2026-12-21T23:27:40Z START 1_venv.log
+2026-12-21T23:27:54Z END 1_venv.log exit=0 duration_s=14
+2026-12-21T23:27:54Z START 1_data.log
+2026-12-21T23:27:55Z END 1_data.log exit=0 duration_s=1
+2026-12-21T23:27:55Z START 1_import.log
+2026-12-21T23:27:55Z END 1_import.log exit=0 duration_s=0
+2026-12-21T23:27:55Z PHASE_END 1_python duration_s=16
+2026-12-21T23:27:55Z PHASE_START 2_build
+2026-12-21T23:27:55Z START 2_toolkit.log
+2026-12-21T23:28:53Z END 2_toolkit.log exit=0 duration_s=58
+2026-12-21T23:28:53Z START 2_nccl.log
+2026-12-21T23:28:58Z END 2_nccl.log exit=0 duration_s=5
+2026-12-21T23:28:58Z START 2_configure.log
+2026-12-21T23:29:06Z END 2_configure.log exit=0 duration_s=8
+2026-12-21T23:29:06Z START 2_build.log
+2026-12-21T23:33:13Z END 2_build.log exit=0 duration_s=247
+2026-12-21T23:33:13Z START 2_ctest.log
+2026-12-21T23:43:22Z END 2_ctest.log exit=8 duration_s=609
+2026-12-21T23:43:22Z START 2_version.log
+2026-12-21T23:43:23Z END 2_version.log exit=0 duration_s=1
+2026-12-21T23:43:23Z PHASE_END 2_build duration_s=928
+2026-12-21T23:43:23Z PHASE_START 3_roofs_start
+2026-12-21T23:43:23Z START bench_bandwidth_1.log
+2026-12-21T23:44:41Z END bench_bandwidth_1.log exit=0 duration_s=78
+2026-12-21T23:44:41Z START bench_compute_1.log
+2026-12-21T23:44:52Z END bench_compute_1.log exit=0 duration_s=11
+2026-12-21T23:44:52Z PHASE_END 3_roofs_start duration_s=89
+2026-12-21T23:44:52Z PHASE_START 4_nccl_tests
+2026-12-21T23:44:52Z START 4_clone.log
+2026-12-21T23:44:52Z END 4_clone.log exit=0 duration_s=0
+2026-12-21T23:44:52Z START 4_make.log
+2026-12-21T23:45:27Z END 4_make.log exit=0 duration_s=35
+2026-12-21T23:45:27Z START 4_perf.log
+2026-12-21T23:45:39Z END 4_perf.log exit=0 duration_s=12
+2026-12-21T23:45:39Z PHASE_END 4_nccl_tests duration_s=47
+2026-12-21T23:45:39Z PHASE_START 5_e11
+2026-12-21T23:45:39Z START E11_g2_20000_64_np1.log
+2026-12-21T23:45:47Z END E11_g2_20000_64_np1.log exit=0 duration_s=8
+2026-12-21T23:45:47Z START E11_g2_20000_256_np1.log
+2026-12-21T23:45:54Z END E11_g2_20000_256_np1.log exit=0 duration_s=7
+2026-12-21T23:45:54Z START E11_g2_20000_1024_np1.log
+2026-12-21T23:46:06Z END E11_g2_20000_1024_np1.log exit=0 duration_s=12
+2026-12-21T23:46:06Z START E11_strong_20000_64_np1.log
+2026-12-21T23:46:19Z END E11_strong_20000_64_np1.log exit=0 duration_s=13
+2026-12-21T23:46:19Z START E11_strong_20000_64_np2.log
+2026-12-21T23:46:33Z END E11_strong_20000_64_np2.log exit=0 duration_s=14
+2026-12-21T23:46:33Z START E11_strong_20000_256_np1.log
+2026-12-21T23:46:47Z END E11_strong_20000_256_np1.log exit=0 duration_s=14
+2026-12-21T23:46:47Z START E11_strong_20000_256_np2.log
+2026-12-21T23:47:02Z END E11_strong_20000_256_np2.log exit=0 duration_s=15
+2026-12-21T23:47:02Z START E11_strong_20000_1024_np1.log
+2026-12-21T23:47:20Z END E11_strong_20000_1024_np1.log exit=0 duration_s=18
+2026-12-21T23:47:20Z START E11_strong_20000_1024_np2.log
+2026-12-21T23:47:37Z END E11_strong_20000_1024_np2.log exit=0 duration_s=17
+2026-12-21T23:47:37Z START E11_strong_40000_64_np1.log
+2026-12-21T23:48:25Z END E11_strong_40000_64_np1.log exit=0 duration_s=48
+2026-12-21T23:48:25Z START E11_strong_40000_64_np2.log
+2026-12-21T23:49:15Z END E11_strong_40000_64_np2.log exit=0 duration_s=50
+2026-12-21T23:49:15Z START E11_strong_40000_256_np1.log
+2026-12-21T23:50:07Z END E11_strong_40000_256_np1.log exit=0 duration_s=52
+2026-12-21T23:50:07Z START E11_strong_40000_256_np2.log
+2026-12-21T23:50:58Z END E11_strong_40000_256_np2.log exit=0 duration_s=51
+2026-12-21T23:50:58Z START E11_strong_40000_1024_np1.log
+2026-12-21T23:52:04Z END E11_strong_40000_1024_np1.log exit=0 duration_s=66
+2026-12-21T23:52:04Z START E11_strong_40000_1024_np2.log
+2026-12-21T23:53:04Z END E11_strong_40000_1024_np2.log exit=0 duration_s=60
+2026-12-21T23:53:04Z START E11_strong_80000_64_np1.log
+2026-12-21T23:56:12Z END E11_strong_80000_64_np1.log exit=0 duration_s=188
+2026-12-21T23:56:12Z START E11_strong_80000_64_np2.log
+2026-12-21T23:59:33Z END E11_strong_80000_64_np2.log exit=0 duration_s=201
+2026-12-21T23:59:33Z START E11_strong_80000_256_np1.log
+2026-12-22T00:03:08Z END E11_strong_80000_256_np1.log exit=0 duration_s=215
+2026-12-22T00:03:08Z START E11_strong_80000_256_np2.log
+2026-12-22T00:06:31Z END E11_strong_80000_256_np2.log exit=0 duration_s=203
+2026-12-22T00:06:31Z START E11_strong_80000_1024_np1.log
+2026-12-22T00:11:01Z END E11_strong_80000_1024_np1.log exit=0 duration_s=270
+2026-12-22T00:11:01Z START E11_strong_80000_1024_np2.log
+2026-12-22T00:14:51Z END E11_strong_80000_1024_np2.log exit=0 duration_s=230
+2026-12-22T00:14:51Z START E11_m1_20000_256_np1.log
+2026-12-22T00:15:03Z END E11_m1_20000_256_np1.log exit=0 duration_s=12
+2026-12-22T00:15:03Z START E11_m1_20000_256_np2.log
+2026-12-22T00:15:16Z END E11_m1_20000_256_np2.log exit=0 duration_s=13
+2026-12-22T00:15:16Z START E11_m1_20000_1024_np1.log
+2026-12-22T00:15:32Z END E11_m1_20000_1024_np1.log exit=0 duration_s=16
+2026-12-22T00:15:32Z START E11_m1_20000_1024_np2.log
+2026-12-22T00:15:46Z END E11_m1_20000_1024_np2.log exit=0 duration_s=14
+2026-12-22T00:15:46Z START E11_m1_20000_2048_np1.log
+2026-12-22T00:16:07Z END E11_m1_20000_2048_np1.log exit=0 duration_s=21
+2026-12-22T00:16:07Z START E11_m1_20000_2048_np2.log
+2026-12-22T00:16:24Z END E11_m1_20000_2048_np2.log exit=0 duration_s=17
+2026-12-22T00:16:24Z START E11_mpi_20000_256_np2.log
+2026-12-22T00:16:38Z END E11_mpi_20000_256_np2.log exit=0 duration_s=14
+2026-12-22T00:16:38Z START E11_mpi_20000_1024_np2.log
+2026-12-22T00:16:54Z END E11_mpi_20000_1024_np2.log exit=0 duration_s=16
+2026-12-22T00:16:54Z START E11_mpi_80000_256_np2.log
+2026-12-22T00:20:15Z END E11_mpi_80000_256_np2.log exit=0 duration_s=201
+2026-12-22T00:20:15Z START E11_mpi_80000_1024_np2.log
+2026-12-22T00:24:06Z END E11_mpi_80000_1024_np2.log exit=0 duration_s=231
+2026-12-22T00:24:06Z START E11_weak_113137_256_np2.log
+2026-12-22T00:30:56Z END E11_weak_113137_256_np2.log exit=0 duration_s=410
+2026-12-22T00:30:56Z START E11_weak_113137_1024_np2.log
+2026-12-22T00:38:53Z END E11_weak_113137_1024_np2.log exit=0 duration_s=477
+2026-12-22T00:38:53Z START E11_capacity_150000_256_np2.log
+2026-12-22T00:51:05Z END E11_capacity_150000_256_np2.log exit=0 duration_s=732
+2026-12-22T00:51:05Z START E11_capacity_150000_1024_np2.log
+2026-12-22T01:05:01Z END E11_capacity_150000_1024_np2.log exit=0 duration_s=836
+2026-12-22T01:05:01Z START E11_capacity_150000_256_np1.log
+2026-12-22T01:05:41Z END E11_capacity_150000_256_np1.log exit=1 duration_s=40
+2026-12-22T01:05:41Z PHASE_END 5_e11 duration_s=4802
+2026-12-22T01:05:41Z PHASE_START 6_m3
+2026-12-22T01:05:41Z START E11_m3_20000_256_nccl_c1.log
+2026-12-22T01:05:57Z END E11_m3_20000_256_nccl_c1.log exit=0 duration_s=16
+2026-12-22T01:05:57Z START E11_m3_20000_256_nccl_c1_bits.log
+2026-12-22T01:06:13Z END E11_m3_20000_256_nccl_c1_bits.log exit=0 duration_s=16
+2026-12-22T01:06:13Z START E11_m3_20000_256_nccl_c2.log
+2026-12-22T01:06:27Z END E11_m3_20000_256_nccl_c2.log exit=0 duration_s=14
+2026-12-22T01:06:27Z START E11_m3_20000_256_nccl_c2_bits.log
+2026-12-22T01:06:42Z END E11_m3_20000_256_nccl_c2_bits.log exit=0 duration_s=15
+2026-12-22T01:06:42Z START E11_m3_20000_256_nccl_c4.log
+2026-12-22T01:06:58Z END E11_m3_20000_256_nccl_c4.log exit=0 duration_s=16
+2026-12-22T01:06:58Z START E11_m3_20000_256_nccl_c4_bits.log
+2026-12-22T01:07:13Z END E11_m3_20000_256_nccl_c4_bits.log exit=0 duration_s=15
+2026-12-22T01:07:13Z START E11_m3_20000_256_mpi_c1.log
+2026-12-22T01:07:29Z END E11_m3_20000_256_mpi_c1.log exit=0 duration_s=16
+2026-12-22T01:07:29Z START E11_m3_20000_256_mpi_c1_bits.log
+2026-12-22T01:07:44Z END E11_m3_20000_256_mpi_c1_bits.log exit=0 duration_s=15
+2026-12-22T01:07:44Z START E11_m3_20000_256_mpi_c2.log
+2026-12-22T01:07:58Z END E11_m3_20000_256_mpi_c2.log exit=0 duration_s=14
+2026-12-22T01:07:58Z START E11_m3_20000_256_mpi_c2_bits.log
+2026-12-22T01:08:14Z END E11_m3_20000_256_mpi_c2_bits.log exit=0 duration_s=16
+2026-12-22T01:08:14Z START E11_m3_20000_256_mpi_c4.log
+2026-12-22T01:08:28Z END E11_m3_20000_256_mpi_c4.log exit=0 duration_s=14
+2026-12-22T01:08:28Z START E11_m3_20000_256_mpi_c4_bits.log
+2026-12-22T01:08:44Z END E11_m3_20000_256_mpi_c4_bits.log exit=0 duration_s=16
+2026-12-22T01:08:44Z START E11_m3_20000_1024_nccl_c1.log
+2026-12-22T01:09:01Z END E11_m3_20000_1024_nccl_c1.log exit=0 duration_s=17
+2026-12-22T01:09:01Z START E11_m3_20000_1024_nccl_c1_bits.log
+2026-12-22T01:09:19Z END E11_m3_20000_1024_nccl_c1_bits.log exit=0 duration_s=18
+2026-12-22T01:09:19Z START E11_m3_20000_1024_nccl_c2.log
+2026-12-22T01:09:36Z END E11_m3_20000_1024_nccl_c2.log exit=0 duration_s=17
+2026-12-22T01:09:36Z START E11_m3_20000_1024_nccl_c2_bits.log
+2026-12-22T01:09:52Z END E11_m3_20000_1024_nccl_c2_bits.log exit=0 duration_s=16
+2026-12-22T01:09:52Z START E11_m3_20000_1024_nccl_c4.log
+2026-12-22T01:10:08Z END E11_m3_20000_1024_nccl_c4.log exit=0 duration_s=16
+2026-12-22T01:10:08Z START E11_m3_20000_1024_nccl_c4_bits.log
+2026-12-22T01:10:24Z END E11_m3_20000_1024_nccl_c4_bits.log exit=0 duration_s=16
+2026-12-22T01:10:24Z START E11_m3_20000_1024_mpi_c1.log
+2026-12-22T01:10:41Z END E11_m3_20000_1024_mpi_c1.log exit=0 duration_s=17
+2026-12-22T01:10:41Z START E11_m3_20000_1024_mpi_c1_bits.log
+2026-12-22T01:10:57Z END E11_m3_20000_1024_mpi_c1_bits.log exit=0 duration_s=16
+2026-12-22T01:10:57Z START E11_m3_20000_1024_mpi_c2.log
+2026-12-22T01:11:13Z END E11_m3_20000_1024_mpi_c2.log exit=0 duration_s=16
+2026-12-22T01:11:13Z START E11_m3_20000_1024_mpi_c2_bits.log
+2026-12-22T01:11:29Z END E11_m3_20000_1024_mpi_c2_bits.log exit=0 duration_s=16
+2026-12-22T01:11:29Z START E11_m3_20000_1024_mpi_c4.log
+2026-12-22T01:11:45Z END E11_m3_20000_1024_mpi_c4.log exit=0 duration_s=16
+2026-12-22T01:11:45Z START E11_m3_20000_1024_mpi_c4_bits.log
+2026-12-22T01:12:00Z END E11_m3_20000_1024_mpi_c4_bits.log exit=0 duration_s=15
+2026-12-22T01:12:00Z START E11_m3_20000_2048_nccl_c1.log
+2026-12-22T01:12:20Z END E11_m3_20000_2048_nccl_c1.log exit=0 duration_s=20
+2026-12-22T01:12:20Z START E11_m3_20000_2048_nccl_c1_bits.log
+2026-12-22T01:12:40Z END E11_m3_20000_2048_nccl_c1_bits.log exit=0 duration_s=20
+2026-12-22T01:12:40Z START E11_m3_20000_2048_nccl_c2.log
+2026-12-22T01:12:59Z END E11_m3_20000_2048_nccl_c2.log exit=0 duration_s=19
+2026-12-22T01:12:59Z START E11_m3_20000_2048_nccl_c2_bits.log
+2026-12-22T01:13:17Z END E11_m3_20000_2048_nccl_c2_bits.log exit=0 duration_s=18
+2026-12-22T01:13:17Z START E11_m3_20000_2048_nccl_c4.log
+2026-12-22T01:13:35Z END E11_m3_20000_2048_nccl_c4.log exit=0 duration_s=18
+2026-12-22T01:13:35Z START E11_m3_20000_2048_nccl_c4_bits.log
+2026-12-22T01:13:52Z END E11_m3_20000_2048_nccl_c4_bits.log exit=0 duration_s=17
+2026-12-22T01:13:52Z START E11_m3_20000_2048_mpi_c1.log
+2026-12-22T01:14:11Z END E11_m3_20000_2048_mpi_c1.log exit=0 duration_s=19
+2026-12-22T01:14:11Z START E11_m3_20000_2048_mpi_c1_bits.log
+2026-12-22T01:14:30Z END E11_m3_20000_2048_mpi_c1_bits.log exit=0 duration_s=19
+2026-12-22T01:14:30Z START E11_m3_20000_2048_mpi_c2.log
+2026-12-22T01:14:47Z END E11_m3_20000_2048_mpi_c2.log exit=0 duration_s=17
+2026-12-22T01:14:47Z START E11_m3_20000_2048_mpi_c2_bits.log
+2026-12-22T01:15:04Z END E11_m3_20000_2048_mpi_c2_bits.log exit=0 duration_s=17
+2026-12-22T01:15:04Z START E11_m3_20000_2048_mpi_c4.log
+2026-12-22T01:15:21Z END E11_m3_20000_2048_mpi_c4.log exit=0 duration_s=17
+2026-12-22T01:15:21Z START E11_m3_20000_2048_mpi_c4_bits.log
+2026-12-22T01:15:38Z END E11_m3_20000_2048_mpi_c4_bits.log exit=0 duration_s=17
+2026-12-22T01:15:38Z START E11_m3_80000_256_nccl_c1.log
+2026-12-22T01:18:59Z END E11_m3_80000_256_nccl_c1.log exit=0 duration_s=201
+2026-12-22T01:18:59Z START E11_m3_80000_256_nccl_c1_bits.log
+2026-12-22T01:22:21Z END E11_m3_80000_256_nccl_c1_bits.log exit=0 duration_s=202
+2026-12-22T01:22:21Z START E11_m3_80000_256_nccl_c2.log
+2026-12-22T01:25:40Z END E11_m3_80000_256_nccl_c2.log exit=0 duration_s=199
+2026-12-22T01:25:40Z START E11_m3_80000_256_nccl_c2_bits.log
+2026-12-22T01:28:59Z END E11_m3_80000_256_nccl_c2_bits.log exit=0 duration_s=199
+2026-12-22T01:28:59Z START E11_m3_80000_256_nccl_c4.log
+2026-12-22T01:32:22Z END E11_m3_80000_256_nccl_c4.log exit=0 duration_s=203
+2026-12-22T01:32:22Z START E11_m3_80000_256_nccl_c4_bits.log
+2026-12-22T01:35:41Z END E11_m3_80000_256_nccl_c4_bits.log exit=0 duration_s=199
+2026-12-22T01:35:41Z START E11_m3_80000_256_mpi_c1.log
+2026-12-22T01:38:59Z END E11_m3_80000_256_mpi_c1.log exit=0 duration_s=198
+2026-12-22T01:38:59Z START E11_m3_80000_256_mpi_c1_bits.log
+2026-12-22T01:42:17Z END E11_m3_80000_256_mpi_c1_bits.log exit=0 duration_s=198
+2026-12-22T01:42:17Z START E11_m3_80000_256_mpi_c2.log
+2026-12-22T01:45:33Z END E11_m3_80000_256_mpi_c2.log exit=0 duration_s=196
+2026-12-22T01:45:33Z START E11_m3_80000_256_mpi_c2_bits.log
+2026-12-22T01:48:51Z END E11_m3_80000_256_mpi_c2_bits.log exit=0 duration_s=198
+2026-12-22T01:48:51Z START E11_m3_80000_256_mpi_c4.log
+2026-12-22T01:52:16Z END E11_m3_80000_256_mpi_c4.log exit=0 duration_s=205
+2026-12-22T01:52:16Z START E11_m3_80000_256_mpi_c4_bits.log
+2026-12-22T01:55:36Z END E11_m3_80000_256_mpi_c4_bits.log exit=0 duration_s=200
+2026-12-22T01:55:36Z START E11_m3_80000_1024_nccl_c1.log
+2026-12-22T01:59:27Z END E11_m3_80000_1024_nccl_c1.log exit=0 duration_s=231
+2026-12-22T01:59:27Z START E11_m3_80000_1024_nccl_c1_bits.log
+2026-12-22T02:03:16Z END E11_m3_80000_1024_nccl_c1_bits.log exit=0 duration_s=229
+2026-12-22T02:03:16Z START E11_m3_80000_1024_nccl_c2.log
+2026-12-22T02:06:55Z END E11_m3_80000_1024_nccl_c2.log exit=0 duration_s=219
+2026-12-22T02:06:55Z START E11_m3_80000_1024_nccl_c2_bits.log
+2026-12-22T02:10:32Z END E11_m3_80000_1024_nccl_c2_bits.log exit=0 duration_s=217
+2026-12-22T02:10:32Z START E11_m3_80000_1024_nccl_c4.log
+2026-12-22T02:14:08Z END E11_m3_80000_1024_nccl_c4.log exit=0 duration_s=216
+2026-12-22T02:14:08Z START E11_m3_80000_1024_nccl_c4_bits.log
+2026-12-22T02:17:44Z END E11_m3_80000_1024_nccl_c4_bits.log exit=0 duration_s=216
+2026-12-22T02:17:44Z START E11_m3_80000_1024_mpi_c1.log
+2026-12-22T02:21:32Z END E11_m3_80000_1024_mpi_c1.log exit=0 duration_s=228
+2026-12-22T02:21:32Z START E11_m3_80000_1024_mpi_c1_bits.log
+2026-12-22T02:25:18Z END E11_m3_80000_1024_mpi_c1_bits.log exit=0 duration_s=226
+2026-12-22T02:25:18Z START E11_m3_80000_1024_mpi_c2.log
+2026-12-22T02:28:55Z END E11_m3_80000_1024_mpi_c2.log exit=0 duration_s=217
+2026-12-22T02:28:55Z START E11_m3_80000_1024_mpi_c2_bits.log
+2026-12-22T02:32:32Z END E11_m3_80000_1024_mpi_c2_bits.log exit=0 duration_s=217
+2026-12-22T02:32:33Z START E11_m3_80000_1024_mpi_c4.log
+2026-12-22T02:36:08Z END E11_m3_80000_1024_mpi_c4.log exit=0 duration_s=216
+2026-12-22T02:36:08Z START E11_m3_80000_1024_mpi_c4_bits.log
+2026-12-22T02:39:42Z END E11_m3_80000_1024_mpi_c4_bits.log exit=0 duration_s=214
+2026-12-22T02:39:42Z START E11_m3_80000_2048_nccl_c1.log
+2026-12-22T02:44:09Z END E11_m3_80000_2048_nccl_c1.log exit=0 duration_s=267
+2026-12-22T02:44:09Z START E11_m3_80000_2048_nccl_c1_bits.log
+2026-12-22T02:48:37Z END E11_m3_80000_2048_nccl_c1_bits.log exit=0 duration_s=268
+2026-12-22T02:48:37Z START E11_m3_80000_2048_nccl_c2.log
+2026-12-22T02:52:44Z END E11_m3_80000_2048_nccl_c2.log exit=0 duration_s=247
+2026-12-22T02:52:44Z START E11_m3_80000_2048_nccl_c2_bits.log
+2026-12-22T02:56:53Z END E11_m3_80000_2048_nccl_c2_bits.log exit=0 duration_s=249
+2026-12-22T02:56:53Z START E11_m3_80000_2048_nccl_c4.log
+2026-12-22T03:00:52Z END E11_m3_80000_2048_nccl_c4.log exit=0 duration_s=239
+2026-12-22T03:00:52Z START E11_m3_80000_2048_nccl_c4_bits.log
+2026-12-22T03:04:50Z END E11_m3_80000_2048_nccl_c4_bits.log exit=0 duration_s=238
+2026-12-22T03:04:50Z START E11_m3_80000_2048_mpi_c1.log
+2026-12-22T03:09:21Z END E11_m3_80000_2048_mpi_c1.log exit=0 duration_s=271
+2026-12-22T03:09:21Z START E11_m3_80000_2048_mpi_c1_bits.log
+2026-12-22T03:13:46Z END E11_m3_80000_2048_mpi_c1_bits.log exit=0 duration_s=265
+2026-12-22T03:13:46Z START E11_m3_80000_2048_mpi_c2.log
+2026-12-22T03:17:51Z END E11_m3_80000_2048_mpi_c2.log exit=0 duration_s=245
+2026-12-22T03:17:51Z START E11_m3_80000_2048_mpi_c2_bits.log
+2026-12-22T03:21:55Z END E11_m3_80000_2048_mpi_c2_bits.log exit=0 duration_s=244
+2026-12-22T03:21:56Z START E11_m3_80000_2048_mpi_c4.log
+2026-12-22T03:25:51Z END E11_m3_80000_2048_mpi_c4.log exit=0 duration_s=235
+2026-12-22T03:25:51Z START E11_m3_80000_2048_mpi_c4_bits.log
+2026-12-22T03:29:49Z END E11_m3_80000_2048_mpi_c4_bits.log exit=0 duration_s=238
+2026-12-22T03:29:49Z PHASE_END 6_m3 duration_s=8648
+2026-12-22T03:29:49Z PHASE_START 7_long
+2026-12-22T03:29:49Z START E11_long_20000_64_np1.log
+2026-12-22T03:30:24Z END E11_long_20000_64_np1.log exit=0 duration_s=35
+2026-12-22T03:30:24Z START E11_long_20000_64_np2.log
+2026-12-22T03:31:01Z END E11_long_20000_64_np2.log exit=0 duration_s=37
+2026-12-22T03:31:01Z START E11_long_20000_256_np1.log
+2026-12-22T03:31:34Z END E11_long_20000_256_np1.log exit=0 duration_s=33
+2026-12-22T03:31:34Z START E11_long_20000_256_np2.log
+2026-12-22T03:32:07Z END E11_long_20000_256_np2.log exit=0 duration_s=33
+2026-12-22T03:32:07Z START E11_long_20000_1024_np1.log
+2026-12-22T03:32:42Z END E11_long_20000_1024_np1.log exit=0 duration_s=35
+2026-12-22T03:32:42Z START E11_long_20000_1024_np2.log
+2026-12-22T03:33:14Z END E11_long_20000_1024_np2.log exit=0 duration_s=32
+2026-12-22T03:33:14Z PHASE_END 7_long duration_s=205
+2026-12-22T03:33:15Z PHASE_START 8_p2p
+2026-12-22T03:33:15Z START 8_perf_p2p.log
+2026-12-22T03:33:27Z END 8_perf_p2p.log exit=0 duration_s=12
+2026-12-22T03:33:27Z START E11_p2p_80000_1024_m2_nccl.log
+2026-12-22T03:37:11Z END E11_p2p_80000_1024_m2_nccl.log exit=0 duration_s=224
+2026-12-22T03:37:11Z START E11_p2p_80000_1024_m3_nccl_c4_bits.log
+2026-12-22T03:40:46Z END E11_p2p_80000_1024_m3_nccl_c4_bits.log exit=0 duration_s=215
+2026-12-22T03:40:46Z PHASE_END 8_p2p duration_s=452
+2026-12-22T03:40:46Z PHASE_START 9_analysis
+2026-12-22T03:40:46Z START 9_analysis.log
+2026-12-22T03:40:47Z END 9_analysis.log exit=1 duration_s=1
+2026-12-22T03:40:47Z PHASE_END 9_analysis duration_s=1
+2026-12-22T03:40:47Z PHASE_START 10_e4t4
+2026-12-22T03:40:47Z START e4t4/runs/dense_n8000_s1/g1_probe.csv try 1
+2026-12-22T03:40:48Z START e4t4/runs/dense_n8000_s1/g1_R1.csv try 1
+2026-12-22T03:40:59Z START e4t4/runs/dense_n8000_s1/g1_R2.csv try 1
+2026-12-22T03:41:15Z START e4t4/runs/dense_n8000_s1/g1_R4.csv try 1
+2026-12-22T03:41:32Z START e4t4/runs/dense_n8000_s1/g1_R8.csv try 1
+2026-12-22T03:41:49Z START e4t4/runs/dense_n8000_s1/g1_R16.csv try 1
+2026-12-22T03:42:03Z START e4t4/runs/dense_n8000_s1/g1_R32.csv try 1
+2026-12-22T03:42:21Z START e4t4/runs/dense_n8000_s1/g1_R64.csv try 1
+2026-12-22T03:42:42Z START e4t4/runs/dense_n8000_s1/g1_R128.csv try 1
+2026-12-22T03:42:59Z START e4t4/runs/dense_n8000_s1/g1_R256.csv try 1
+2026-12-22T03:43:16Z START e4t4/runs/dense_n8000_s1/g1_R512.csv try 1
+2026-12-22T03:43:32Z START e4t4/runs/dense_n8000_s1/g1_R1024.csv try 1
+2026-12-22T03:43:52Z START e4t4/runs/dense_n8000_s1/g1_R2048.csv try 1
+2026-12-22T03:44:08Z START e4t4/runs/dense_n8000_s1/g2_probe.csv try 1
+2026-12-22T03:44:10Z START e4t4/runs/dense_n8000_s1/g2_R1.csv try 1
+2026-12-22T03:44:27Z START e4t4/runs/dense_n8000_s1/g2_R2.csv try 1
+2026-12-22T03:44:43Z START e4t4/runs/dense_n8000_s1/g2_R4.csv try 1
+2026-12-22T03:44:59Z START e4t4/runs/dense_n8000_s1/g2_R8.csv try 1
+2026-12-22T03:45:14Z START e4t4/runs/dense_n8000_s1/g2_R16.csv try 1
+2026-12-22T03:45:30Z START e4t4/runs/dense_n8000_s1/g2_R32.csv try 1
+2026-12-22T03:45:46Z START e4t4/runs/dense_n8000_s1/g2_R64.csv try 1
+2026-12-22T03:46:03Z START e4t4/runs/dense_n8000_s1/g2_R128.csv try 1
+2026-12-22T03:46:22Z START e4t4/runs/dense_n8000_s1/g2_R256.csv try 1
+2026-12-22T03:46:41Z START e4t4/runs/dense_n8000_s1/g2_R512.csv try 1
+2026-12-22T03:46:57Z START e4t4/runs/dense_n8000_s1/g2_R1024.csv try 1
+2026-12-22T03:47:14Z START e4t4/runs/dense_n8000_s1/g2_R2048.csv try 1
+2026-12-22T03:47:31Z START e4t4/runs/dense_n8000_s1/g3b_probe.csv try 1
+2026-12-22T03:47:32Z START e4t4/runs/dense_n8000_s1/g3b_R1.csv try 1
+2026-12-22T03:47:50Z START e4t4/runs/dense_n8000_s1/g3b_R2.csv try 1
+2026-12-22T03:48:06Z START e4t4/runs/dense_n8000_s1/g3b_R4.csv try 1
+2026-12-22T03:48:22Z START e4t4/runs/dense_n8000_s1/g3b_R8.csv try 1
+2026-12-22T03:48:39Z START e4t4/runs/dense_n8000_s1/g3b_R16.csv try 1
+2026-12-22T03:48:55Z START e4t4/runs/dense_n8000_s1/g3b_R32.csv try 1
+2026-12-22T03:49:11Z START e4t4/runs/dense_n8000_s1/g3b_R64.csv try 1
+2026-12-22T03:49:28Z START e4t4/runs/dense_n8000_s1/g3b_R128.csv try 1
+2026-12-22T03:49:53Z START e4t4/runs/dense_n8000_s1/g3b_R256.csv try 1
+2026-12-22T03:50:09Z START e4t4/runs/dense_n8000_s1/g3b_R512.csv try 1
+2026-12-22T03:50:28Z START e4t4/runs/dense_n8000_s1/g3b_R1024.csv try 1
+2026-12-22T03:50:49Z START e4t4/runs/dense_n8000_s1/g3b_R2048.csv try 1
+2026-12-22T03:51:12Z START e4t4/runs/dense_n8000_s1/g4b1_probe.csv try 1
+2026-12-22T03:51:14Z START e4t4/runs/dense_n8000_s1/g4b1_R1.csv try 1
+2026-12-22T03:51:33Z START e4t4/runs/dense_n8000_s1/g4b1_R2.csv try 1
+2026-12-22T03:51:48Z START e4t4/runs/dense_n8000_s1/g4b1_R4.csv try 1
+2026-12-22T03:52:04Z START e4t4/runs/dense_n8000_s1/g4b1_R8.csv try 1
+2026-12-22T03:52:19Z START e4t4/runs/dense_n8000_s1/g4b1_R16.csv try 1
+2026-12-22T03:52:35Z START e4t4/runs/dense_n8000_s1/g4b1_R32.csv try 1
+2026-12-22T03:52:52Z START e4t4/runs/dense_n8000_s1/g4b1_R64.csv try 1
+2026-12-22T03:53:14Z START e4t4/runs/dense_n8000_s1/g4b1_R128.csv try 1
+2026-12-22T03:53:30Z START e4t4/runs/dense_n8000_s1/g4b1_R256.csv try 1
+2026-12-22T03:53:46Z START e4t4/runs/dense_n8000_s1/g4b1_R512.csv try 1
+2026-12-22T03:54:02Z START e4t4/runs/dense_n8000_s1/g4b1_R1024.csv try 1
+2026-12-22T03:54:18Z START e4t4/runs/dense_n8000_s1/g4b1_R2048.csv try 1
+2026-12-22T03:54:34Z START e4t4/runs/dense_n8000_s1/g9_probe.csv try 1
+2026-12-22T03:54:36Z START e4t4/runs/dense_n8000_s1/g9_R1.csv try 1
+2026-12-22T03:54:51Z START e4t4/runs/dense_n8000_s1/g9_R2.csv try 1
+2026-12-22T03:55:06Z START e4t4/runs/dense_n8000_s1/g9_R4.csv try 1
+2026-12-22T03:55:22Z START e4t4/runs/dense_n8000_s1/g9_R8.csv try 1
+2026-12-22T03:55:37Z START e4t4/runs/dense_n8000_s1/g9_R16.csv try 1
+2026-12-22T03:55:53Z START e4t4/runs/dense_n8000_s1/g9_R32.csv try 1
+2026-12-22T03:56:10Z START e4t4/runs/dense_n8000_s1/g9_R64.csv try 1
+2026-12-22T03:56:29Z START e4t4/runs/dense_n8000_s1/g9_R128.csv try 1
+2026-12-22T03:56:47Z START e4t4/runs/dense_n8000_s1/g9_R256.csv try 1
+2026-12-22T03:57:02Z START e4t4/runs/dense_n8000_s1/g9_R512.csv try 1
+2026-12-22T03:57:19Z START e4t4/runs/dense_n8000_s1/g9_R1024.csv try 1
+2026-12-22T03:57:35Z START e4t4/runs/dense_n8000_s1/g9_R2048.csv try 1
+2026-12-22T03:57:51Z START e4t4/runs/dense_n8000_s1/g6-fp16_probe.csv try 1
+2026-12-22T03:57:53Z START e4t4/runs/dense_n8000_s1/g6-fp16_R1.csv try 1
+2026-12-22T03:58:23Z START e4t4/runs/dense_n8000_s1/g6-fp16_R2.csv try 1
+2026-12-22T03:58:36Z START e4t4/runs/dense_n8000_s1/g6-fp16_R4.csv try 1
+2026-12-22T03:58:53Z START e4t4/runs/dense_n8000_s1/g6-fp16_R8.csv try 1
+2026-12-22T03:59:10Z START e4t4/runs/dense_n8000_s1/g6-fp16_R16.csv try 1
+2026-12-22T03:59:28Z START e4t4/runs/dense_n8000_s1/g6-fp16_R32.csv try 1
+2026-12-22T03:59:47Z START e4t4/runs/dense_n8000_s1/g6-fp16_R64.csv try 1
+2026-12-22T04:00:03Z START e4t4/runs/dense_n8000_s1/g6-fp16_R128.csv try 1
+2026-12-22T04:00:24Z START e4t4/runs/dense_n8000_s1/g6-fp16_R256.csv try 1
+2026-12-22T04:00:43Z START e4t4/runs/dense_n8000_s1/g6-fp16_R512.csv try 1
+2026-12-22T04:01:02Z START e4t4/runs/dense_n8000_s1/g6-fp16_R1024.csv try 1
+2026-12-22T04:01:19Z START e4t4/runs/dense_n8000_s1/g6-fp16_R2048.csv try 1
+2026-12-22T04:01:36Z START e4t4/runs/dense_n20000_s1/g1_probe.csv try 1
+2026-12-22T04:01:39Z START e4t4/runs/dense_n20000_s1/g1_R1.csv try 1
+2026-12-22T04:02:05Z START e4t4/runs/dense_n20000_s1/g1_R2.csv try 1
+2026-12-22T04:02:34Z START e4t4/runs/dense_n20000_s1/g1_R4.csv try 1
+2026-12-22T04:02:59Z START e4t4/runs/dense_n20000_s1/g1_R8.csv try 1
+2026-12-22T04:03:29Z START e4t4/runs/dense_n20000_s1/g1_R16.csv try 1
+2026-12-22T04:03:54Z START e4t4/runs/dense_n20000_s1/g1_R32.csv try 1
+2026-12-22T04:04:21Z START e4t4/runs/dense_n20000_s1/g1_R64.csv try 1
+2026-12-22T04:04:53Z START e4t4/runs/dense_n20000_s1/g1_R128.csv try 1
+2026-12-22T04:05:22Z START e4t4/runs/dense_n20000_s1/g1_R256.csv try 1
+2026-12-22T04:05:51Z START e4t4/runs/dense_n20000_s1/g1_R512.csv try 1
+2026-12-22T04:06:20Z START e4t4/runs/dense_n20000_s1/g1_R1024.csv try 1
+2026-12-22T04:07:03Z START e4t4/runs/dense_n20000_s1/g1_R2048.csv try 1
+2026-12-22T04:08:13Z START e4t4/runs/dense_n20000_s1/g2_probe.csv try 1
+2026-12-22T04:08:16Z START e4t4/runs/dense_n20000_s1/g2_R1.csv try 1
+2026-12-22T04:08:43Z START e4t4/runs/dense_n20000_s1/g2_R2.csv try 1
+2026-12-22T04:09:09Z START e4t4/runs/dense_n20000_s1/g2_R4.csv try 1
+2026-12-22T04:09:33Z START e4t4/runs/dense_n20000_s1/g2_R8.csv try 1
+2026-12-22T04:09:58Z START e4t4/runs/dense_n20000_s1/g2_R16.csv try 1
+2026-12-22T04:10:24Z START e4t4/runs/dense_n20000_s1/g2_R32.csv try 1
+2026-12-22T04:10:48Z START e4t4/runs/dense_n20000_s1/g2_R64.csv try 1
+2026-12-22T04:11:14Z START e4t4/runs/dense_n20000_s1/g2_R128.csv try 1
+2026-12-22T04:11:42Z START e4t4/runs/dense_n20000_s1/g2_R256.csv try 1
+2026-12-22T04:12:11Z START e4t4/runs/dense_n20000_s1/g2_R512.csv try 1
+2026-12-22T04:12:38Z START e4t4/runs/dense_n20000_s1/g2_R1024.csv try 1
+2026-12-22T04:13:07Z START e4t4/runs/dense_n20000_s1/g2_R2048.csv try 1
+2026-12-22T04:13:40Z START e4t4/runs/dense_n20000_s1/g3b_probe.csv try 1
+2026-12-22T04:13:43Z START e4t4/runs/dense_n20000_s1/g3b_R1.csv try 1
+2026-12-22T04:14:10Z START e4t4/runs/dense_n20000_s1/g3b_R2.csv try 1
+2026-12-22T04:14:35Z START e4t4/runs/dense_n20000_s1/g3b_R4.csv try 1
+2026-12-22T04:15:02Z START e4t4/runs/dense_n20000_s1/g3b_R8.csv try 1
+2026-12-22T04:15:28Z START e4t4/runs/dense_n20000_s1/g3b_R16.csv try 1
+2026-12-22T04:15:54Z START e4t4/runs/dense_n20000_s1/g3b_R32.csv try 1
+2026-12-22T04:16:19Z START e4t4/runs/dense_n20000_s1/g3b_R64.csv try 1
+2026-12-22T04:16:48Z START e4t4/runs/dense_n20000_s1/g3b_R128.csv try 1
+2026-12-22T04:17:26Z START e4t4/runs/dense_n20000_s1/g3b_R256.csv try 1
+2026-12-22T04:17:58Z START e4t4/runs/dense_n20000_s1/g3b_R512.csv try 1
+2026-12-22T04:18:38Z START e4t4/runs/dense_n20000_s1/g3b_R1024.csv try 1
+2026-12-22T04:19:31Z START e4t4/runs/dense_n20000_s1/g3b_R2048.csv try 1
+2026-12-22T04:21:00Z START e4t4/runs/dense_n20000_s1/g4b1_probe.csv try 1
+2026-12-22T04:21:03Z START e4t4/runs/dense_n20000_s1/g4b1_R1.csv try 1
+2026-12-22T04:21:28Z START e4t4/runs/dense_n20000_s1/g4b1_R2.csv try 1
+2026-12-22T04:21:56Z START e4t4/runs/dense_n20000_s1/g4b1_R4.csv try 1
+2026-12-22T04:22:24Z START e4t4/runs/dense_n20000_s1/g4b1_R8.csv try 1
+2026-12-22T04:22:52Z START e4t4/runs/dense_n20000_s1/g4b1_R16.csv try 1
+2026-12-22T04:23:21Z START e4t4/runs/dense_n20000_s1/g4b1_R32.csv try 1
+2026-12-22T04:23:51Z START e4t4/runs/dense_n20000_s1/g4b1_R64.csv try 1
+2026-12-22T04:24:26Z START e4t4/runs/dense_n20000_s1/g4b1_R128.csv try 1
+2026-12-22T04:24:57Z START e4t4/runs/dense_n20000_s1/g4b1_R256.csv try 1
+2026-12-22T04:25:27Z START e4t4/runs/dense_n20000_s1/g4b1_R512.csv try 1
+2026-12-22T04:25:58Z START e4t4/runs/dense_n20000_s1/g4b1_R1024.csv try 1
+2026-12-22T04:26:29Z START e4t4/runs/dense_n20000_s1/g4b1_R2048.csv try 1
+2026-12-22T04:27:03Z START e4t4/runs/dense_n20000_s1/g9_probe.csv try 1
+2026-12-22T04:27:06Z START e4t4/runs/dense_n20000_s1/g9_R1.csv try 1
+2026-12-22T04:27:30Z START e4t4/runs/dense_n20000_s1/g9_R2.csv try 1
+2026-12-22T04:27:58Z START e4t4/runs/dense_n20000_s1/g9_R4.csv try 1
+2026-12-22T04:28:26Z START e4t4/runs/dense_n20000_s1/g9_R8.csv try 1
+2026-12-22T04:28:55Z START e4t4/runs/dense_n20000_s1/g9_R16.csv try 1
+2026-12-22T04:29:25Z START e4t4/runs/dense_n20000_s1/g9_R32.csv try 1
+2026-12-22T04:29:55Z START e4t4/runs/dense_n20000_s1/g9_R64.csv try 1
+2026-12-22T04:30:25Z START e4t4/runs/dense_n20000_s1/g9_R128.csv try 1
+2026-12-22T04:30:59Z START e4t4/runs/dense_n20000_s1/g9_R256.csv try 1
+2026-12-22T04:31:30Z START e4t4/runs/dense_n20000_s1/g9_R512.csv try 1
+2026-12-22T04:32:00Z START e4t4/runs/dense_n20000_s1/g9_R1024.csv try 1
+2026-12-22T04:32:31Z START e4t4/runs/dense_n20000_s1/g9_R2048.csv try 1
+2026-12-22T04:33:03Z START e4t4/runs/dense_n20000_s1/g6-fp16_probe.csv try 1
+2026-12-22T04:33:08Z START e4t4/runs/dense_n20000_s1/g6-fp16_R1.csv try 1
+2026-12-22T04:33:42Z START e4t4/runs/dense_n20000_s1/g6-fp16_R2.csv try 1
+2026-12-22T04:34:08Z START e4t4/runs/dense_n20000_s1/g6-fp16_R4.csv try 1
+2026-12-22T04:34:42Z START e4t4/runs/dense_n20000_s1/g6-fp16_R8.csv try 1
+2026-12-22T04:35:16Z START e4t4/runs/dense_n20000_s1/g6-fp16_R16.csv try 1
+2026-12-22T04:35:50Z START e4t4/runs/dense_n20000_s1/g6-fp16_R32.csv try 1
+2026-12-22T04:36:28Z START e4t4/runs/dense_n20000_s1/g6-fp16_R64.csv try 1
+2026-12-22T04:37:00Z START e4t4/runs/dense_n20000_s1/g6-fp16_R128.csv try 1
+2026-12-22T04:37:35Z START e4t4/runs/dense_n20000_s1/g6-fp16_R256.csv try 1
+2026-12-22T04:38:12Z START e4t4/runs/dense_n20000_s1/g6-fp16_R512.csv try 1
+2026-12-22T04:38:47Z START e4t4/runs/dense_n20000_s1/g6-fp16_R1024.csv try 1
+2026-12-22T04:39:24Z START e4t4/runs/dense_n20000_s1/g6-fp16_R2048.csv try 1
+2026-12-22T04:40:01Z START bench_bandwidth_2.log
+2026-12-22T04:41:18Z END bench_bandwidth_2.log exit=0 duration_s=77
+2026-12-22T04:41:18Z START bench_compute_2.log
+2026-12-22T04:41:29Z END bench_compute_2.log exit=0 duration_s=11
+2026-12-22T04:41:29Z PHASE_END 10_e4t4 duration_s=3642
+2026-12-22T04:41:29Z PHASE_START 11_analysis_e4t4
+2026-12-22T04:41:29Z START 11_analysis_e4t4.log
+2026-12-22T04:41:33Z END 11_analysis_e4t4.log exit=0 duration_s=4
+2026-12-22T04:41:34Z PHASE_END 11_analysis_e4t4 duration_s=5
+2026-12-22T04:41:34Z PHASE_START 12_finalize
+2026-12-22T04:41:34Z PHASE_END 12_finalize duration_s=0

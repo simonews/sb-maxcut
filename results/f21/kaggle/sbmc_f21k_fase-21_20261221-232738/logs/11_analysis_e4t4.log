@@ -1,0 +1,35 @@
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+ROOF dram_read start=272.5 end=272.5 ratio=1
+ROOF l2_read start=244.5 end=244.1 ratio=0.9981
+ROOF ffma start=7157 end=7152 ratio=0.9993
+ROOF imma start=8.526e+04 end=8.415e+04 ratio=0.987
+ROOF hmma start=4.774e+04 end=4.737e+04 ratio=0.9922
+ROOF popc start=5.056e+04 end=5.023e+04 ratio=0.9936
+ROOF bmma start=9.818e+05 end=9.716e+05 ratio=0.9897
+WINNER dense_n8000_s1 R=1-2048 g9
+WINNER dense_n20000_s1 R=1-2048 g9
+CROSS dense_n8000_s1 g4b1 g2 R*=always_a
+CROSS dense_n8000_s1 g9 g2 R*=always_a
+CROSS dense_n8000_s1 g9 g4b1 R*=always_a
+CROSS dense_n8000_s1 g3b g2 R*=always_b
+CROSS dense_n8000_s1 g2 g1 R*=always_a
+CROSS dense_n20000_s1 g4b1 g2 R*=always_a
+CROSS dense_n20000_s1 g9 g2 R*=always_a
+CROSS dense_n20000_s1 g9 g4b1 R*=always_a
+CROSS dense_n20000_s1 g3b g2 R*=always_b
+CROSS dense_n20000_s1 g2 g1 R*=always_a
+FRACTION dense_n8000_s1 g1 R=1 0.951 R=2048 0.5148 roof=ffma
+FRACTION dense_n8000_s1 g2 R=1 0.6218 R=2048 0.333 roof=imma
+FRACTION dense_n8000_s1 g3b R=1 0.3817 R=2048 0.1352 roof=imma
+FRACTION dense_n8000_s1 g4b1 R=1 0.1779 R=2048 0.6014 roof=popc
+FRACTION dense_n8000_s1 g9 R=1 0.4455 R=2048 0.495 roof=bmma
+FRACTION dense_n8000_s1 g6-fp16 R=1 0.5813 R=2048 0.4531 roof=hmma
+FRACTION dense_n20000_s1 g1 R=1 0.9768 R=2048 0.5201 roof=ffma
+FRACTION dense_n20000_s1 g2 R=1 0.5926 R=2048 0.3513 roof=imma
+FRACTION dense_n20000_s1 g3b R=1 0.3845 R=2048 0.1248 roof=imma
+FRACTION dense_n20000_s1 g4b1 R=1 0.1916 R=2048 0.6438 roof=popc
+FRACTION dense_n20000_s1 g9 R=1 0.4212 R=2048 0.2605 roof=bmma
+FRACTION dense_n20000_s1 g6-fp16 R=1 0.3259 R=2048 0.3918 roof=hmma
+CLOCK median=865.2 p5=427 low_points=62 temp_max=81 power_median=65.01
+E4T4_DONE

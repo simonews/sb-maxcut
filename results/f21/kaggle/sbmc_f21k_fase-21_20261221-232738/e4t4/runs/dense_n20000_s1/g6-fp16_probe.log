@@ -1,0 +1,1 @@
+sbmc_run: g6-fp16 call=1 replicas=1 product=lt_fp16 candidates=8 chosen=0 tuning_ms=125.497 algorithm=id=13 tile=0 splitk=1 stages=0

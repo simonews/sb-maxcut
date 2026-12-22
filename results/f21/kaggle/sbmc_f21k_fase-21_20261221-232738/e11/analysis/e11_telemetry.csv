@@ -1,0 +1,3 @@
+gpu,samples,ignored,sm_mhz,max_temp_c,power_w
+0,17564,0,585.0,82.0,34.21
+1,17564,0,585.0,83.0,27.83

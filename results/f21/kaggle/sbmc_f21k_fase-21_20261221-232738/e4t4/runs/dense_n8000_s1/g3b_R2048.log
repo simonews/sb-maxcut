@@ -1,0 +1,6 @@
+sbmc_run: g3b call=1 replicas=2048 product=wmma_fused candidates=10 chosen=8 tuning_ms=1475.261 algorithm=64x128x64s3p
+sbmc_run: g3b call=2 replicas=2048 product=wmma_fused candidates=10 chosen=8 tuning_ms=1480.993 algorithm=64x128x64s3p
+sbmc_run: g3b call=3 replicas=2048 product=wmma_fused candidates=10 chosen=8 tuning_ms=1480.810 algorithm=64x128x64s3p
+sbmc_run: g3b call=4 replicas=2048 product=wmma_fused candidates=10 chosen=8 tuning_ms=1480.363 algorithm=64x128x64s3p
+sbmc_run: g3b call=5 replicas=2048 product=wmma_fused candidates=10 chosen=8 tuning_ms=1475.347 algorithm=64x128x64s3p
+sbmc_run: g3b call=6 replicas=2048 product=wmma_fused candidates=10 chosen=8 tuning_ms=1477.600 algorithm=64x128x64s3p
