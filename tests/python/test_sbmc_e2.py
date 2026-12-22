@@ -166,6 +166,14 @@ def grid_campaign(sc, work: Path, name: str, grid: dict) -> Path:
     return toml
 
 
+def filtered_stderr(text: str) -> str:
+    """Ignore only the two known Kaggle sitecustomize diagnostic lines."""
+    ignored = {"Error in sitecustomize; set PYTHONVERBOSE for traceback:",
+               "ModuleNotFoundError: No module named 'wrapt'"}
+    return "".join(line for line in text.splitlines(keepends=True)
+                   if line.rstrip("\r\n") not in ignored)
+
+
 def read(path: Path) -> list[dict[str, str]]:
     with open(path, newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
@@ -432,7 +440,8 @@ def main() -> int:
     result = compare(work / "now_same.toml", "does_not_exist")
     report.check("--previous with a missing folder: exit 1, a message that names the file",
                  result.returncode == 1 and "e2_summary.csv" in result.stderr
-                 and result.stderr.startswith("sbmc_e2: "), f"{result.returncode}: "
+                 and filtered_stderr(result.stderr).startswith("sbmc_e2: "),
+                 f"{result.returncode}: "
                  f"{result.stderr.strip()[:200]}")
 
     # A phase 11 selected.csv (21 columns, without grid_edge) is still read by sbmc_g5.py.

@@ -61,6 +61,7 @@ VARIANTS = dict(g2="g2", strong="m2-nccl", m1="m1-g2", mpi="m2-mpi",
                 weak="m2-nccl", capacity="m2-nccl")
 NEW_GROUPS = ("m3", "long", "p2p")
 M3_VARIANT = re.compile(r"m3-(nccl|mpi)-c([124])(-bits)?")
+NCCL_MESSAGE = re.compile(r"([^\s:]+):\d+:\d+ \[\d+\] NCCL ")
 P2P_VARIANTS = ("m2-nccl", "m3-nccl-c4-bits")
 SCALING = ("type", "n", "replicas", "base_n", "base_variant", "variant", "base_ms", "step_ms",
            "ratio", "efficiency", "base_share", "comm_share")
@@ -197,14 +198,36 @@ def reports(lines, groups):
 
 
 def performance(lines):
-    """nccl-tests columns: size, count, type, op, root and two sets of four metrics."""
-    points = {}
+    """nccl-tests columns: size, count, type, op, root and two sets of four metrics.
+
+    With NCCL_DEBUG=INFO the messages "HOST:PID:TID [GPU] NCCL ..." can start in the middle of a
+    row, right after the root (all_gather_perf prints -1), and the metrics follow on a later line:
+    the messages are removed and the two parts of the row joined.
+    """
+    hosts = {m[1] for m in (NCCL_MESSAGE.match(line) for line in lines) if m}
+    message = re.compile("(?:" + "|".join(map(re.escape, sorted(hosts, key=len, reverse=True)))
+                         + r"):\d+:\d+ \[\d+\] NCCL .*") if hosts else None
+    points, row = {}, []
     for line in lines:
-        cells = line.split()
-        if len(cells) >= 13 and cells[0].isdigit() and cells[1].isdigit():
-            if cells[12] not in ("0", "N/A"):
-                raise ValueError("all_gather_perf validation failed")
-            points[int(cells[0])] = number(cells[11])
+        cells = (message.sub("", line) if message else line).split()
+        if not cells:
+            continue
+        if len(cells) >= 5 and cells[0].isdigit() and cells[1].isdigit():
+            if row:
+                raise ValueError(f"all_gather_perf: incomplete row of {row[0]} bytes")
+            row = cells
+        elif row:
+            row += cells
+        else:
+            continue
+        if len(row) < 13:
+            continue
+        if row[12] not in ("0", "N/A"):
+            raise ValueError("all_gather_perf validation failed")
+        points[int(row[0])] = number(row[11])
+        row = []
+    if row:
+        raise ValueError(f"all_gather_perf: incomplete row of {row[0]} bytes")
     return points
 
 

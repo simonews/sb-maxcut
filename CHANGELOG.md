@@ -3,6 +3,27 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F21-R5] - 2026-12-22
+
+### Fixed
+
+- sbmc_e11.py stopped with "all_gather_perf validation failed" in the Kaggle session of phase 21
+  (the first session failed at the same step, but its logs are lost). f21k.sh runs nccl-tests with
+  NCCL_DEBUG=INFO and the messages of NCCL cut the first row of the table (1 MiB) after the root:
+  the parser read a word of the message as the #wrong column. performance() now removes the
+  messages and joins the two parts of the row, and an incomplete row is an error instead of being
+  skipped. New case in test_sbmc_e11. The analysis of phase 16 (no messages in its table) is
+  unchanged.
+- test_sbmc_e2 failed on Kaggle because the check of a missing --previous folder did not filter the
+  two sitecustomize lines of the Kaggle image, as the other tests do.
+
+### Added
+
+- results/f21/kaggle: the session of 2026-12-21 (commit b09c952). Its summary.txt keeps the FAIL
+  lines of the two defects above. e11/analysis and logs/9_analysis_redone.log were produced on the
+  laptop with the corrected sbmc_e11.py from the data of the archive: 80/80 equal comparisons.
+  Correction by cldArchitect.
+
 ## [F21-R4b] - 2026-12-20
 
 ### Fixed

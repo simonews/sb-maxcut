@@ -110,6 +110,32 @@ def exercise(root):
     invoke("inconsistent rank rows")
 
 
+def split_rows():
+    """The nccl-tests table with NCCL_DEBUG=INFO: a row cut after the root by the messages."""
+    text = """# nccl-tests version 2.22.0
+6896ebec12a1:7162:7162 [0] NCCL INFO Bootstrap: Using eth0:172.19.2.2<0>
+#       size count type redop root time algbw busbw #wrong time algbw busbw #wrong
+ 1048576 131072 float none      -16896ebec12a1:7162:7174 [1] NCCL INFO Channel 00 : 1[1] -> 0[0]
+6896ebec12a1:7162:7175 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+   151.79    6.91    3.45       0   145.52    7.21    3.60       0
+ 2097152 262144 float none -1 242.07 8.66 4.33 0 236.39 8.87 4.44 0
+6896ebec12a1:7162:7162 [0] NCCL INFO comm 0x5abc rank 0 nranks 2 - Destroy COMPLETE
+# Out of bounds values : 0 OK
+"""
+    assert e.performance(text.splitlines()) == {1048576: 3.60, 2097152: 4.44}
+    for old, new, error in [("7.21    3.60       0", "7.21    3.60       2", "validation failed"),
+                            ("4.44 0", "4.44 1", "validation failed"),
+                            ("   151.79    6.91    3.45       0   145.52    7.21    3.60       0\n",
+                             "", "incomplete row of 1048576 bytes")]:
+        assert old in text
+        try:
+            e.performance(text.replace(old, new).splitlines())
+        except ValueError as found:
+            assert error in str(found), found
+        else:
+            raise AssertionError(f"accepted: {error}")
+
+
 def close(a, b):
     return math.isclose(float(a), b, rel_tol=1e-12)
 
@@ -326,6 +352,7 @@ if __name__ == "__main__":
     except ImportError:
         sys.exit(77)
     work.mkdir(parents=True, exist_ok=True)
+    split_rows()
     with tempfile.TemporaryDirectory(dir=work) as folder:
         exercise(Path(folder))
     with tempfile.TemporaryDirectory(dir=work) as folder:
