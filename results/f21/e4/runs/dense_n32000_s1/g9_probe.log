@@ -1,0 +1,1 @@
+sbmc_run: g9 call=1 replicas=1 product=bmma_b1 candidates=4 chosen=1 tuning_ms=19.043 algorithm=k128_128x64

@@ -1,0 +1,31 @@
+F21E2 2026-12-20T18:09:50Z branch=fase-21 commit=e124047 gpu="NVIDIA GeForce RTX 4050 Laptop GPU" driver=621.47 power_limit=95.00 W NOTES=NOTES
+MODES: PASS
+FROZEN: PASS base=c390d4a head=e124047 added=apps/sbmc_trajectory.cpp
+DATA: PASS (6 G-set files, SHA-256 of data/gset/SHA256SUMS)
+BUILD: PASS (reused e124047; ctest 76/76 at the first launch)
+DRY_RUN: PASS (608 configurations)
+CAMPAIGN 608/608 t_solve_h=4.603
+ANALYSIS: PASS (exit 0, 12 E2 lines, 8 E2_SELECTION lines)
+REPRO_F11 612/612
+E2 G23 dsb level=1000 config=dsb_f1.0_clambda_M4000 tts99_ms=1303.264 edge=steps_max
+E2 G23 sa level=1000 config=sa_a1.0_b3.0_S1000 tts99_ms=1295.967 edge=b_max
+E2 G58 dsb level=995 config=dsb_f0.5_csigma_M2000 tts99_ms=1898.007 edge=-
+E2 G58 sa level=995 config=sa_a2.0_b3.0_S500 tts99_ms=1833.208 edge=b_max
+E2 G60 dsb level=995 config=dsb_f1.0_csigma_M1000 tts99_ms=1304.291 edge=-
+E2 G60 sa level=995 config=sa_a1.0_b3.0_S250 tts99_ms=1234.635 edge=steps_min;b_max
+E2 G77 dsb level=990 config=dsb_f1.0_csigma_M4000 tts99_ms=10711.49 edge=-
+E2 G77 sa level=995 config=sa_a2.0_b2.0_S8000 tts99_ms=172366.26988953495 edge=steps_max;b_min
+E2 G44 dsb level=1000 config=dsb_f1.0_clambda_M500 tts99_ms=50.071 edge=-
+E2 G44 sa level=1000 config=sa_a1.0_b3.0_S250 tts99_ms=188.556 edge=b_max
+E2 G49 dsb level=1000 config=dsb_f1.0_csigma_M125 tts99_ms=65.491 edge=steps_min
+E2 G49 sa level=1000 config=sa_a4.0_b2.0_S125 tts99_ms=195.838 edge=steps_min;a_max;b_min
+E2_SELECTION G23 dsb previous=dsb_f1.0_clambda_M4000@1000 now=dsb_f1.0_clambda_M4000@1000
+E2_SELECTION G23 sa previous=sa_a1.0_b3.0_S1000@1000 now=sa_a1.0_b3.0_S1000@1000
+E2_SELECTION G58 dsb previous=dsb_f0.5_csigma_M2000@995 now=dsb_f0.5_csigma_M2000@995
+E2_SELECTION G58 sa previous=sa_a2.0_b3.0_S1000@995 now=sa_a2.0_b3.0_S500@995
+E2_SELECTION G60 dsb previous=dsb_f0.5_csigma_M1000@995 now=dsb_f1.0_csigma_M1000@995
+E2_SELECTION G60 sa previous=sa_a2.0_b3.0_S1000@995 now=sa_a1.0_b3.0_S250@995
+E2_SELECTION G77 dsb previous=dsb_f1.0_csigma_M4000@990 now=dsb_f1.0_csigma_M4000@990
+E2_SELECTION G77 sa previous=sa_a2.0_b2.0_S8000@995 now=sa_a2.0_b2.0_S8000@995
+GIT_STATUS: PASS (643 entries in results/f21/)
+F21E2_VERDICT: PASS (total 72 s; full logs: /home/simone/sbmc_logs/f21e2/2026-12-20_190950.yk0Fm1)

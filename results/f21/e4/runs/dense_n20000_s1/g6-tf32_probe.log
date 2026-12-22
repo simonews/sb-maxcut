@@ -1,0 +1,1 @@
+sbmc_run: g6-tf32 call=1 replicas=1 product=lt_tf32 candidates=8 chosen=2 tuning_ms=292.214 algorithm=id=13 tile=0 splitk=1 stages=0

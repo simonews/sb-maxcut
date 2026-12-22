@@ -3,6 +3,334 @@
 All notable changes to this project, one section per delivery. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [F21-R5] - 2026-12-22
+
+### Fixed
+
+- sbmc_e11.py stopped with "all_gather_perf validation failed" in the Kaggle session of phase 21
+  (the first session failed at the same step, but its logs are lost). f21k.sh runs nccl-tests with
+  NCCL_DEBUG=INFO and the messages of NCCL cut the first row of the table (1 MiB) after the root:
+  the parser read a word of the message as the #wrong column. performance() now removes the
+  messages and joins the two parts of the row, and an incomplete row is an error instead of being
+  skipped. New case in test_sbmc_e11. The analysis of phase 16 (no messages in its table) is
+  unchanged.
+- test_sbmc_e2 failed on Kaggle because the check of a missing --previous folder did not filter the
+  two sitecustomize lines of the Kaggle image, as the other tests do.
+
+### Added
+
+- results/f21/kaggle: the session of 2026-12-21 (commit b09c952). Its summary.txt keeps the FAIL
+  lines of the two defects above. e11/analysis and logs/9_analysis_redone.log were produced on the
+  laptop with the corrected sbmc_e11.py from the data of the archive: 80/80 equal comparisons.
+  Correction by cldArchitect.
+
+## [F21-R4b] - 2026-12-20
+
+### Fixed
+
+- test_sbmc_v1 and test_sbmc_e11 failed in the laptop repository, at the build of the first stage
+  of f21all.sh (ctest 74/76), because they assumed files missing from the reduced tree in which
+  F21-R4 was delivered and reviewed. test_sbmc_v1 expected exit 1 from params on G63 of
+  f18_e8_fp32.toml, but results/f18/e8/fp32/G63 is in git: the check now runs in a root of the
+  test with the campaign, its selection and the row of G22 only. The regression of test_sbmc_e11
+  compared the names in the committed analysis/ folder of phase 16 with the produced ones without
+  plots, but the committed folder has plots/ too: plots/ is left out on both sides. No change to
+  the analyses or the scripts. Checked with the full results/ of fase-21: cpu and cpu-strict
+  53/53. Correction by cldArchitect.
+
+## [F21-R4] - 2026-12-20
+
+### Added
+
+- Add scripts/kaggle/f21k.sh (F21-C4): the last Kaggle session (GPU T4 x2). Context (HEAD equal
+  to --commit, else STOP; FROZEN with f21_frozen_check of scripts/laptop/f21common.sh; two GPUs
+  of compute capability 7.5; venv and K2000 as f20k.sh), one build of the preset t4 with MPI and
+  NCCL 2.28.9 (ctest 81 with the skips of f20k.sh on sm_75), the roofs of round 1 on device 0
+  (e4t4/micro_start.csv; bmma256 must be SKIP), nccl-tests with the transport of NCCL_DEBUG=INFO,
+  E11 again with the groups, sizes and options of f16k.sh (35 configurations and CAPACITY_NP1)
+  and one replica file per configuration in e11/raw/replicas, M3 (72 configurations: n 20000
+  and 80000, R 256, 1024, 2048, C 1, 2, 4, bits or not, NCCL and MPI), long (the six strong
+  configurations at 20000 with M = clamp(ceil(5000 / t), 20, 20000)), P2P as INFO
+  (NCCL_P2P_LEVEL=SYS: all_gather_perf, m2-nccl and m3-nccl-c4-bits at 80000 R 1024), the
+  analysis of E11 with --previous (phase 16) and --micro, E4 on the T4 (the plan t4, INFO for
+  the budget), the roofs of round 2, the analysis of E4-T4, the telemetry of nvidia-smi for all
+  the measurements, the key lines of the analyses in summary.txt, the secret scan and the
+  archive sbmc_f21k_<label>_<date>.tar.gz with the lines ARCHIVE and DOWNLOAD NOW. --smoke runs
+  it on one GPU of the laptop. The header has the notebook cells and the estimate with its
+  calculation.
+
+### Changed
+
+- python/sbmc_e11.py: the tags e11_m3 (m3-<nccl|mpi>-c<1|2|4>[-bits], two ranks, the M3 rank
+  lines with replica_blocks and sign_bits), e11_long (any step count not below the common one)
+  and e11_p2p; the receive model of M3 with sign bits ((p - 1) N_loc R / 8 + 8 R bytes per step;
+  with C > 1 the communication share is an upper bound of the exposed part); e11_m3.csv,
+  e11_equal.csv (best_cut, best_step and final_cut of every (rep, replica) of the replica files,
+  equal and the first differing index), e11_long.csv, e11_previous.csv (--previous) and
+  e11_roof.csv (--micro: the equivalent TOPS over p times the imma roof); the lines E11_M3,
+  E11_EQUAL (with E11_EQUAL_DIFF and E11_EQUAL_MISSING), E11_LONG, E11_P2P, E11_PREVIOUS and
+  E11_ROOF before E11_DONE; the plots m3_<n> and long. Without the new groups and options the
+  outputs on the phase-16 folder are those committed (a note on stderr when raw/replicas is
+  missing).
+- python/sbmc_e4.py: the plan t4 (--plan t4 --dir DIR for analyze and as the first arguments of
+  plan_main): dense_n8000_s1 and dense_n20000_s1, g1, g2, g3b, g4b1, g9 and g6-fp16, R 1 to
+  2048 (144 points, 12 probes), no CPU series and no E4b; the files e4t4_steps.csv,
+  e4t4_cross.csv (5 pairs), e4t4_winners.csv and e4t4_roofs.csv, the plots steps_vs_r and
+  roofline of the two instances and the lines ROOF, WINNER, CROSS, FRACTION, CLOCK and E4T4_DONE.
+  The laptop plan is the default and its outputs do not change.
+- tests/python/test_sbmc_e11.py: a synthetic tree with the groups m3 (replica files, one of them
+  different), long and p2p, --previous and --micro on values computed by hand, the errors of the
+  new groups and the regression on the phase-16 folder (the files of its analysis/ folder).
+- tests/python/test_sbmc_e4.py: the plan t4 in process, plan_main --plan t4 (series, steps,
+  counts), analyze --plan t4 on a synthetic campaign of its 144 points and the usage errors; the
+  helpers of the synthetic campaign split in write_points and write_micro (same tree).
+- README.md: the Kaggle section describes f21k.sh (the two notebook cells, the duration, the
+  budget, the download).
+
+### Notes
+
+- No new registered test: 53 tests in cpu and cpu-strict, 76 in cuda, 73 in t4, 81 in t4 with
+  MPI and NCCL. The solver code is that of fase-20 (D1).
+- By the timestamps of the rows of the E11 of phase 16 the session takes about 320 minutes, M3
+  alone about 147 (36 configurations at 80000 of 190 to 272 s each, the host check of the cuts
+  taking 33 s of every call): with a budget of 240 minutes M3 would end around minute 245 and
+  long would be skipped (PARTIAL), and E4-T4 too (INFO).
+- No GPU in the delivery environment: f21k.sh ran with simulated nvidia-smi, mpiexec,
+  sbmc_multi, sbmc_run, sbmc_bench, cmake, ctest, make, the clone of nccl-tests and the setup
+  scripts; the two analyses ran for real on their outputs.
+- Review by cldArchitect before the commit: the default budget of f21k.sh is 360 minutes (the
+  estimate of about 320 with a margin, so that the whole session runs with the cell as it is), and
+  the header and the README suggest Save & Run All (Commit), which needs no browser and keeps
+  /kaggle/working as the output of the version; the notebook cell ends the call of f21k.sh with ||
+  echo "f21k.sh exit $?", so that the cell succeeds and Save & Run All completes also after a FAIL
+  or a PARTIAL (the verdict stays the last lines of summary.txt). The telemetry of nvidia-smi takes
+  one sample per second instead of 500 ms: at 500 ms e11/gpu_log.csv would reach about 4 MB in a
+  session of about 5 h (984 KB for the 70 minutes of E11 in phase 16), close to the 5 MB of a file
+  in git; sbmc_run still records the telemetry of every row of E4-T4. Answers to the questions of
+  the delivery: ROOFS_END stays out of the verdict (the analysis of E4-T4 uses the roofs of round 1
+  when the end is incomplete); a missing K2000 does not stop the session (only test_k2000 needs it,
+  and its skip is allowed). Checks: cpu and cpu-strict 53/53 without skips or warnings; flake8,
+  shellcheck -x clean; sbmc_e11 on the phase-16 folder identical before and after and equal to the
+  committed analysis/ (the plots aside); the laptop plan of sbmc_e4 identical before and after on
+  the synthetic campaign of its test (408 points, plots aside).
+
+## [F21-R3] - 2026-12-19
+
+### Added
+
+- Add apps/sbmc_trajectory.cpp (V1): C0 or C1 with the full trace on one instance, dt and c0 with
+  the rules and functions of sbmc_run (auto, lambda, values; the spectrum once), and three CSV
+  files: PREFIX_traj.csv (the positions and momenta of K spins i_k = floor(k n / K) of Q replicas
+  at the steps 0, E, 2E, ... and M), PREFIX_cut.csv (the cut of every replica at every step, with
+  the cut functions of the library) and PREFIX_hist.csv (the positions of replica 0 in B bins of
+  [-1, 1]); one line on stdout with dt, c0, a0, W and the best cut. It checks final_cut, best_cut
+  and best_step of every replica against the cuts of the trace (bSB on the evaluated steps only)
+  before writing, and stops on a trace above 2^31 bytes. CPU only, built in every preset.
+- Add python/sbmc_e4.py: the plan of E4 (408 points, 35 probes, the steps of every point from the
+  probe and the points before it for repetitions of about 2000 ms, E4b) shared with the campaign
+  script, and the analysis: e4_steps.csv (median, quartiles, gops = 4 nnz R / t, traffic models
+  of every series, intensity, compute and DRAM roofs, roof fraction, algorithm and tuning of the
+  report lines, telemetry), e4_cross.csv, e4_winners.csv, e4_roofs.csv, e4b.csv, the plots
+  steps_vs_r, roofline, e4b and telemetry and analysis.txt (ROOF, NOTE, WINNER, CPU, CROSS,
+  FRACTION, CLOCK, E4B, E4_DONE). New traffic models from src/gpu: g6-P, g9 and g5 on the CSR
+  of G81.
+- Add python/sbmc_v1.py: params (the options of a configuration of a campaign restricted to those
+  of sbmc_trajectory, and dt and c0 of its first CSV row) and analyze (traj, hist and cut of
+  every case, quality_time of G22, G55, G81 and K2000 with the points of the quality_time of
+  sbmc_e3.py, v1_figures.csv).
+- Add scripts/laptop/f21e4.sh (E4 and E4b with the roofs at the start and at the end, the
+  continuous log of nvidia-smi, resumable, a series stopped after a point that fails twice),
+  scripts/laptop/f21v1.sh (the three cases of V1 on the CPU with the parameters of E3 and E8) and
+  scripts/laptop/f21all.sh (pre-flight, keep Windows awake with SetThreadExecutionState, the four
+  stages in order with SKIP of the stages already PASS on HEAD, --force, stop at the first error,
+  results/f21/all_summary.txt).
+- Add tests/python/test_sbmc_trajectory.py (label apps: against sbmc_trace bit for bit, the cuts,
+  C1 with 1 and 4 threads, the errors), test_sbmc_e4.py and test_sbmc_v1.py (label python),
+  registered in tests/CMakeLists.txt: 53 tests in cpu and cpu-strict, 76 in cuda.
+
+### Changed
+
+- apps/CMakeLists.txt: the target sbmc_trajectory (sbmc::flags, sbmc::cpu, sbmc::cli11, outside
+  CUDA, in the list of the runtime DLLs on Windows) and the comment at the top.
+- scripts/laptop/f21common.sh: EXPECTED_TESTS 76; f21_build_cuda also requires the executables of
+  F21_BUILD_APPS (set by f21e4.sh and f21v1.sh), to reuse the build and after it; new
+  f21_python_check, f21_gset_check, f21_k2000_check and f21_summary_verdict.
+- scripts/laptop/f21e2.sh and f21e3.sh: "73/73" becomes "76/76" in the header, nothing else.
+
+### Notes
+
+- The solver code is that of fase-20 (D1): one new application and its line in
+  apps/CMakeLists.txt.
+- No GPU in the delivery environment: f21e4.sh and f21all.sh ran with simulated sbmc_run,
+  sbmc_bench, nvidia-smi and powershell.exe; sbmc_trajectory, its test and f21v1.sh ran with the
+  cpu build (f21v1.sh on a reduced E3 of the cpu build: c1, c2 and c4 in place of the GPU
+  variants, steps 50 and 100, R 16).
+- Review by cldArchitect before the commit: f21all.sh did not record a real Ctrl+C. Ctrl+C reaches
+  the stage and f21all.sh; bash ran the trap "exit 130" as soon as the stage had exited, so no
+  INTERRUPTED line and no results/f21/all_summary.txt were written (the delivery tested a stage
+  that exits with 130 by itself, not a SIGINT to the process group). The trap now sets a flag
+  during a stage, stage() writes "STAGE <name> INTERRUPTED" and the verdict INTERRUPTED (exit
+  130), and outside a stage the run ends with "INTERRUPTED: outside a stage"; checked with SIGINT
+  sent to the process group during a stage and while keep_awake starts. sbmc_v1.py takes the
+  points of quality_time from the rows "point" of results/f21/e3/quality_equal_time.csv, written
+  by sbmc_e3.py analyze from the same points, instead of measuring them again from the replica
+  files of raw/, which are not in git: V1 analyze also runs from a clone. above_dram of
+  e4_steps.csv is 1 when gops exceeds the DRAM roof at the intensity of the point (it was
+  roof_fraction > 1, which also counted a point above a compute roof alone); test_sbmc_e4 checks
+  it. The secondary axis of traj_<case> is p(t_m) / a0 = 1 - m / M at the state of step m (it
+  was the pressure of the next step). Checks: cpu and cpu-strict 53/53 without skips or warnings
+  (test_k2000 with the file); flake8, shellcheck -x and clang-format 18 clean; sbmc_trajectory
+  with the cpu build on G22 (dSB M 1000; bSB with ARGS from params on f18_e8_fp32.toml, dt and
+  c0 equal to the row) and on K2000 (dSB M 2000, 15 s on two cores), check=PASS, plots traj, hist
+  and cut looked at; f21all.sh in a sandbox repository: PASS, SKIP, FAIL, INTERRUPTED during a
+  stage and outside, KEEP_AWAKE with a stand-in stopped at the end, usage.
+
+## [F21-R2] - 2026-12-19
+
+### Added
+
+- Add bench/configs/f21_e3.toml, the E3 of phase 21 (D1, D3, D5): G1, G11, G14, G22, G43, G48,
+  G55, G63, G70, G81 and K2000 with the selections of results/f07/e2/selected.csv and
+  results/f21/e2/selected.csv. References on the full grid of steps: dsb_g5 (G-set), dsb_g2k
+  (G2 on K2000), dsb_c1, sa_c2 and sa_g8 (R 4096); variants at the transferred configuration,
+  with their replicas compared: dsb_g2, dsb_g4, dsb_g1 (n <= 5000), dsb_g9 and dsb_c4 (K2000);
+  TTS(R) at R 256, 1024, 4096, 16384: dsb_g5_r (G22), dsb_g2k_r (K2000), sa_c2_r and sa_g8_r
+  (G22, K2000). 340 + 31 + 24 = 395 configurations; the header has the estimate (about 5.4 h).
+- Add scripts/laptop/f21e3.sh: the checks of f21e2.sh with the G-set of data/gset, K2000 with
+  the SHA-256 of data/README.md and D12 complete (results/f21/r1/summary.txt with
+  F21E2_VERDICT: PASS and the rows of dsb and sa of results/f21/e2/selected.csv for G22, G43,
+  G48, G55, G63, G70, G81), the shared build, the dry run (395 minus the configurations of the
+  methods without a selection), the resumable campaign, sbmc_e3.py analyze and the summary in
+  results/f21/r2/summary.txt with EQUAL and the E3 lines of the common level.
+- Add to scripts/laptop/f21common.sh the steps shared by f21e2.sh and f21e3.sh: f21_tree_check
+  and f21_check_git_status (changes allowed only under results/f21/), f21_modes_check,
+  f21_toolkit_check, f21_driver_check, f21_power_check, f21_build_cuda (marker
+  results/f21/build_summary.txt with the commit and the fingerprint of the code, git ls-tree -r
+  HEAD without results/: a commit of results alone keeps the build), f21_run_campaign and
+  f21_campaign_status.
+- Add to python/sbmc_campaign.py the optional keys of [[method]]: algo (free id), selection as
+  an array of files (exactly one gives the row of an instance), replicas (an integer or an array
+  of distinct values, suffix _R<R>), reps, warmup, instances and compare (validated: existing
+  methods of the same algorithm). The dSB variant g4 is accepted (sbmc_run with its default
+  --bit-encoding auto).
+- Add to python/sbmc_e3.py the analysis of campaigns with several methods per algorithm (roles
+  reference, variant and tts_r; platforms cpu and gpu): e3_summary.csv, e3_tts.csv,
+  e3_ratios.csv (groups dsb_gpu, dsb_cpu, sa_cpu, sa_gpu, the four ratios with the conservative
+  interval and the min_ columns), e3_variants.csv (replicas compared by global index, equal and
+  the first index that differs), e3_tts_r.csv, quality_equal_time.csv with N methods, the fixed
+  budget of 60000 ms and p1000, p995, p990, the plots tts_bars_<f>, quality_time_<instance> and
+  tts_r_<instance>, and the lines E3, E3_EQUAL and E3_DONE.
+
+### Changed
+
+- python/sbmc_campaign.py: the rules that looked at the id of a method for its algorithm look
+  at algo; the commands and the status use the replicas, reps and warmup of the configuration.
+  Dry runs of f07_e2, f07_e3, f11_e2, f15_gset_g2, f15_gset_g5, f18_e8_tune and f21_e2
+  (and f07_e9, f18_e8_fp16, f18_sbref, f07_dwave) are identical to those of F21-R1.
+- python/sbmc_e3.py: the campaign of phase 07 (f07_e3.toml) gives the same files and lines as
+  before; transferred_steps uses the selection of the runner.
+- scripts/laptop/f21e2.sh uses the shared functions: the tree may have changes under
+  results/f21/ (GIT_STATUS says "in results/f21/"), the build marker is
+  results/f21/build_summary.txt; steps, other lines and verdict unchanged.
+- tests/python/test_sbmc_campaign.py (every new key and its errors, g4, a real campaign with the
+  cpu build) and tests/python/test_sbmc_e3.py (a fake campaign with seven methods and two
+  selection files, success_within, budget_range).
+
+### Notes
+
+- The solver code is that of fase-20 (D1): only python/, scripts/, bench/ and tests/ changed.
+- No GPU in the delivery environment: the scripts ran with simulated tools; the campaign and
+  the analysis of the laptop are not verified here. A small real campaign on G11 with the cpu
+  build (C1 and C2, two selection files, R as an array, reps and warmup per method, compare)
+  gave equal=1 for C2 against C2 at other R and reps and for C1 against C1 at another R, and
+  equal=0 against C2 with seed 2.
+- Review by cldArchitect before the commit: f21e3.sh counted the configurations of the dry run
+  from the lines "run:" alone and read every line "skip:" as a method without a selection, but
+  a dry run after an interruption prints "skip: <command>" for the complete configurations: the
+  resumed campaign would have stopped at DRY_RUN ("unexpected line"). The count is now every
+  line "run:" or "skip:" with a command, and only the lines "skip: instance ..." are the methods
+  without a selection (checked on a fresh and a resumed dry run, with and without a row none:
+  395 and 379). The estimate of f21_e3.toml and f21e3.sh uses the gains of G8 over C2 per
+  replica measured in F20-R2 at R 4096 (1.13 on K2000 to 2.79 on G77) instead of 3.9: sa_g8
+  about 2.4 h, the campaign about 5.4 h. Checks with the real files (G-set, the tuning files of
+  F21-R1, K2000): dry runs of f07_e2, f07_e3, f07_dwave, f11_e2, f15_gset_g2, f15_gset_g5,
+  f18_e8_tune, f18_e8_fp32, f18_e8_fp16, f18_e8_tf32, f18_e8_bf16, f18_sbref and f21_e2 and the
+  status of the first eight identical before and after; f21_e3 with a selection of D12 built
+  from results/f11/e2: 395 configurations in the order of the table; the SHA-256 of K2000 read
+  from data/README.md equals the file. A small real campaign with the cpu build on G11 and a
+  dense instance of 300 nodes (references C1 and C2 on two selection files, C2 at R 48 with
+  compare, C4 at the transferred configuration against C1, C1 with its own reps and warmup, C2
+  at R 8, 16, 64): every E3_EQUAL with equal=1, also C4 against C1 natively with AVX-VNNI, the
+  six CSV files and the three kinds of plot. cpu and cpu-strict 50/50 without skips or
+  warnings; flake8 and shellcheck clean.
+
+## [F21-R1] - 2026-12-19
+
+### Added
+
+- Add bench/configs/f21_e2.toml, the E2 of phase 21 (D12) on the frozen code of the tag
+  fase-20: dSB (G5) and SA (C2) on G23, G58, G60, G77 and the new tuning instances G44 and
+  G49, with f 0.25 to 2.0, a 0.5 to 4.0 and wider steps (125 to 8000), 304 configurations per
+  method and 608 in all, every target the best-known value. G60 has the families G55 and G70.
+- Add scripts/laptop/f21common.sh, sourced, with f21_frozen_check: it prints "FROZEN: PASS
+  base=... head=... added=..." or "FROZEN: FAIL ..." and returns 0 or 1. The tag fase-20 must
+  resolve to c390d4a, HEAD must descend from it, and src, include, cmake, third_party,
+  CMakeLists.txt, CMakePresets.json and apps may differ from it only by added files under apps/
+  and a modified apps/CMakeLists.txt, with no change in the working tree.
+- Add scripts/laptop/f21e2.sh: the checks (branch, tree, modes, FROZEN, toolkit, driver 621.47,
+  power limit, data and their SHA-256), the build and ctest of the cuda preset once for each
+  HEAD, the dry run of 608 configurations, the resumable campaign, the analysis with
+  --previous results/f11/e2 and the summary in results/f21/r1/summary.txt, with the line
+  REPRO_F11 for the 612 comparison rows with phase 11.
+- Add to python/sbmc_e2.py: one row of selected.csv for each evaluation instance of the
+  family; the last column grid_edge (the parameters of the choice on the border of the grid of
+  its method and instance: steps_min, steps_max, a_min, a_max, b_min, b_max, f_min, f_max);
+  "edge=" on the lines "E2 ..."; the option --previous DIR, which writes
+  previous_comparison.csv and selection_change.csv and prints E2_PREVIOUS and E2_SELECTION;
+  rotated labels of the x axis of tts_e2.png when ids are long or many.
+- Add G44 (1000 nodes, 9990 edges, 6650, best_known) and G49 (3000 nodes, 6000 edges, 6000,
+  optimal) to data/best_known.csv, checked on 2026-12-19 on the sources of G43 and G48.
+
+### Changed
+
+- python/sbmc_campaign.py: the key family of an instance is a string or a non-empty array of
+  distinct ids; instances.csv and e2_summary.csv write it as the ids joined by ";".
+  _selected_row takes first the row of the method whose evaluation_instance is the instance;
+  without one, the rows whose tuning_instance is the instance, which must be equal in every
+  other column; else it fails with the count. The commands of f07_e3, f11_e2, f15_gset_g2 and
+  f15_gset_g5 are identical to those of F20.
+- python/sbmc_g5.py reads the selected.csv of phase 11 (21 columns) and the new one (22
+  columns). Not in the specification: without it results/f11/e2/selected.csv would be rejected.
+- tests/core/test_results.cpp expects the 20 rows of data/best_known.csv, with the indices
+  that moved. Not in the specification: the test failed with the two new rows.
+- tests/python/test_data.py (20 rows; n and m of the G-set rows against the first line of the
+  file when it is in data/gset or data/raw/gset), test_sbmc_campaign.py (family, _selected_row)
+  and test_sbmc_e2.py (family of two instances, grid_edge, --previous, tick_rotation).
+- data/README.md: G44, G49 and the check of n and m.
+
+### Notes
+
+- The solver code is that of fase-20: src, include, cmake, third_party, CMakeLists.txt,
+  CMakePresets.json and the existing apps are unchanged.
+- No GPU in the delivery environment: the scripts ran with simulated tools; the campaign and
+  the analysis of the laptop are not verified here. The number of nodes and edges of G44 and
+  G49 could not be checked on the files (the G-set host is not reachable from the delivery
+  environment).
+- Review by cldArchitect before the commit: the six tuning files (G23, G44, G49, G58, G60, G77)
+  taken from the cross-check copy heri-espino/maxkcut have the SHA-256 of data/gset/SHA256SUMS
+  (G60 with its CRLF line endings restored); with them test_data checks n and m of G44 and G49
+  (1000 9990, 3000 6000) and G49 is bipartite with 6000 edges of weight +1. Dry runs with the real
+  files and K2000: f21_e2 608 configurations (96 on G23, G58, G60, G77, 112 on G44 and G49);
+  f07_e2, f07_e3, f11_e2, f15_gset_g2, f15_gset_g5 and f18_e8_tune identical before and after.
+  Two small real campaigns on G11 with the cpu build (C1 and C2, R 64), the second a superset
+  of the first: --previous gives 24 equal rows of 24, a family of two instances gives two rows
+  of selected.csv, and a transfer campaign resolves the selection for an evaluation instance and
+  for a tuning instance with two equal rows. Corrections: test_data names the folder of the
+  file (gset/ or raw/gset/), flake8 E128 in sbmc_e2.py, f21_e2.toml in its docstring. cpu and
+  cpu-strict 50/50 (test_k2000 runs with the file), no warnings; clang-format 18 and flake8
+  clean; shellcheck clean; f21_frozen_check PASS on the commit and with a new file in apps/ and
+  apps/CMakeLists.txt changed, FAIL with apps/sbmc_run.cpp changed or a change in src/.
+
 ## [F20-R6b] - 2026-12-19
 
 ### Fixed

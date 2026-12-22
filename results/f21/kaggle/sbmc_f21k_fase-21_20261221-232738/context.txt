@@ -1,0 +1,22 @@
+date_utc: 2026-12-21T23:27:38Z
+commit: b09c952247e02ba0e67eb2a24fd7b60c1fe34827
+expected_commit: b09c952247e02ba0e67eb2a24fd7b60c1fe34827
+branch: fase-21
+nproc: 4
+git_status_porcelain:
+
+CUDA_VISIBLE_DEVICES: unset
+mca:opal:base:param:opal_built_with_cuda_support:synonym:name:mpi_built_with_cuda_support
+mca:mpi:base:param:mpi_built_with_cuda_support:value:false
+mca:mpi:base:param:mpi_built_with_cuda_support:source:default
+mca:mpi:base:param:mpi_built_with_cuda_support:status:read-only
+mca:mpi:base:param:mpi_built_with_cuda_support:level:4
+mca:mpi:base:param:mpi_built_with_cuda_support:help:Whether CUDA GPU buffer support is built into library or not
+mca:mpi:base:param:mpi_built_with_cuda_support:enumerator:value:0:false
+mca:mpi:base:param:mpi_built_with_cuda_support:enumerator:value:1:true
+mca:mpi:base:param:mpi_built_with_cuda_support:deprecated:no
+mca:mpi:base:param:mpi_built_with_cuda_support:type:bool
+mca:mpi:base:param:mpi_built_with_cuda_support:synonym_of:name:opal_built_with_cuda_support
+mca:mpi:base:param:mpi_built_with_cuda_support:disabled:false
+compute_cap: 7.5,7.5
+avx_vnni: 0

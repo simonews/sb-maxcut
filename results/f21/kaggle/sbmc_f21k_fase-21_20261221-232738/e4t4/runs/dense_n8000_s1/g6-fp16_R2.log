@@ -1,0 +1,6 @@
+sbmc_run: g6-fp16 call=1 replicas=2 product=lt_fp16 candidates=3 chosen=0 tuning_ms=8.015 algorithm=id=21 tile=5 splitk=2 stages=20
+sbmc_run: g6-fp16 call=2 replicas=2 product=lt_fp16 candidates=3 chosen=0 tuning_ms=0.003 algorithm=id=21 tile=5 splitk=2 stages=20
+sbmc_run: g6-fp16 call=3 replicas=2 product=lt_fp16 candidates=3 chosen=0 tuning_ms=0.003 algorithm=id=21 tile=5 splitk=2 stages=20
+sbmc_run: g6-fp16 call=4 replicas=2 product=lt_fp16 candidates=3 chosen=0 tuning_ms=0.003 algorithm=id=21 tile=5 splitk=2 stages=20
+sbmc_run: g6-fp16 call=5 replicas=2 product=lt_fp16 candidates=3 chosen=0 tuning_ms=0.003 algorithm=id=21 tile=5 splitk=2 stages=20
+sbmc_run: g6-fp16 call=6 replicas=2 product=lt_fp16 candidates=3 chosen=0 tuning_ms=0.003 algorithm=id=21 tile=5 splitk=2 stages=20

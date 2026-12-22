@@ -1,0 +1,4 @@
+nccl_tests SHM/direct/direct
+p2p_nccl_tests SHM/direct/direct
+p2p_m2-nccl SHM/direct/direct
+p2p_m3-nccl-c4-bits SHM/direct/direct

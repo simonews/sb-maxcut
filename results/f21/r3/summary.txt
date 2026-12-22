@@ -1,0 +1,56 @@
+F21E4 2026-12-21T13:39:28Z branch=fase-21 commit=e124047 gpu="NVIDIA GeForce RTX 4050 Laptop GPU" driver=621.47 power_limit=95.00 W NOTES=NOTES
+MODES: PASS
+FROZEN: PASS base=c390d4a head=e124047 added=apps/sbmc_trajectory.cpp
+BUILD: PASS (reused e124047; ctest 76/76 at the first launch)
+DATA: PASS (data/gset/G81 with the SHA-256 of data/gset/SHA256SUMS)
+ROOFS_START: PASS (measured: 7 roofs PASS, bmma256 PASS)
+POINTS 408/408 probes=35/35
+REPORTS 2124/2124
+TELEMETRY 1890/1890
+E4B 6/6
+ROOFS_END: PASS (7 roofs PASS, bmma256 PASS)
+ROOF dram_read start=186.2 end=185.4 ratio=0.9956
+ROOF l2_read start=409.6 end=431.2 ratio=1.053
+ROOF ffma start=1.319e+04 end=1.312e+04 ratio=0.9943
+ROOF imma start=1.095e+05 end=1.09e+05 ratio=0.9953
+ROOF hmma start=2.752e+04 end=2.754e+04 ratio=1.001
+ROOF popc start=5.405e+04 end=5.379e+04 ratio=0.9951
+ROOF bmma start=8.676e+05 end=8.69e+05 ratio=1.002
+ROOF bmma256 start=8.757e+05 end=8.758e+05 ratio=1
+NOTE g6-tf32: sbmc_bench has no TF32 kernel, only the memory roof applies
+WINNER dense_n8000_s1 R=1-2048 g9
+WINNER dense_n20000_s1 R=1-2048 g9
+WINNER dense_n32000_s1 R=1-2048 g9
+WINNER G81 R=1-2048 g5
+CPU dense_n8000_s1 R=1 best=c4 ratio_to_gpu=1061
+CPU dense_n8000_s1 R=16 best=c4 ratio_to_gpu=1134
+CPU dense_n8000_s1 R=256 best=c4 ratio_to_gpu=94.85
+CPU dense_n20000_s1 R=1 best=c4 ratio_to_gpu=451.1
+CPU dense_n20000_s1 R=16 best=c4 ratio_to_gpu=408.5
+CPU dense_n20000_s1 R=256 best=c4 ratio_to_gpu=175.5
+CROSS dense_n8000_s1 g4b1 g2 R*=276
+CROSS dense_n8000_s1 g9 g2 R*=always_a
+CROSS dense_n8000_s1 g9 g4b1 R*=always_a
+CROSS dense_n8000_s1 g3 g2 R*=always_b
+CROSS dense_n8000_s1 g3b g2 R*=9.154
+CROSS dense_n8000_s1 g2 g1 R*=always_a
+CROSS dense_n8000_s1 g6-fp16 g6-fp32 R*=always_a
+CROSS dense_n8000_s1 c4 c1 R*=always_a
+CROSS dense_n20000_s1 g4b1 g2 R*=192.4
+CROSS dense_n20000_s1 g9 g2 R*=always_a
+CROSS dense_n20000_s1 g9 g4b1 R*=always_a
+CROSS dense_n20000_s1 g3 g2 R*=always_b
+CROSS dense_n20000_s1 g3b g2 R*=always_b
+CROSS dense_n20000_s1 g2 g1 R*=always_a
+CROSS dense_n20000_s1 g6-fp16 g6-fp32 R*=always_a
+CROSS dense_n20000_s1 c4 c1 R*=always_a
+CROSS dense_n32000_s1 g9 g2 R*=always_a
+CROSS dense_n32000_s1 g9 g4b1 R*=always_a
+CROSS dense_n32000_s1 g4b1 g2 R*=164.2
+CROSS G81 g5 g2 R*=always_a
+CLOCK median=2685 p5=2459 low_points=15 temp_max=81.1 power_median=61.68
+E4B ratio=1.021 clock_ratio=0.9868 normalized=1.007 chosen=k256_128x64
+E4_DONE
+ANALYSIS: PASS (exit 0, 73 lines in results/f21/e4/analysis.txt)
+GIT_STATUS: PASS (2010 entries in results/f21/)
+F21E4_VERDICT: PASS (total 9210 s; full logs: /home/simone/sbmc_logs/f21e4/2026-12-21_143928.oxfvx1)

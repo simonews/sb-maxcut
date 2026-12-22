@@ -498,6 +498,17 @@ def analyze_e7(args):
     print("E7_DONE")
 
 
+def selected_columns(path):
+    """The columns of a selected.csv of E2: those of phase 11 (results/f11/e2, without grid_edge)
+    or the current ones."""
+    try:
+        with path.open(encoding="utf-8", newline="") as source:
+            header = next(csv.reader(source), [])
+    except (OSError, UnicodeError, csv.Error):
+        return e2.SELECTED_COLUMNS  # read_rows reports the error
+    return e2.SELECTED_COLUMNS_F11 if header == e2.SELECTED_COLUMNS_F11 else e2.SELECTED_COLUMNS
+
+
 def e2_references(path, instances):
     targets = {}
     for where, row in read_rows(path / "instances.csv", sc.INSTANCE_COLUMNS):
@@ -508,7 +519,7 @@ def e2_references(path, instances):
             targets[name] = numeric(row, "target", where, integer=True, positive=True)
 
     selected = defaultdict(list)
-    for where, row in read_rows(path / "selected.csv", e2.SELECTED_COLUMNS):
+    for where, row in read_rows(path / "selected.csv", selected_columns(path / "selected.csv")):
         key = row["tuning_instance"], row["method"]
         if key[0] in instances:
             selected[key].append((where, row))

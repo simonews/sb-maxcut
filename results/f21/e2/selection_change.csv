@@ -1,0 +1,9 @@
+tuning_instance,method,level_permille_previous,level_permille,config_id_previous,config_id,tts99_ms_previous,tts99_ms,grid_edge_previous,grid_edge
+G23,dsb,1000,1000,dsb_f1.0_clambda_M4000,dsb_f1.0_clambda_M4000,1288.802,1303.264,steps_max;f_max,steps_max
+G23,sa,1000,1000,sa_a1.0_b3.0_S1000,sa_a1.0_b3.0_S1000,1011.938,1295.967,b_max,b_max
+G58,dsb,995,995,dsb_f0.5_csigma_M2000,dsb_f0.5_csigma_M2000,2396.575,1898.007,,
+G58,sa,995,995,sa_a2.0_b3.0_S1000,sa_a2.0_b3.0_S500,2720.893,1833.208,steps_min;a_max;b_max,b_max
+G60,dsb,995,995,dsb_f0.5_csigma_M1000,dsb_f1.0_csigma_M1000,2000.505,1304.291,steps_min,
+G60,sa,995,995,sa_a2.0_b3.0_S1000,sa_a1.0_b3.0_S250,3315.717,1234.635,steps_min;a_max;b_max,steps_min;b_max
+G77,dsb,990,990,dsb_f1.0_csigma_M4000,dsb_f1.0_csigma_M4000,26814.622,10711.49,f_max,
+G77,sa,995,995,sa_a2.0_b2.0_S8000,sa_a2.0_b2.0_S8000,133038.26322699792,172366.26988953495,steps_max;a_max;b_min,steps_max;b_min

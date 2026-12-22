@@ -1,0 +1,1 @@
+sbmc_run: g4 call=1 replicas=1 product=popc_b2 candidates=3 chosen=0 tuning_ms=18.290 algorithm=warp_rows

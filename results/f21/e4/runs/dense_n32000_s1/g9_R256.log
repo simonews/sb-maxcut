@@ -1,0 +1,6 @@
+sbmc_run: g9 call=1 replicas=256 product=bmma_b1 candidates=4 chosen=3 tuning_ms=31.273 algorithm=k256_128x64
+sbmc_run: g9 call=2 replicas=256 product=bmma_b1 candidates=4 chosen=3 tuning_ms=30.663 algorithm=k256_128x64
+sbmc_run: g9 call=3 replicas=256 product=bmma_b1 candidates=4 chosen=3 tuning_ms=198.926 algorithm=k256_128x64
+sbmc_run: g9 call=4 replicas=256 product=bmma_b1 candidates=4 chosen=0 tuning_ms=215.335 algorithm=k128_64x32
+sbmc_run: g9 call=5 replicas=256 product=bmma_b1 candidates=4 chosen=3 tuning_ms=130.531 algorithm=k256_128x64
+sbmc_run: g9 call=6 replicas=256 product=bmma_b1 candidates=4 chosen=3 tuning_ms=198.477 algorithm=k256_128x64

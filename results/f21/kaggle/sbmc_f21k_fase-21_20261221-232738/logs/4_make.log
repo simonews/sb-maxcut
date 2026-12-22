@@ -1,0 +1,12 @@
+make: Entering directory '/tmp/tmp.QGIG0hk2Fx/tests/src'
+Compiling  common.cu                           > /tmp/tmp.QGIG0hk2Fx/build/common.o
+Compiling  timer.cc                            > /tmp/tmp.QGIG0hk2Fx/build/timer.o
+Compiling /tmp/tmp.QGIG0hk2Fx/build/verifiable/verifiable.o
+make[1]: Entering directory '/tmp/tmp.QGIG0hk2Fx/tests/os'
+Compiling  linux.cc                            > /tmp/tmp.QGIG0hk2Fx/build/os/linux.o
+Compiling  all_gather.cu                       > /tmp/tmp.QGIG0hk2Fx/build/all_gather.o
+Creating archive /tmp/tmp.QGIG0hk2Fx/build/os/linux.o > /tmp/tmp.QGIG0hk2Fx/build/os/libnccl_test_os.a
+make[1]: Leaving directory '/tmp/tmp.QGIG0hk2Fx/tests/os'
+Compiling  util.cu                             > /tmp/tmp.QGIG0hk2Fx/build/util.o
+Linking  /tmp/tmp.QGIG0hk2Fx/build/all_gather.o > /tmp/tmp.QGIG0hk2Fx/build/all_gather_perf
+make: Leaving directory '/tmp/tmp.QGIG0hk2Fx/tests/src'

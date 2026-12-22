@@ -1,0 +1,6 @@
+sbmc_run: g4 call=1 replicas=4 product=popc_b2 candidates=3 chosen=0 tuning_ms=18.373 algorithm=warp_rows
+sbmc_run: g4 call=2 replicas=4 product=popc_b2 candidates=3 chosen=0 tuning_ms=17.626 algorithm=warp_rows
+sbmc_run: g4 call=3 replicas=4 product=popc_b2 candidates=3 chosen=0 tuning_ms=17.485 algorithm=warp_rows
+sbmc_run: g4 call=4 replicas=4 product=popc_b2 candidates=3 chosen=0 tuning_ms=17.681 algorithm=warp_rows
+sbmc_run: g4 call=5 replicas=4 product=popc_b2 candidates=3 chosen=0 tuning_ms=17.585 algorithm=warp_rows
+sbmc_run: g4 call=6 replicas=4 product=popc_b2 candidates=3 chosen=0 tuning_ms=17.639 algorithm=warp_rows

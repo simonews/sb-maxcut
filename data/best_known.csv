@@ -8,7 +8,9 @@ G15,800,4661,3050,best_known,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5",
 G22,2000,19990,13359,best_known,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5","Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1",2026-11-16,
 G23,2000,19990,13344,best_known,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5","Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1",2026-12-04,
 G43,1000,9990,6660,best_known,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5","Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1",2026-11-16,
+G44,1000,9990,6650,best_known,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5","Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1",2026-12-19,
 G48,3000,6000,6000,optimal,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5","Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1",2026-11-16,"equals the number of edges, all of weight +1: every edge is cut"
+G49,3000,6000,6000,optimal,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5","Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1",2026-12-19,"equals the number of edges, all of weight +1, in a bipartite graph: every edge is cut"
 G55,5000,12498,10299,best_known,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5",,2026-11-16,"single source found; U. Benlic, J.-K. Hao 2013 (BLS) reported 10294"
 G58,5000,29570,19294,best_known,"arXiv:2606.25203, Table I",,2026-12-04,"single source found; F. Ma, J.-K. Hao 2017 (arXiv:1510.09156) gave 19293"
 G60,7000,17148,14190,best_known,"F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5 (MOH)","arXiv:2605.30355 (Cosm), section 4",2026-12-04,

@@ -1,0 +1,12 @@
+sbmc_multi: run_m2: rank 0: the run needs 23181532496 bytes on device 0, 15052111872 are free
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec detected that one or more processes exited with non-zero status, thus causing
+the job to be terminated. The first process to do so was:
+
+  Process name: [[44572,1],0]
+  Exit code:    1
+--------------------------------------------------------------------------

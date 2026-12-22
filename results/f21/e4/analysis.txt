@@ -1,0 +1,73 @@
+ROOF dram_read start=186.2 end=185.4 ratio=0.9956
+ROOF l2_read start=409.6 end=431.2 ratio=1.053
+ROOF ffma start=1.319e+04 end=1.312e+04 ratio=0.9943
+ROOF imma start=1.095e+05 end=1.09e+05 ratio=0.9953
+ROOF hmma start=2.752e+04 end=2.754e+04 ratio=1.001
+ROOF popc start=5.405e+04 end=5.379e+04 ratio=0.9951
+ROOF bmma start=8.676e+05 end=8.69e+05 ratio=1.002
+ROOF bmma256 start=8.757e+05 end=8.758e+05 ratio=1
+NOTE g6-tf32: sbmc_bench has no TF32 kernel, only the memory roof applies
+WINNER dense_n8000_s1 R=1-2048 g9
+WINNER dense_n20000_s1 R=1-2048 g9
+WINNER dense_n32000_s1 R=1-2048 g9
+WINNER G81 R=1-2048 g5
+CPU dense_n8000_s1 R=1 best=c4 ratio_to_gpu=1061
+CPU dense_n8000_s1 R=16 best=c4 ratio_to_gpu=1134
+CPU dense_n8000_s1 R=256 best=c4 ratio_to_gpu=94.85
+CPU dense_n20000_s1 R=1 best=c4 ratio_to_gpu=451.1
+CPU dense_n20000_s1 R=16 best=c4 ratio_to_gpu=408.5
+CPU dense_n20000_s1 R=256 best=c4 ratio_to_gpu=175.5
+CROSS dense_n8000_s1 g4b1 g2 R*=276
+CROSS dense_n8000_s1 g9 g2 R*=always_a
+CROSS dense_n8000_s1 g9 g4b1 R*=always_a
+CROSS dense_n8000_s1 g3 g2 R*=always_b
+CROSS dense_n8000_s1 g3b g2 R*=9.154
+CROSS dense_n8000_s1 g2 g1 R*=always_a
+CROSS dense_n8000_s1 g6-fp16 g6-fp32 R*=always_a
+CROSS dense_n8000_s1 c4 c1 R*=always_a
+CROSS dense_n20000_s1 g4b1 g2 R*=192.4
+CROSS dense_n20000_s1 g9 g2 R*=always_a
+CROSS dense_n20000_s1 g9 g4b1 R*=always_a
+CROSS dense_n20000_s1 g3 g2 R*=always_b
+CROSS dense_n20000_s1 g3b g2 R*=always_b
+CROSS dense_n20000_s1 g2 g1 R*=always_a
+CROSS dense_n20000_s1 g6-fp16 g6-fp32 R*=always_a
+CROSS dense_n20000_s1 c4 c1 R*=always_a
+CROSS dense_n32000_s1 g9 g2 R*=always_a
+CROSS dense_n32000_s1 g9 g4b1 R*=always_a
+CROSS dense_n32000_s1 g4b1 g2 R*=164.2
+CROSS G81 g5 g2 R*=always_a
+FRACTION dense_n8000_s1 g1 R=1 0.9757 R=2048 0.5347 roof=ffma
+FRACTION dense_n8000_s1 g2 R=1 0.9595 R=2048 0.5416 roof=imma
+FRACTION dense_n8000_s1 g3 R=1 0.4535 R=2048 0.1119 roof=imma
+FRACTION dense_n8000_s1 g3c R=1 0.6381 R=2048 0.1725 roof=imma
+FRACTION dense_n8000_s1 g3b R=1 0.9734 R=2048 0.276 roof=imma
+FRACTION dense_n8000_s1 g3bc R=1 0.9628 R=2048 0.2826 roof=imma
+FRACTION dense_n8000_s1 g4b1 R=1 0.4072 R=2048 0.6578 roof=popc
+FRACTION dense_n8000_s1 g4b2 R=1 0.7607 R=2048 0.6423 roof=popc
+FRACTION dense_n8000_s1 g9 R=1 1.549 R=2048 0.813 roof=bmma256
+FRACTION dense_n8000_s1 g6-fp32 R=1 0.9869 R=2048 0.5282 roof=ffma
+FRACTION dense_n8000_s1 g6-tf32 R=1 1 R=2048 0.1756 roof=dram
+FRACTION dense_n8000_s1 g6-fp16 R=1 0.9979 R=2048 0.7781 roof=hmma
+FRACTION dense_n8000_s1 g6-bf16 R=1 1.002 R=2048 0.7821 roof=hmma
+FRACTION dense_n20000_s1 g1 R=1 0.9935 R=2048 0.5393 roof=ffma
+FRACTION dense_n20000_s1 g2 R=1 0.9902 R=2048 0.5729 roof=imma
+FRACTION dense_n20000_s1 g3 R=1 0.5843 R=2048 0.1109 roof=imma
+FRACTION dense_n20000_s1 g3c R=1 0.822 R=2048 0.1633 roof=imma
+FRACTION dense_n20000_s1 g3b R=1 0.9752 R=2048 0.2276 roof=imma
+FRACTION dense_n20000_s1 g3bc R=1 0.9729 R=2048 0.2173 roof=imma
+FRACTION dense_n20000_s1 g4b1 R=1 0.3357 R=2048 0.805 roof=popc
+FRACTION dense_n20000_s1 g4b2 R=1 0.6493 R=2048 0.7712 roof=popc
+FRACTION dense_n20000_s1 g9 R=1 0.6389 R=2048 0.6324 roof=bmma256
+FRACTION dense_n20000_s1 g6-fp32 R=1 1.002 R=2048 0.5455 roof=ffma
+FRACTION dense_n20000_s1 g6-tf32 R=1 1.004 R=2048 0.1122 roof=dram
+FRACTION dense_n20000_s1 g6-fp16 R=1 1.006 R=2048 0.8678 roof=hmma
+FRACTION dense_n20000_s1 g6-bf16 R=1 1 R=2048 0.868 roof=hmma
+FRACTION dense_n32000_s1 g2 R=1 0.9931 R=2048 0.6407 roof=imma
+FRACTION dense_n32000_s1 g4b1 R=1 0.3456 R=2048 0.8409 roof=popc
+FRACTION dense_n32000_s1 g9 R=1 0.6789 R=2048 0.5288 roof=bmma256
+FRACTION G81 g5 R=1 0.1757 R=2048 0.7453 roof=dram
+FRACTION G81 g2 R=1 0.9904 R=2048 0.3131 roof=imma
+CLOCK median=2685 p5=2459 low_points=15 temp_max=81.1 power_median=61.68
+E4B ratio=1.021 clock_ratio=0.9868 normalized=1.007 chosen=k256_128x64
+E4_DONE

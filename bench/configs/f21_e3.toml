@@ -1,0 +1,315 @@
+# E3 of phase 21 (reference document 14.2; decisions D1, D3, D5): how much faster dSB is than SA,
+# on the evaluation instances G1, G11, G14, G22, G43, G48, G55, G63, G70, G81 and K2000, with every
+# variant, SA on the CPU (C2) and on the GPU (G8). The relative parameters and the steps of every
+# method come from E2: results/f07/e2/selected.csv for G1, G11, G14 and K2000, and
+# results/f21/e2/selected.csv (D12, written by scripts/laptop/f21e2.sh) for G22, G43, G48, G55,
+# G63, G70 and G81; exactly one of the two files gives the row of an instance.
+#
+# Decisions:
+# - D1: the solver code is frozen at the tag fase-20 (only python/, scripts/, bench/, data/ and
+#   tests/ change in phase 21).
+# - D3: only the references get the full grid of steps (dsb_g5, dsb_g2k, dsb_c1, sa_c2, sa_g8); the
+#   other variants (G1, G2, G4, G9, C4) run the configuration transferred from E2, and their
+#   replicas are compared with those of a reference (compare) to prove the equality bit for bit
+#   (G1 = G2 = G4 = G5 = G9, C4 = C1, G8 = C2, by global replica index, also at another R). C1 on
+#   the CPU (FMA) is not equal to the GPU: no comparison between dsb_c1 and the GPU methods. bSB
+#   is out of E3.
+# - D5: the dSB reference on the GPU is G5 on the G-set and G2 on K2000.
+# - G8 gains from R 4096 (F20-R2: 1.13 to 2.79 times C2 per replica at R 4096, up to 3.88 at
+#   R 16384), so its reference runs R 4096.
+# - G1 (FP32) costs about 110 ms per step at n 20000 and R 1024: only on the instances with
+#   n <= 5000. G4 runs with the encoding auto (the default of sbmc_run).
+# - The minima of phase 07 were on the short border of the grid: the grids go one step lower, and
+#   one higher on the large instances (harder than their tuning instances). Every grid contains
+#   the steps of the E2 of its family; sbmc_e3.py stops if a transferred step is missing.
+# - TTS(R) (reference document 8.5): R 256, 1024, 4096, 16384 at the transferred configuration
+#   on G22 (dsb_g5_r, sa_c2_r, sa_g8_r) and K2000 (dsb_g2k_r, sa_c2_r, sa_g8_r).
+#
+# Configurations: references 79 + 6 + 85 + 85 + 85 = 340, variants 10 + 11 + 8 + 1 + 1 = 31,
+# TTS(R) 4 + 4 + 8 + 8 = 24, 395 in all (fewer if E2 has no choice for a method: skipped, written
+# in the log). R 1024 (sa_g8 4096), 16 threads, five repetitions after one warm-up, seed 1.
+#
+# Solver time, estimated as 6 runs x the steps x the time of one step or sweep at R 1024 (ms):
+# hours = 6 x steps x t_ms / 3.6e6, with the sum of the steps of the grid for the references.
+#   instance  steps_sum  t_G5  t_C1  t_C2   dsb_g5  dsb_c1  sa_c2   s     sa_g8
+#   G1           15939   0.33  0.24  0.49   0.009   0.006   0.013   1.74  0.030
+#   G11          15971   0.16  0.13  0.37   0.004   0.003   0.010   1.74  0.023
+#   G14          15750   0.16  0.14  0.40   0.004   0.004   0.011   1.74  0.025
+#   G22          15939   0.33  0.43  1.05   0.009   0.011   0.028   1.74  0.064
+#   G43          15939   0.16  0.21  0.52   0.004   0.006   0.014   1.74  0.032
+#   G48          15939   0.6   0.49  1.4    0.016   0.013   0.037   1.74  0.085
+#   G55          31875   1.2   0.83  3.1    0.064   0.044   0.165   2.35  0.281
+#   G63          31875   2.0   1.31  3.7    0.106   0.070   0.197   1.79  0.440
+#   G70          31875   2.7   1.56  5.5    0.143   0.083   0.292   2.35  0.497
+#   G81          31875   3.9   3.25  11.1   0.207   0.173   0.590   2.79  0.846
+#   K2000         7875   0.4*  12.8  1.91   0.005*  0.168   0.025   1.13  0.088
+#   total                                   0.57    0.58    1.38          2.41
+# (* dsb_g2k: G2 on K2000.) Sources: C1 and C2 on G1, G11, G14, K2000 are the medians of
+# results/f07/e3; C2 on G22, G55, G63 the medians of results/f11/e2 on G23, G58, G60 (same n), on
+# G70 and G81 scaled in n from G60 and G77; C2 on G43, G48 and C1 on G22 to G81 fitted on G1,
+# G11, G14 (C1 1.5e-4 n + 6.3e-6 m, C2 4.5e-4 n + 6.8e-6 m); G5 on G1, G22, G55, G63 the G2
+# medians of results/f11/e2 on G23, G23, G58, G60 (an upper bound of G5), on G70 the 2.7 ms of
+# the pilot of phase 15 on G77 (an upper bound), on G81 scaled from it by n, on G11, G14, G43,
+# G48 the scaled values of f21_e2.toml for G44, G49; G2 on K2000 scaled from the 1.21 ms of
+# results/f11/e2 on dense_n5000_s1. sa_g8 takes 4 x t_C2 / s (R 4096, s the gain per replica of
+# F20-R2 at R 4096 on the tuning instance of the family: G23 1.74, also for the small instances,
+# G58 1.79, G60 2.35, G77 2.79, K2000 1.13; estimate of cldArchitect in the review). Variants
+# at the transferred configuration (steps of results/f07/e2 and results/f11/e2, else 4000 dSB
+# and 2000 SA steps; G1 110 ms x (n / 20000)^2, at least 0.2; G4 an eighth of it,
+# a guess; C4 at most C1): 0.25 h, most of it G4 on G81. TTS(R): 21.25 times the time at R 1024
+# (sum of the R / 1024): 0.21 h.
+# Total about 5.4 h (sa_g8 2.4 h is the uncertain part: 8.1 h if G8 gained only 1.1),
+# plus the start of 395 processes. Launch it after f21e2.sh, in WSL with the Performance
+# profile and driver 621.47, from the branch fase-21:
+#   bash scripts/laptop/f21e3.sh "NOTES"
+# Repeat the same command after an interruption to resume (the finished configurations are
+# skipped). The script ends with the analysis; by hand, from the repository root:
+#   .venv/bin/python python/sbmc_campaign.py status bench/configs/f21_e3.toml
+#   .venv/bin/python python/sbmc_e3.py analyze bench/configs/f21_e3.toml
+
+[campaign]
+name = "f21_e3"
+output = "results/f21/e3"
+sbmc_run = "build/cuda/apps/sbmc_run"
+sbmc_spectrum = "build/cuda/apps/sbmc_spectrum"
+replicas = 1024
+threads = 16
+reps = 5
+warmup = 1
+seed = 1
+
+[[instance]]
+id = "G1"
+args = ["--instance", "data/gset/G1"]
+target = "best-known"
+
+[[instance]]
+id = "G11"
+args = ["--instance", "data/gset/G11"]
+target = "best-known"
+
+[[instance]]
+id = "G14"
+args = ["--instance", "data/gset/G14"]
+target = "best-known"
+
+[[instance]]
+id = "G22"
+args = ["--instance", "data/gset/G22"]
+target = "best-known"
+
+[[instance]]
+id = "G43"
+args = ["--instance", "data/gset/G43"]
+target = "best-known"
+note = "tuning instance G44, phase 21"
+
+[[instance]]
+id = "G48"
+args = ["--instance", "data/gset/G48"]
+target = "best-known"
+note = "tuning instance G49, phase 21"
+
+[[instance]]
+id = "G55"
+args = ["--instance", "data/gset/G55"]
+target = "best-known"
+
+[[instance]]
+id = "G63"
+args = ["--instance", "data/gset/G63"]
+target = "best-known"
+
+[[instance]]
+id = "G70"
+args = ["--instance", "data/gset/G70"]
+target = "best-known"
+note = "tuned on G60, the nearest family"
+
+[[instance]]
+id = "G81"
+args = ["--instance", "data/gset/G81"]
+target = "best-known"
+
+[[instance]]
+id = "K2000"
+args = ["--instance", "data/raw/k2000/WK2000_1.rud"]
+target = "best-known"
+
+# References: the full grid of steps at the parameters of the selection.
+
+[[method]]
+id = "dsb_g5"
+algo = "dsb"
+variant = "g5"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+instances = ["G1", "G11", "G14", "G22", "G43", "G48", "G55", "G63", "G70", "G81"]
+
+[method.steps]
+G1 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G11 = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G14 = [250, 500, 1000, 2000, 4000, 8000]
+G22 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G43 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G48 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G55 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G63 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G70 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G81 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+
+[[method]]
+id = "dsb_g2k"
+algo = "dsb"
+variant = "g2"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+instances = ["K2000"]
+
+[method.steps]
+K2000 = [125, 250, 500, 1000, 2000, 4000]
+
+[[method]]
+id = "dsb_c1"
+algo = "dsb"
+variant = "c1"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+
+[method.steps]
+G1 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G11 = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G14 = [250, 500, 1000, 2000, 4000, 8000]
+G22 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G43 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G48 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G55 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G63 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G70 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G81 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+K2000 = [125, 250, 500, 1000, 2000, 4000]
+
+[[method]]
+id = "sa_c2"
+algo = "sa"
+variant = "c2"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+
+[method.steps]
+G1 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G11 = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G14 = [250, 500, 1000, 2000, 4000, 8000]
+G22 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G43 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G48 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G55 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G63 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G70 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G81 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+K2000 = [125, 250, 500, 1000, 2000, 4000]
+
+[[method]]
+id = "sa_g8"
+algo = "sa"
+variant = "g8"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+replicas = 4096
+compare = "sa_c2"
+
+[method.steps]
+G1 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G11 = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G14 = [250, 500, 1000, 2000, 4000, 8000]
+G22 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G43 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G48 = [64, 125, 250, 500, 1000, 2000, 4000, 8000]
+G55 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G63 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G70 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+G81 = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+K2000 = [125, 250, 500, 1000, 2000, 4000]
+
+# Variants: the transferred configuration, replicas compared with a reference.
+
+[[method]]
+id = "dsb_g2"
+algo = "dsb"
+variant = "g2"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["G1", "G11", "G14", "G22", "G43", "G48", "G55", "G63", "G70", "G81"]
+compare = "dsb_g5"
+
+[[method]]
+id = "dsb_g4"
+algo = "dsb"
+variant = "g4"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+compare = ["dsb_g5", "dsb_g2k"]
+
+[[method]]
+id = "dsb_g1"
+algo = "dsb"
+variant = "g1"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["G1", "G11", "G14", "G22", "G43", "G48", "G55", "K2000"]
+compare = ["dsb_g5", "dsb_g2k"]
+
+[[method]]
+id = "dsb_g9"
+algo = "dsb"
+variant = "g9"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["K2000"]
+compare = "dsb_g2k"
+
+[[method]]
+id = "dsb_c4"
+algo = "dsb"
+variant = "c4"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["K2000"]
+compare = "dsb_c1"
+
+# TTS(R): the transferred configuration at R 256, 1024, 4096 and 16384 (suffix _R<R>).
+
+[[method]]
+id = "dsb_g5_r"
+algo = "dsb"
+variant = "g5"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["G22"]
+replicas = [256, 1024, 4096, 16384]
+compare = "dsb_g5"
+
+[[method]]
+id = "dsb_g2k_r"
+algo = "dsb"
+variant = "g2"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["K2000"]
+replicas = [256, 1024, 4096, 16384]
+compare = "dsb_g2k"
+
+[[method]]
+id = "sa_c2_r"
+algo = "sa"
+variant = "c2"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["G22", "K2000"]
+replicas = [256, 1024, 4096, 16384]
+compare = "sa_c2"
+
+[[method]]
+id = "sa_g8_r"
+algo = "sa"
+variant = "g8"
+selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+steps = "selected"
+instances = ["G22", "K2000"]
+replicas = [256, 1024, 4096, 16384]
+compare = "sa_c2"

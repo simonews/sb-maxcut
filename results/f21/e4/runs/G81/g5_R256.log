@@ -1,0 +1,6 @@
+sbmc_run: g5 call=1 replicas=256 product=spmm_int8 candidates=3 chosen=1 tuning_ms=91.013 algorithm=ALG2
+sbmc_run: g5 call=2 replicas=256 product=spmm_int8 candidates=3 chosen=1 tuning_ms=4.840 algorithm=ALG2
+sbmc_run: g5 call=3 replicas=256 product=spmm_int8 candidates=3 chosen=1 tuning_ms=5.193 algorithm=ALG2
+sbmc_run: g5 call=4 replicas=256 product=spmm_int8 candidates=3 chosen=1 tuning_ms=5.746 algorithm=ALG2
+sbmc_run: g5 call=5 replicas=256 product=spmm_int8 candidates=3 chosen=1 tuning_ms=5.554 algorithm=ALG2
+sbmc_run: g5 call=6 replicas=256 product=spmm_int8 candidates=3 chosen=1 tuning_ms=5.198 algorithm=ALG2

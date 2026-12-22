@@ -62,35 +62,59 @@ sudo, and writes the `cuda` and `cuda-strict` presets; then the same three comma
 
 ## Kaggle validation (two Tesla T4)
 
-`scripts/kaggle/f20k.sh` is the one session of phase 20 on Kaggle: what has never run on sm_75
-or on two GPUs (M3, G3b to G9 and O1), with no measurement campaign. Publish the branch first.
-In the notebook choose the accelerator GPU T4 x2 and turn Internet on, then run this cell:
+`scripts/kaggle/f21k.sh` is the last session of the project on Kaggle (phase 21): E11 again
+with the groups of phase 16 and one replica file per configuration, M3 (72 configurations),
+long runs of about 5 s per repetition, P2P (INFO), the equalities M3 = M2 = G2, the analysis
+of E11 against phase 16 and E4 on the T4 (144 points), with the frozen solver code of
+`fase-20`. Publish the branch first. In the notebook choose the accelerator GPU T4 x2 and turn
+Internet on, then run this cell with the full SHA of `fase-21` in `COMMIT`:
 
 ```bash
 %%bash
 set -euo pipefail
-REF=fase-20
+REF=fase-21
+COMMIT=<sha completo>
 cd "$(mktemp -d)"
 git clone -q https://github.com/simonews/sb-maxcut && cd sb-maxcut
 git checkout -q "$REF"
-scripts/kaggle/f20k.sh --ref "$REF" --notes "Kaggle GPU T4 x2 F20-R6 validation"
+test "$(git rev-parse HEAD)" = "$COMMIT"
+scripts/kaggle/f21k.sh --ref "$REF" --commit "$COMMIT" --notes "Kaggle GPU T4 x2 F21 E11" ||
+  echo "f21k.sh exit $?"
 ```
 
-It takes 70 to 110 minutes (`--budget-min`, default 150, skips the stages that would start
-after the budget is gone). The cell prints `summary.txt`: one line per step and, last,
-`F20K_VERDICT: PASS`, `FAIL` or `PARTIAL` (exit 0 for PASS, 1 otherwise, 2 for wrong
-arguments, 130 when interrupted). Download
-`sbmc_f20k_*.tar.gz` from `/kaggle/working` and, on the laptop, unpack it with
+and then this Python cell, which shows the link of the newest archive:
+
+```python
+from pathlib import Path
+from IPython.display import FileLink
+FileLink(str(max(Path("/kaggle/working").glob("sbmc_f21k_*.tar.gz"),
+                 key=lambda p: p.stat().st_mtime).relative_to(Path.cwd())))
+```
+
+By the timings of phase 16 the whole session takes about 5 h 20 min (the calculation is in the
+header of the script). `--budget-min` (default 360, the estimate with a margin) skips the groups
+that would start after the budget is gone (PARTIAL); P2P and E4 on the T4 are INFO for the
+budget. A session of this length runs best without the browser: Save Version, then Save & Run
+All (Commit), with GPU T4 x2 and Internet on in the settings of the notebook; the files of
+`/kaggle/working` are then kept as the output of the version. The cell prints `summary.txt`:
+one line per step and configuration, the key lines of the analyses and, last, `F21K_VERDICT:
+PASS`, `FAIL` or `PARTIAL` (exit 0 for PASS, 1 otherwise, 2 for wrong arguments, 130 when
+interrupted) followed by the path of the archive. In an interactive session download
+`sbmc_f21k_*.tar.gz` at once: Kaggle deletes `/kaggle/working` at the end of an interactive
+session unless a version is saved. On the laptop, unpack it with
 
 ```bash
-mkdir -p results/f20/kaggle; tar -xzf ARCHIVE -C results/f20/kaggle
+mkdir -p results/f21/kaggle; tar -xzf ARCHIVE -C results/f21/kaggle
 ```
 
-A session consumes GPU quota while it is open: stop it once the archive is downloaded. On the
-laptop, with a clean tree, the `cuda` build and one GPU,
-`scripts/kaggle/f20k.sh --smoke --ref smoke --notes "F20-R6 smoke"` runs the same script
-without the steps that need two GPUs (`SKIP (smoke)`) and ends with `F20K_VERDICT: SMOKE_PASS`;
-outside Kaggle the outputs go to `~/sbmc_logs/f20k` unless `--out` says otherwise.
+and commit the folder (its `e11/raw/`, the replica files, is ignored by git). A session
+consumes GPU quota while it is open: stop it once the archive is downloaded. On the laptop,
+with a clean tree, the `cuda` preset built with MPI and NCCL in `build/cuda-mpi` and one GPU,
+`scripts/kaggle/f21k.sh --smoke --ref smoke --notes "F21-R4 smoke"` runs the same script with
+small sizes, MPI with two processes on the same GPU, M3 with MPI only and E4 on 12 points, and
+ends with `F21K_VERDICT: SMOKE_PASS`; outside Kaggle the outputs go to `~/sbmc_logs/f21k`
+unless `--out` says otherwise. The scripts of the earlier sessions, `f16k.sh` (E11 of phase 16)
+and `f20k.sh` (the validation of phase 20 on sm_75), stay in `scripts/kaggle/`.
 
 ## Documentation
 

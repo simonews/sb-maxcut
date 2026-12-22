@@ -1,0 +1,1 @@
+sbmc_run: g3 call=1 replicas=1 product=tile_fused candidates=11 chosen=6 tuning_ms=393.886 algorithm=128x64x128w8

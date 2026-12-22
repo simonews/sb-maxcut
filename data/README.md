@@ -116,16 +116,17 @@ Policy:
 - best-known values change: the values of G63 and G81 moved in 2025-2026 (G63: 27047 in 2025,
   then 27052 in 2026; G81: 14060, reported optimal in 2026), so a value holds at the date in
   `checked`, and an update brings new sources and a new date;
-- `optimal` is used only when the optimality can be checked here: G48 has 6000 edges, all of
-  weight +1, and its best-known cut is 6000, so every edge is cut.
+- `optimal` is used only when the optimality can be checked here: G48 and G49 have 6000 edges,
+  all of weight +1, and their best-known cut is 6000, so every edge is cut.
 
 Rows with a single source: G55 (one table found; an earlier value, 10294, was reported by Benlic
 and Hao in 2013), G58 (Ma and Hao reported 19293), G63 (the new value comes with a public
 certificate not yet checked here) and G70 (value attributed by Zick to Chen et al. 2023).
 
-The phase 11 tuning instances G23, G58, G60 and G77 are in `data/raw/gset/` after running
-`scripts/fetch_data.sh --gset`. With `--target best-known`, `sbmc_run` checks n and m
-against the table.
+The phase 11 tuning instances G23, G58, G60 and G77, and G44 and G49 (phase 21: the twins of
+G43 and G48 in the G-set), are in `data/raw/gset/` after running `scripts/fetch_data.sh --gset`.
+With `--target best-known`, `sbmc_run` checks n and m against the table, and `test_data` checks
+them against the first line of every G-set file that is present.
 
 The K2000 row is named `K2000`, while the file is `WK2000_1.rud`: `sbmc_run` takes the instance
 name from the file name (`WK2000_1`), so a run on K2000 needs `--name K2000` to find its target

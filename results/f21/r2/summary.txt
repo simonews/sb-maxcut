@@ -1,0 +1,23 @@
+F21E3 2026-12-21T09:24:39Z branch=fase-21 commit=e124047 gpu="NVIDIA GeForce RTX 4050 Laptop GPU" driver=621.47 power_limit=95.00 W NOTES=NOTES
+MODES: PASS
+FROZEN: PASS base=c390d4a head=e124047 added=apps/sbmc_trajectory.cpp
+BUILD: PASS (reused e124047; ctest 76/76 at the first launch)
+DATA: PASS (10 G-set files of data/gset with the SHA-256 of data/gset/SHA256SUMS, K2000 with the SHA-256 of data/README.md)
+D12: PASS (results/f21/r1/summary.txt F21E2_VERDICT: PASS, 14 rows in results/f21/e2/selected.csv with dsb and sa for 7 instances)
+DRY_RUN: PASS (395 configurations)
+CAMPAIGN 395/395 t_solve_h=5.750
+ANALYSIS: PASS (exit 0, 33 E3 lines, 48 E3_EQUAL lines)
+EQUAL 48/48
+E3 G1 level=1000 dsb_gpu=213.814 dsb_cpu=1096.894 sa_cpu=170.604 sa_gpu=403.61 sa_cpu/dsb_gpu=0.79790846249544 common=1
+E3 G11 level=1000 dsb_gpu=54.988 dsb_cpu=159.108 sa_cpu=133.958 sa_gpu=85.443 sa_cpu/dsb_gpu=2.4361315196042774 common=1
+E3 G14 level=995 dsb_gpu=415.89 dsb_cpu=1329.689 sa_cpu=1068.908 sa_gpu=1169.235 sa_cpu/dsb_gpu=2.5701699968741734 common=1
+E3 G22 level=1000 dsb_gpu=15123.555817566488 dsb_cpu=22634.91696240245 sa_cpu=10051.03873318859 sa_gpu=3069.697887595862 sa_cpu/dsb_gpu=0.6645949441013066 common=1
+E3 G43 level=1000 dsb_gpu=32.656 dsb_cpu=136.8 sa_cpu=187.714 sa_gpu=251.816 sa_cpu/dsb_gpu=5.748223909848114 common=1
+E3 G48 level=1000 dsb_gpu=65.396 dsb_cpu=93.297 sa_cpu=195.082 sa_gpu=237.938 sa_cpu/dsb_gpu=2.983087650620833 common=1
+E3 G55 level=995 dsb_gpu=937.503 dsb_cpu=1828.706 sa_cpu=940.923 sa_gpu=1069.012 sa_cpu/dsb_gpu=1.0036479883264373 common=1
+E3 G63 level=995 dsb_gpu=2686.043 dsb_cpu=9556.216 sa_cpu=2587.395 sa_gpu=4694.269 sa_cpu/dsb_gpu=0.9632738567476395 common=1
+E3 G81 level=990 dsb_gpu=51128.20138463769 dsb_cpu=277965.47191608563 sa_cpu=99200.582 sa_gpu=109644.586 sa_cpu/dsb_gpu=1.9402321871976989 common=1
+E3 K2000 level=1000 dsb_gpu=6318.601803798271 dsb_cpu=141373.55569915543 sa_cpu=none sa_gpu=30552.85882234672 sa_cpu/dsb_gpu=none common=1
+E3 G70 common level: none (sa_best and dsb_best never both defined)
+GIT_STATUS: PASS (1080 entries in results/f21/)
+F21E3_VERDICT: PASS (total 15289 s; full logs: /home/simone/sbmc_logs/f21e3/2026-12-21_102439.zrSgNw)

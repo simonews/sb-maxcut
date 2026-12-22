@@ -6,6 +6,9 @@ id = "bsb" and a required integer eval_every >= 0. Grid, selection and stage run
 --algo bsb and append --eval-every K to the dSB parameters. IDs start with bsb_ instead
 of dsb_. The optional [sbref] table is read only by sbmc_sbref.py.
 Phase 11 adds GPU dSB and grids with different sets of instances for each method.
+Phase 21 (F21-C2) lets several methods of a campaign run the same algorithm: the keys algo,
+selection as an array, replicas, reps, warmup, instances and compare of [[method]], below; and
+it accepts the dSB variant g4 (sbmc_run with its default --bit-encoding auto).
 
 Usage (from the repository root, or with --root):
   python3 python/sbmc_campaign.py run CONFIG --notes TEXT [--dry-run] [--stage NAME]
@@ -41,11 +44,12 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
   id = "G2"                                # passed as --name; [A-Za-z0-9_]+
   args = ["--instance", "data/gset/G2"]    # or ["--dense", "2000", "--instance-seed", "1"]
   target = "best-known"                    # "best-known" | "best-found" | "none" | integer > 0
-  family = "G1"                            # optional: the evaluation instance of its family
+  family = "G1"                            # optional: the evaluation instance of its family, or
+                                           # an array of distinct ids when it has several
   note = "..."                             # optional: a note for the tables of the analysis
 
   [[method]]                               # one or more; id "sa" (variant "c2" or "g8")
-  id = "sa"
+  id = "sa"                                # "sa", "dsb" or "bsb", or any id [a-z0-9_]+ with algo
   variant = "c2"
   a = [0.5, 1.0, 2.0]                      # sa: beta0 = a / h
   b = [2.0, 3.0]                           # sa: beta1 = b / w
@@ -53,16 +57,46 @@ A campaign is a TOML file (tomllib), validated in full before anything runs or i
 
   [[method]]
   id = "dsb"
-  variant = "c1"                           # dSB accepts "c1", "c4", "g1", "g2", "g5" or "g9"
+  variant = "c1"                           # dSB: "c1", "c4", "g1", "g2", "g4", "g5" or "g9"
   f = [0.25, 0.5, 1.0]                     # dsb: --dt auto --dt-factor f
   c0 = ["sigma", "lambda"]                 # dsb: --c0 auto (rule sigma) | --c0 lambda
   steps = { G2 = [1000, 2000, 4000, 8000] }
 
   # Instead of a, b (or f, c0), the relative parameters of an earlier tuning:
-  #   selection = "results/f07/e2/selected.csv"   # the row of the method whose tuning_instance or
-  #                                               # evaluation_instance is the id of the instance
+  #   selection = "results/f07/e2/selected.csv"   # the row of the method whose evaluation_instance
+  #                                               # is the id of the instance (one row), else those
+  #                                               # of its tuning_instance (equal but for the
+  #                                               # evaluation_instance: the first is used)
   #   steps = "selected"                          # the steps of that row (or a table, as above)
   # A row with config_id "none" (no selection) gives no configuration: written in the log.
+
+  # Several methods of the same algorithm (F21-C2); every key below is optional:
+  #   algo = "dsb"            # "sa", "dsb" or "bsb": the algorithm of the method. Without it the
+  #                           # id must be sa, dsb or bsb and is the algorithm; with it the id is
+  #                           # free ([a-z0-9_]+, unique). Every rule that depends on the
+  #                           # algorithm (variants, parameters, eval_every, the rows of the
+  #                           # selection, the command, the ids of the configurations) looks at
+  #                           # the algorithm: the ids stay sa_a.._b.._S.., dsb_f.._c.._M..,
+  #                           # bsb_.., the same for equal configurations of two methods; the
+  #                           # results go to <output>/<instance>/<method id>/<id>.csv
+  #   selection = ["results/f07/e2/selected.csv", "results/f21/e2/selected.csv"]
+  #                           # a path or a non-empty array of paths: for each instance the rows
+  #                           # of the method's algorithm are looked for as above in every file
+  #                           # and exactly one file must give the row (else an error that lists
+  #                           # the files with their counts); a missing file is an error
+  #   replicas = 4096         # R of the method, replaces [campaign]'s; or an array of distinct
+  #                           # integers >= 1 ([256, 1024]): one configuration per value, the id
+  #                           # ends with _R<R> (sa_a1.0_b2.0_S250_R256)
+  #   reps = 3                # >= 1 and
+  #   warmup = 0              # >= 0: replace [campaign]'s for the method
+  #   instances = ["G1"]      # non-empty array of ids of [[instance]]: the method runs only on
+  #                           # them; the keys of a steps table must be among them
+  #   compare = "sa_c2"       # an id, or an array of ids, of other methods of the same
+  #                           # algorithm: only validated here, the analysis (sbmc_e3.py)
+  #                           # compares the replicas of the method with theirs
+  # Command, completeness (reps x R rows of the replica file), status and --dry-run use the
+  # values of the configuration. A stage run uses the replicas of [campaign] and its own reps
+  # and warmup (default those of [campaign]).
 
   [[stage]]                                # optional, run before the grid, in the file order
   name = "target"                          # [a-z0-9_]+, not "grid"
@@ -82,8 +116,10 @@ root in double); for --dense N, h = sqrt(N - 1) and w = 1 (couplings +-1).
 
 Configurations, in this order: the stages (file order, runs in order), then the grid: instances
 in the file order, for each the methods in the file order, for each the product (a, b, steps) or
-(f, c0, steps) with steps innermost. Ids: sa_a<a>_b<b>_S<S> and dsb_f<f>_c<sigma|lambda>_M<M>
-(numbers with repr()); a run of a stage has the id <stage>_<id>. With [[series]] (no stages
+(f, c0, steps) with steps innermost, and after the steps the values of an array replicas of the
+method. Ids: sa_a<a>_b<b>_S<S> and dsb_f<f>_c<sigma|lambda>_M<M> (numbers with repr(), the
+algorithm of the method and not its id; _R<R> added at the end with an array replicas); a run of a
+stage has the id <stage>_<id>. With [[series]] (no stages
 then) every point of the grid is run by every series in the file order, with its threads in
 increasing order, and the id ends with _<series>_T<threads> (sa_a1.0_b2.0_S1000_win-p1_T4); the
 executable is the sbmc_run of the series. Each configuration is one call:
@@ -113,7 +149,8 @@ the first configuration of a Windows executable that runs, "sbmc_run.exe --versi
 .sbmc_build_info of the copy must give the commit of HEAD (git rev-parse HEAD in the root).
 
 Resuming: a configuration is complete when its results file has exactly reps rows with run_tag
-equal to its id and its replica file exactly reps * R rows; it is skipped. An incomplete one (one
+equal to its id and its replica file exactly reps * R rows (reps and R of the configuration);
+it is skipped. An incomplete one (one
 of the two files missing, truncated or with another number of rows) is removed (both files) and
 run again. When sbmc_run exits with another status than 0, the runner writes "fail" in the log
 and stops with exit status 1 without starting the following configurations. SIGINT and SIGTERM
@@ -129,8 +166,10 @@ events start, skip, run, done, fail, stop; the lines of sbmc_run between "run" a
 status: done, partial or todo for every configuration, the totals and an estimate of the time
 left. Rule: a complete configuration costs the sum over its rows of t_run_ms + t_check_ms, times
 (reps + warmup) / reps; a configuration not complete is estimated as steps * q * (reps + warmup),
-where q is the mean over the complete configurations of the same instance and method of
-(t_run_ms + t_check_ms) / steps per row; "unknown" without such configurations. Times outside the
+where q is the mean over the complete configurations of the same instance, method and number of
+replicas of (t_run_ms + t_check_ms) / steps per row; without such configurations, the mean over
+those of the same instance and method with other numbers of replicas, each q scaled by the ratio of
+the numbers of replicas (time proportional to R); "unknown" without any. Times outside the
 solver (start of the process, reading, spectrum) are not counted.
 
 manifest: <output>/raw/MANIFEST.sha256 in the format of sha256sum (paths relative to raw/,
@@ -171,10 +210,11 @@ EXIT_OK, EXIT_DATA, EXIT_USAGE = 0, 1, 2
 NAME_RE = re.compile(r"[a-z0-9_]+\Z")
 ID_RE = re.compile(r"[A-Za-z0-9_]+\Z")
 DECIMAL_RE = re.compile(r"[0-9]+\Z")
-METHODS = {"sa": ("c2", "g8"), "dsb": ("c1", "c4", "g1", "g2", "g5", "g9"),
+METHODS = {"sa": ("c2", "g8"), "dsb": ("c1", "c4", "g1", "g2", "g4", "g5", "g9"),
            "bsb": ("c1", "g6-fp32", "g6-tf32", "g6-fp16", "g6-bf16")}
 C0_RULES = {"sigma": "auto", "lambda": "lambda"}  # rule -> value of --c0
 GRID = "grid"
+FAMILY_SEPARATOR = ";"  # between the ids of a family in the CSV files
 BEST_KNOWN_FILE = "data/best_known.csv"
 # Results schema 2 and the replica file (sbmc/results.hpp; the same lists as python/sbmc_tts.py).
 RESULTS_COLUMNS_2 = [
@@ -219,7 +259,7 @@ class Instance:
     id: str
     args: tuple[str, ...]
     target: str | int  # "best-known", "best-found", "none" or an integer > 0
-    family: str | None
+    family: tuple[str, ...]  # the evaluation instances of its family; empty when it has none
     note: str | None
 
     @property
@@ -239,16 +279,26 @@ class Instance:
 class Method:
     id: str
     variant: str
+    algo: str  # "sa", "dsb" or "bsb": the id of the method unless the key algo is given (F21-C2)
     a: tuple[float, ...] = ()
     b: tuple[float, ...] = ()
     f: tuple[float, ...] = ()
     c0: tuple[str, ...] = ()
     steps: tuple[tuple[str, tuple[int, ...]], ...] | None = None  # None: "selected"
-    selection: str | None = None
+    selection: tuple[str, ...] = ()  # the files of the selection; empty: parameters in the file
     eval_every: int | None = None
+    replicas: tuple[int, ...] = ()  # empty: that of [campaign]
+    replicas_array: bool = False  # an array: the ids of the configurations end with _R<R>
+    reps: int | None = None  # None: that of [campaign]
+    warmup: int | None = None
+    instances: tuple[str, ...] | None = None  # None: every instance of the campaign
+    compare: tuple[str, ...] = ()
 
     def steps_of(self, instance: str) -> tuple[int, ...] | None:
         return None if self.steps is None else dict(self.steps).get(instance)
+
+    def runs_on(self, instance: str) -> bool:
+        return self.instances is None or instance in self.instances
 
 
 @dataclass(frozen=True)
@@ -312,7 +362,8 @@ class Config:
     stage: str  # GRID or the name of a stage
     index: int  # position in the order of the campaign: grid from 0; stages -1, -2, ...
     instance: Instance
-    method: str
+    method: str  # the id of the method (the folder of its results)
+    algo: str  # "sa", "dsb" or "bsb" (equal to method unless the method has the key algo)
     variant: str
     steps: int
     a: float | None
@@ -321,6 +372,7 @@ class Config:
     c0: str | None
     reps: int
     warmup: int
+    replicas: int
     target: str | int
     id: str
     series: Series | None = None
@@ -414,6 +466,41 @@ class _Checker:
             out.append(float(value))
         return tuple(out)
 
+    def integers(self, key: str, minimum: int) -> tuple[int, ...]:
+        """A non-empty array of distinct integers >= minimum."""
+        values = self.table[key]
+        if not isinstance(values, list) or not values:
+            self.fail(f"key '{key}': expected a non-empty array of integers, got {values!r}")
+        out: list[int] = []
+        for value in values:
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                self.fail(f"key '{key}': {value!r} is not an integer >= {minimum}")
+            if value in out:
+                self.fail(f"key '{key}': repeated value {value}")
+            out.append(value)
+        return tuple(out)
+
+    def strings(self, key: str, pattern: re.Pattern[str] | None = None) -> tuple[str, ...]:
+        """A string, or a non-empty array of distinct strings, as a tuple."""
+        values = self.table[key]
+        if isinstance(values, str):
+            return (self.string(key, pattern),)
+        if not isinstance(values, list) or not values:
+            self.fail(f"key '{key}': expected a string or a non-empty array of strings, got "
+                      f"{values!r}")
+        out: list[str] = []
+        for value in values:
+            if not isinstance(value, str) or not value:
+                self.fail(f"key '{key}': expected non-empty strings, got {value!r}")
+            if pattern is not None and not pattern.match(value):
+                self.fail(f"key '{key}': '{value}' does not match {pattern.pattern[:-2]}")
+            if "\n" in value or "\r" in value:
+                self.fail(f"key '{key}': line breaks are not allowed")
+            if value in out:
+                self.fail(f"key '{key}': repeated value '{value}'")
+            out.append(value)
+        return tuple(out)
+
     def rules(self, key: str) -> tuple[str, ...]:
         values = self.table[key]
         if not isinstance(values, list) or not values:
@@ -448,23 +535,65 @@ def _instance_args(check: _Checker) -> tuple[str, ...]:
     raise AssertionError  # unreachable
 
 
+def _family(check: _Checker) -> tuple[str, ...]:
+    """The key 'family': one id, or a non-empty array of distinct ids (F21-C1); () if absent."""
+    if "family" not in check.table:
+        return ()
+    value = check.table["family"]
+    if isinstance(value, str):
+        return (check.string("family", ID_RE),)
+    if not isinstance(value, list) or not value:
+        check.fail(f"key 'family': expected a string or a non-empty array of strings, got "
+                   f"{value!r}")
+    ids: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not ID_RE.match(item):
+            check.fail(f"key 'family': {item!r} is not an id ({ID_RE.pattern[:-2]})")
+        if item in ids:
+            check.fail(f"key 'family': repeated id '{item}'")
+        ids.append(item)
+    return tuple(ids)
+
+
+def family_text(instance: Instance) -> str:
+    """The family of an instance in a CSV file: its ids joined by ';' (empty without family)."""
+    return FAMILY_SEPARATOR.join(instance.family)
+
+
 def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Method:
     check = _Checker(path, f"[[method]] {k + 1}", table)
     if "id" not in check.table:
         check.fail("missing key 'id'")
-    method = check.table["id"]
-    if method not in METHODS:
-        check.fail(f"key 'id': unknown method {method!r} (sa, dsb or bsb)")
-    relative = ("a", "b") if method == "sa" else ("f", "c0")
+    if "algo" in check.table:
+        algo = check.table["algo"]
+        if not isinstance(algo, str) or algo not in METHODS:
+            check.fail(f"key 'algo': unknown algorithm {algo!r} (sa, dsb or bsb)")
+        method = check.string("id", NAME_RE)
+    else:
+        method = check.table["id"]
+        if not isinstance(method, str) or method not in METHODS:
+            check.fail(f"key 'id': unknown method {method!r} (sa, dsb or bsb, or another id "
+                       "with the key 'algo')")
+        algo = method
+    relative = ("a", "b") if algo == "sa" else ("f", "c0")
     selection = "selection" in check.table
-    required = ["id", "variant", "steps"] + (["eval_every"] if method == "bsb" else [])
+    required = ["id", "variant", "steps"] + (["eval_every"] if algo == "bsb" else [])
     check.keys(required + ([] if selection else list(relative)),
-               ["selection"] if selection else [])
-    every = check.integer("eval_every", 0) if method == "bsb" else None
+               ["algo", "replicas", "reps", "warmup", "instances", "compare"]
+               + (["selection"] if selection else []))
+    every = check.integer("eval_every", 0) if algo == "bsb" else None
     variant = check.string("variant")
-    if variant not in METHODS[method]:
-        check.fail(f"key 'variant': {variant!r} is invalid for {method} "
-                   f"(allowed: {', '.join(METHODS[method])})")
+    if variant not in METHODS[algo]:
+        check.fail(f"key 'variant': {variant!r} is invalid for {algo} "
+                   f"(allowed: {', '.join(METHODS[algo])})")
+    files = check.strings("selection") if selection else ()
+    instances = None
+    if "instances" in check.table:
+        instances = check.strings("instances", ID_RE)
+        for instance_id in instances:
+            if instance_id not in instance_ids:
+                check.fail(f"key 'instances': '{instance_id}' is not the id of an instance")
+    scope = instance_ids if instances is None else [i for i in instance_ids if i in instances]
     steps_value = check.table["steps"]
     steps: tuple[tuple[str, tuple[int, ...]], ...] | None
     if selection and steps_value == "selected":
@@ -475,11 +604,12 @@ def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Metho
                        + (" or \"selected\"" if selection else ""))
         if not steps_value:
             check.fail("key 'steps': the table must list at least one instance")
-        unknown = sorted(set(steps_value) - set(instance_ids))
+        unknown = sorted(set(steps_value) - set(scope))
         if unknown:
-            check.fail(f"key 'steps': '{unknown[0]}' is not the id of an instance")
+            check.fail(f"key 'steps': '{unknown[0]}' is not the id of an instance"
+                       + ("" if instances is None else " of the key 'instances'"))
         lists = []
-        for instance_id in instance_ids:
+        for instance_id in scope:
             values = steps_value.get(instance_id)
             if values is None:
                 if selection:
@@ -492,13 +622,25 @@ def _method(path: Path, k: int, table: object, instance_ids: list[str]) -> Metho
                     check.fail(f"key 'steps.{instance_id}': {value!r} is not an integer >= 1")
             lists.append((instance_id, tuple(values)))
         steps = tuple(lists)
+    replicas: tuple[int, ...] = ()
+    array = False
+    if "replicas" in check.table:
+        array = isinstance(check.table["replicas"], list)
+        replicas = check.integers("replicas", 1) if array else (check.integer("replicas", 1),)
+    reps = check.integer("reps", 1) if "reps" in check.table else None
+    warmup = check.integer("warmup", 0) if "warmup" in check.table else None
+    compare = check.strings("compare", NAME_RE) if "compare" in check.table else ()
+    if method in compare:
+        check.fail(f"key 'compare': '{method}' is the method itself")
+    common = {"selection": files, "replicas": replicas, "replicas_array": array, "reps": reps,
+              "warmup": warmup, "instances": instances, "compare": compare}
     if selection:
-        return Method(method, variant, steps=steps, selection=check.string("selection"),
-                      eval_every=every)
-    if method == "sa":
-        return Method(method, variant, a=check.numbers("a"), b=check.numbers("b"), steps=steps)
-    return Method(method, variant, f=check.numbers("f"), c0=check.rules("c0"), steps=steps,
-                  eval_every=every)
+        return Method(method, variant, algo, steps=steps, eval_every=every, **common)
+    if algo == "sa":
+        return Method(method, variant, algo, a=check.numbers("a"), b=check.numbers("b"),
+                      steps=steps, **common)
+    return Method(method, variant, algo, f=check.numbers("f"), c0=check.rules("c0"), steps=steps,
+                  eval_every=every, **common)
 
 
 def _stage(path: Path, k: int, table: object, campaign: dict, instance_ids: list[str],
@@ -525,12 +667,13 @@ def _stage(path: Path, k: int, table: object, campaign: dict, instance_ids: list
         method = rc.table["method"]
         if method not in methods:
             rc.fail(f"key 'method': unknown method {method!r} (not among the [[method]] tables)")
-        relative = ["a", "b"] if method == "sa" else ["f", "c0"]
+        algo = methods[method].algo
+        relative = ["a", "b"] if algo == "sa" else ["f", "c0"]
         rc.keys(["method", "steps"] + relative, ["reps", "warmup"])
         steps = rc.integer("steps", 1)
         reps = rc.integer("reps", 1) if "reps" in rc.table else campaign["reps"]
         warmup = rc.integer("warmup", 0) if "warmup" in rc.table else campaign["warmup"]
-        if method == "sa":
+        if algo == "sa":
             runs.append(StageRun(method, steps, rc.number("a"), rc.number("b"), None, None, reps,
                                  warmup))
         else:
@@ -629,8 +772,7 @@ def load_campaign(path: Path) -> Campaign:
         if any(i.id == instance_id for i in instances):
             ic.fail(f"key 'id': repeated instance id '{instance_id}'")
         instances.append(Instance(
-            instance_id, _instance_args(ic), ic.target("target"),
-            ic.string("family", ID_RE) if "family" in ic.table else None,
+            instance_id, _instance_args(ic), ic.target("target"), _family(ic),
             ic.string("note") if "note" in ic.table else None))
     instance_ids = [i.id for i in instances]
 
@@ -643,6 +785,14 @@ def load_campaign(path: Path) -> Campaign:
             raise UsageError(f"{path}: [[method]] {k + 1}: key 'id': repeated method "
                              f"'{method.id}'")
         methods[method.id] = method
+    for method in methods.values():
+        for other in method.compare:
+            if other not in methods:
+                raise UsageError(f"{path}: method '{method.id}': key 'compare': '{other}' is not "
+                                 "among the [[method]] tables")
+            if methods[other].algo != method.algo:
+                raise UsageError(f"{path}: method '{method.id}': key 'compare': '{other}' runs "
+                                 f"{methods[other].algo}, not {method.algo}")
 
     stages = []
     stage_values = data.get("stage", [])
@@ -700,12 +850,65 @@ def read_selection(path: Path) -> list[dict[str, str]]:
 
 def _selected_row(rows: list[dict[str, str]], path: Path, method: str,
                   instance: str) -> dict[str, str]:
-    found = [r for r in rows if r["method"] == method
-             and instance in (r["tuning_instance"], r["evaluation_instance"])]
-    if len(found) != 1:
-        raise DataError(f"{path}: {len(found)} rows for the method {method} and the instance "
-                        f"{instance} (one expected)")
-    return found[0]
+    """The row of the selection for an instance (F21-C1): the one row of the method whose
+    evaluation_instance is the instance; else the rows whose tuning_instance is the instance,
+    which must be equal in every column but evaluation_instance (a family with several
+    evaluation instances), the first being used; otherwise an error with the count."""
+    mine = [r for r in rows if r["method"] == method]
+    evaluation = [r for r in mine if r["evaluation_instance"] == instance]
+    if len(evaluation) == 1:
+        return evaluation[0]
+    if evaluation:
+        raise DataError(f"{path}: {len(evaluation)} rows for the method {method} and the "
+                        f"instance {instance} (one expected)")
+    tuning = [r for r in mine if r["tuning_instance"] == instance]
+    if not tuning:
+        raise DataError(f"{path}: 0 rows for the method {method} and the instance {instance} "
+                        "(one expected)")
+    for row in tuning[1:]:
+        differing = sorted(c for c in tuning[0] if c != "evaluation_instance"
+                           and row.get(c) != tuning[0][c])
+        if differing:
+            raise DataError(f"{path}: {len(tuning)} rows for the method {method} and the "
+                            f"instance {instance} differ in {', '.join(differing)} (equal "
+                            "rows expected)")
+    return tuning[0]
+
+
+def _row_count(rows: list[dict[str, str]], method: str, instance: str) -> int:
+    """The rows that _selected_row considers for the instance: those whose evaluation_instance is
+    the instance, else those whose tuning_instance is."""
+    mine = [r for r in rows if r["method"] == method]
+    evaluation = [r for r in mine if r["evaluation_instance"] == instance]
+    if evaluation:
+        return len(evaluation)
+    return len([r for r in mine if r["tuning_instance"] == instance])
+
+
+def selected_row(method: Method, instance: str, root: Path,
+                 cache: dict[str, list[dict[str, str]]]) -> tuple[dict[str, str], str]:
+    """The row of the selection of a method for an instance and the file that gives it (F21-C2).
+    With one file it is _selected_row. With several, the rows of the algorithm of the method are
+    looked for in every file with the same rule and exactly one file must give the row; the error
+    lists the files with the number of their rows. A missing file is a DataError. cache maps a
+    file (as written in the campaign) to its rows."""
+    files = []
+    for text in method.selection:
+        if text not in cache:
+            cache[text] = read_selection(root / text)
+        files.append((text, root / text, cache[text]))
+    if len(files) == 1:
+        text, path, rows = files[0]
+        return _selected_row(rows, path, method.algo, instance), text
+    counts = [(text, _row_count(rows, method.algo, instance)) for text, _, rows in files]
+    givers = [(text, path, rows) for (text, path, rows), (_, n) in zip(files, counts) if n > 0]
+    if len(givers) != 1:
+        listing = ", ".join(f"{text}: {n} rows" for text, n in counts)
+        raise DataError(f"{len(givers)} of the {len(files)} selection files give a row for the "
+                        f"method {method.id} ({method.algo}) and the instance {instance} "
+                        f"(exactly one expected): {listing}")
+    text, path, rows = givers[0]
+    return _selected_row(rows, path, method.algo, instance), text
 
 
 def _parse_float(text: str, what: str, path: Path) -> float:
@@ -723,33 +926,33 @@ def _expand(campaign: Campaign, root: Path | None,
     """The configurations in the order of the campaign. root None: methods with a selection
     give no configuration (for the check of the ids at loading time)."""
     configs: list[Config] = []
+    methods = {m.id: m for m in campaign.methods}
     for s_index, stage in enumerate(campaign.stages):
         instance = campaign.instance(stage.instance)
-        methods = {m.id: m for m in campaign.methods}
         for run in stage.runs:
-            base = config_id(run.method, run.steps, run.a, run.b, run.f, run.c0)
-            configs.append(Config(stage.name, -(s_index + 1), instance, run.method,
-                                  methods[run.method].variant, run.steps, run.a, run.b, run.f,
-                                  run.c0, run.reps, run.warmup, stage.target,
-                                  f"{stage.name}_{base}",
-                                  eval_every=methods[run.method].eval_every))
+            method = methods[run.method]
+            base = config_id(method.algo, run.steps, run.a, run.b, run.f, run.c0)
+            configs.append(Config(stage.name, -(s_index + 1), instance, run.method, method.algo,
+                                  method.variant, run.steps, run.a, run.b, run.f, run.c0,
+                                  run.reps, run.warmup, campaign.replicas, stage.target,
+                                  f"{stage.name}_{base}", eval_every=method.eval_every))
     index = 0
     selections: dict[str, list[dict[str, str]]] = {}
     for instance in campaign.instances:
         for method in campaign.methods:
-            if method.selection is not None:
+            if not method.runs_on(instance.id):
+                continue
+            if method.selection:
                 if root is None:
                     continue
-                path = root / method.selection
-                if method.selection not in selections:
-                    selections[method.selection] = read_selection(path)
-                row = _selected_row(selections[method.selection], path, method.id, instance.id)
+                row, source = selected_row(method, instance.id, root, selections)
+                path = root / source
                 if row["config_id"] == "none":
                     if skipped is not None:
                         skipped.append(Skipped(instance.id, method.id,
-                                               f"no selection in {method.selection}"))
+                                               f"no selection in {source}"))
                     continue
-                if method.id == "sa":
+                if method.algo == "sa":
                     product = [(_parse_float(row["a"], "a", path),
                                 _parse_float(row["b"], "b", path), None, None)]
                 else:
@@ -765,21 +968,26 @@ def _expand(campaign: Campaign, root: Path | None,
                 steps_list = method.steps_of(instance.id)
                 if steps_list is None:
                     continue
-                if method.id == "sa":
+                if method.algo == "sa":
                     product = [(a, b, None, None) for a in method.a for b in method.b]
                 else:
                     product = [(None, None, f, c0) for f in method.f for c0 in method.c0]
             points = [(s, t) for s in campaign.series for t in s.threads] or [(None, None)]
+            reps = campaign.reps if method.reps is None else method.reps
+            warmup = campaign.warmup if method.warmup is None else method.warmup
             for a, b, f, c0 in product:
                 for steps in steps_list:
-                    base = config_id(method.id, steps, a, b, f, c0)
-                    for series, threads in points:
-                        name = base if series is None else f"{base}_{series.id}_T{threads}"
-                        configs.append(Config(GRID, index, instance, method.id, method.variant,
-                                              steps, a, b, f, c0, campaign.reps, campaign.warmup,
-                                              instance.target, name, series, threads,
-                                              method.eval_every))
-                        index += 1
+                    for replicas in method.replicas or (campaign.replicas,):
+                        base = config_id(method.algo, steps, a, b, f, c0)
+                        if method.replicas_array:
+                            base += f"_R{replicas}"
+                        for series, threads in points:
+                            name = base if series is None else f"{base}_{series.id}_T{threads}"
+                            configs.append(Config(
+                                GRID, index, instance, method.id, method.algo, method.variant,
+                                steps, a, b, f, c0, reps, warmup, replicas, instance.target,
+                                name, series, threads, method.eval_every))
+                            index += 1
     return configs
 
 
@@ -927,7 +1135,7 @@ def write_instances(campaign: Campaign, root: Path, configs: list[Config]) -> No
         rows.append([instance.id, spectrum["n"], spectrum["m"], number(h),
                      "" if w is None else str(w), spectrum["lambda_min"], spectrum["lambda_max"],
                      spectrum["dt_auto"], spectrum["c0_sigma"], spectrum["c0_lambda"], target,
-                     source, instance.family or "", note])
+                     source, family_text(instance), note])
     write_csv(root / campaign.output / "instances.csv", INSTANCE_COLUMNS, rows)
 
 
@@ -935,7 +1143,7 @@ def write_instances(campaign: Campaign, root: Path, configs: list[Config]) -> No
 
 
 def parameters(config: Config, scales: dict[str, tuple[float, int | None]]) -> list[str]:
-    if config.method == "sa":
+    if config.algo == "sa":
         h, w = scales[config.instance.id]
         if h == 0 or w is None:
             raise DataError(f"instance {config.instance.id}: h = {h!r}, w = {w!r}: no beta "
@@ -944,9 +1152,9 @@ def parameters(config: Config, scales: dict[str, tuple[float, int | None]]) -> l
         return ["--algo", "sa", "--variant", config.variant, "--sweeps", str(config.steps),
                 "--beta0", repr(config.a / h), "--beta1", repr(config.b / w)]
     assert config.c0 is not None
-    args = ["--algo", config.method, "--variant", config.variant, "--steps", str(config.steps),
+    args = ["--algo", config.algo, "--variant", config.variant, "--steps", str(config.steps),
             "--dt", "auto", "--dt-factor", repr(config.f), "--c0", C0_RULES[config.c0]]
-    if config.method == "bsb":
+    if config.algo == "bsb":
         args += ["--eval-every", str(config.eval_every)]
     return args
 
@@ -1132,7 +1340,7 @@ def command(config: Config, campaign: Campaign, scales: dict[str, tuple[float, i
         if target == "best-known":
             extra += ["--best-known", copy.input(BEST_KNOWN_FILE)]
     return [executable or config.executable(campaign), *args, "--name", config.instance.id,
-            *parameters(config, scales), "--replicas", str(campaign.replicas), "--threads",
+            *parameters(config, scales), "--replicas", str(config.replicas), "--threads",
             str(config.team(campaign)), *extra, "--seed", str(campaign.seed), "--reps",
             str(config.reps), "--warmup", str(config.warmup), "--target", target, "--notes", notes,
             "--tag", config.id, "--out", out, "--replica-out", replica_out]
@@ -1178,7 +1386,7 @@ def config_state(config: Config, campaign: Campaign, root: Path) -> str:
     if not results.exists() and not replicas.exists():
         return "todo"
     if (_complete_file(results, RESULTS_COLUMNS_2, config.reps, config.id)
-            and _complete_file(replicas, REPLICA_COLUMNS, config.reps * campaign.replicas, None)):
+            and _complete_file(replicas, REPLICA_COLUMNS, config.reps * config.replicas, None)):
         return "done"
     return "partial"
 
@@ -1309,7 +1517,7 @@ def run_campaign(campaign: Campaign, root: Path, notes: str, stage: str | None,
         raise UsageError(f"--stage {stage}: no such stage in {campaign.path} (stages: "
                          f"{', '.join([s.name for s in campaign.stages] + [GRID])})")
     selected = [c for c in configs if stage is None or c.stage == stage]
-    needs_scales = {c.instance.id for c in selected if c.method == "sa"}
+    needs_scales = {c.instance.id for c in selected if c.algo == "sa"}
     for instance in campaign.instances:
         if not instance.dense and not (root / instance.file).is_file():
             raise DataError(f"instance {instance.id}: {instance.file} not found")
@@ -1416,12 +1624,12 @@ def status(campaign: Campaign, root: Path) -> int:
     skipped: list[Skipped] = []
     configs = expand_configs(campaign, root, skipped)
     states = [config_state(c, campaign, root) for c in configs]
-    rates: dict[tuple[str, str], list[float]] = {}
+    rates: dict[tuple[str, str], list[tuple[int, float]]] = {}
     costs: dict[int, float] = {}
     for k, (config, state) in enumerate(zip(configs, states)):
         if state == "done":
             costs[k], q = config_cost_ms(config, campaign, root)
-            rates.setdefault((config.instance.id, config.method), []).append(q)
+            rates.setdefault((config.instance.id, config.method), []).append((config.replicas, q))
     remaining = 0.0
     unknown = 0
     for k, (config, state) in enumerate(zip(configs, states)):
@@ -1429,7 +1637,10 @@ def status(campaign: Campaign, root: Path) -> int:
         if state == "done":
             detail = f" ({costs[k] / 1000:.1f} s)"
         else:
-            q = rates.get((config.instance.id, config.method))
+            known = rates.get((config.instance.id, config.method), [])
+            q = [rate for replicas, rate in known if replicas == config.replicas]
+            if not q:  # other numbers of replicas: the time is taken as proportional to R
+                q = [rate * config.replicas / replicas for replicas, rate in known]
             if q:
                 estimate = config.steps * (sum(q) / len(q)) * (config.reps + config.warmup)
                 remaining += estimate
@@ -1457,7 +1668,7 @@ class Parser(argparse.ArgumentParser):
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser = Parser(prog=PROG,
                     description="Resumable sbmc_run campaigns. "
-                                "dSB variants: c1, c4, g1, g2, g5, g9. "
+                                "dSB variants: c1, c4, g1, g2, g4, g5, g9. "
                                 "bSB variants: c1, g6-fp32, g6-tf32, g6-fp16, g6-bf16.")
     parser.add_argument("--root", default=".", help="repository root (default: the current "
                                                     "directory)")

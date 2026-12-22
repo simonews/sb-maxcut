@@ -1,0 +1,1 @@
+sbmc_run: g3b call=1 replicas=1 product=wmma_fused candidates=10 chosen=9 tuning_ms=129.313 algorithm=128x16x128s3p

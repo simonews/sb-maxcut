@@ -1,0 +1,105 @@
+E11 m1 N=20000 R=256 ratio=1.7725 efficiency=0.88625
+E11 m1 N=20000 R=1024 ratio=1.8651 efficiency=0.93256
+E11 m1 N=20000 R=2048 ratio=2.0801 efficiency=1.04
+E11 m2_vs_g2 N=20000 R=64 ratio=1.2246
+E11 m2_vs_g2 N=20000 R=256 ratio=1.038
+E11 m2_vs_g2 N=20000 R=1024 ratio=1.0708
+E11 nccl_vs_mpi N=20000 R=256 ratio=1.1571
+E11 nccl_vs_mpi N=20000 R=1024 ratio=1.0173
+E11 nccl_vs_mpi N=80000 R=256 ratio=1.0155
+E11 nccl_vs_mpi N=80000 R=1024 ratio=1.0072
+E11 strong N=20000 R=64 ratio=2.0082 efficiency=1.0041
+E11 strong N=20000 R=256 ratio=1.8755 efficiency=0.93777
+E11 strong N=20000 R=1024 ratio=1.8283 efficiency=0.91414
+E11 strong N=40000 R=64 ratio=2.0602 efficiency=1.0301
+E11 strong N=40000 R=256 ratio=1.9887 efficiency=0.99434
+E11 strong N=40000 R=1024 ratio=1.9093 efficiency=0.95467
+E11 strong N=80000 R=64 ratio=2.074 efficiency=1.037
+E11 strong N=80000 R=256 ratio=2.0059 efficiency=1.0029
+E11 strong N=80000 R=1024 ratio=2.0232 efficiency=1.0116
+E11 weak N=113137 R=256 ratio=0.9765 efficiency=0.9765
+E11 weak N=113137 R=1024 ratio=1.0453 efficiency=1.0453
+E11_M3 n=20000 R=256 exchange=nccl C=1 bits=0 ms=4.1117 comm=0.1517 vs_c1=1
+E11_M3 n=20000 R=256 exchange=nccl C=1 bits=1 ms=4.2404 comm=0.07783 vs_c1=0.96965
+E11_M3 n=20000 R=256 exchange=nccl C=2 bits=0 ms=4.2513 comm=0.7219 vs_c1=0.96716
+E11_M3 n=20000 R=256 exchange=nccl C=2 bits=1 ms=4.3964 comm=0.5556 vs_c1=0.93523
+E11_M3 n=20000 R=256 exchange=nccl C=4 bits=0 ms=6.057 comm=0.8239 vs_c1=0.67883
+E11_M3 n=20000 R=256 exchange=nccl C=4 bits=1 ms=6.1742 comm=0.644 vs_c1=0.66595
+E11_M3 n=20000 R=256 exchange=mpi C=1 bits=0 ms=4.9253 comm=0.3442 vs_c1=1
+E11_M3 n=20000 R=256 exchange=mpi C=1 bits=1 ms=4.3412 comm=0.1086 vs_c1=1.1345
+E11_M3 n=20000 R=256 exchange=mpi C=2 bits=0 ms=4.2306 comm=0.8612 vs_c1=1.1642
+E11_M3 n=20000 R=256 exchange=mpi C=2 bits=1 ms=4.4364 comm=0.566 vs_c1=1.1102
+E11_M3 n=20000 R=256 exchange=mpi C=4 bits=0 ms=6.117 comm=0.7706 vs_c1=0.80518
+E11_M3 n=20000 R=256 exchange=mpi C=4 bits=1 ms=6.4097 comm=0.6687 vs_c1=0.76842
+E11_M3 n=20000 R=1024 exchange=nccl C=1 bits=0 ms=14.656 comm=0.5153 vs_c1=1
+E11_M3 n=20000 R=1024 exchange=nccl C=1 bits=1 ms=15.3 comm=0.4452 vs_c1=0.95792
+E11_M3 n=20000 R=1024 exchange=nccl C=2 bits=0 ms=15.293 comm=0.9744 vs_c1=0.95835
+E11_M3 n=20000 R=1024 exchange=nccl C=2 bits=1 ms=15.944 comm=0.76 vs_c1=0.91922
+E11_M3 n=20000 R=1024 exchange=nccl C=4 bits=0 ms=16.689 comm=0.9258 vs_c1=0.87823
+E11_M3 n=20000 R=1024 exchange=nccl C=4 bits=1 ms=17.278 comm=0.7243 vs_c1=0.84829
+E11_M3 n=20000 R=1024 exchange=mpi C=1 bits=0 ms=16.836 comm=0.5772 vs_c1=1
+E11_M3 n=20000 R=1024 exchange=mpi C=1 bits=1 ms=16.122 comm=0.4621 vs_c1=1.0443
+E11_M3 n=20000 R=1024 exchange=mpi C=2 bits=0 ms=16.034 comm=0.9818 vs_c1=1.05
+E11_M3 n=20000 R=1024 exchange=mpi C=2 bits=1 ms=16.287 comm=0.7733 vs_c1=1.0337
+E11_M3 n=20000 R=1024 exchange=mpi C=4 bits=0 ms=16.667 comm=0.9532 vs_c1=1.0101
+E11_M3 n=20000 R=1024 exchange=mpi C=4 bits=1 ms=17.531 comm=0.4493 vs_c1=0.96035
+E11_M3 n=20000 R=2048 exchange=nccl C=1 bits=0 ms=30.64 comm=0.4329 vs_c1=1
+E11_M3 n=20000 R=2048 exchange=nccl C=1 bits=1 ms=31.508 comm=0.4166 vs_c1=0.97243
+E11_M3 n=20000 R=2048 exchange=nccl C=2 bits=0 ms=30.733 comm=0.9823 vs_c1=0.99697
+E11_M3 n=20000 R=2048 exchange=nccl C=2 bits=1 ms=31.03 comm=0.8093 vs_c1=0.98744
+E11_M3 n=20000 R=2048 exchange=nccl C=4 bits=0 ms=31.311 comm=0.9706 vs_c1=0.97857
+E11_M3 n=20000 R=2048 exchange=nccl C=4 bits=1 ms=32.483 comm=0.8083 vs_c1=0.94326
+E11_M3 n=20000 R=2048 exchange=mpi C=1 bits=0 ms=33.188 comm=0.5029 vs_c1=1
+E11_M3 n=20000 R=2048 exchange=mpi C=1 bits=1 ms=31.351 comm=0.3801 vs_c1=1.0586
+E11_M3 n=20000 R=2048 exchange=mpi C=2 bits=0 ms=29.151 comm=0.9844 vs_c1=1.1385
+E11_M3 n=20000 R=2048 exchange=mpi C=2 bits=1 ms=31.068 comm=0.8438 vs_c1=1.0682
+E11_M3 n=20000 R=2048 exchange=mpi C=4 bits=0 ms=31.49 comm=0.9271 vs_c1=1.0539
+E11_M3 n=20000 R=2048 exchange=mpi C=4 bits=1 ms=33.084 comm=0.5487 vs_c1=1.0031
+E11_M3 n=80000 R=256 exchange=nccl C=1 bits=0 ms=64.827 comm=0.4986 vs_c1=1
+E11_M3 n=80000 R=256 exchange=nccl C=1 bits=1 ms=65.674 comm=0.4491 vs_c1=0.98709
+E11_M3 n=80000 R=256 exchange=nccl C=2 bits=0 ms=74.171 comm=0.9867 vs_c1=0.87402
+E11_M3 n=80000 R=256 exchange=nccl C=2 bits=1 ms=74.436 comm=0.9427 vs_c1=0.87091
+E11_M3 n=80000 R=256 exchange=nccl C=4 bits=0 ms=109.67 comm=0.9839 vs_c1=0.59111
+E11_M3 n=80000 R=256 exchange=nccl C=4 bits=1 ms=111.63 comm=0.9431 vs_c1=0.58071
+E11_M3 n=80000 R=256 exchange=mpi C=1 bits=0 ms=64.908 comm=0.4482 vs_c1=1
+E11_M3 n=80000 R=256 exchange=mpi C=1 bits=1 ms=66.782 comm=0.4518 vs_c1=0.97193
+E11_M3 n=80000 R=256 exchange=mpi C=2 bits=0 ms=74.228 comm=0.9864 vs_c1=0.87444
+E11_M3 n=80000 R=256 exchange=mpi C=2 bits=1 ms=74.336 comm=0.9273 vs_c1=0.87316
+E11_M3 n=80000 R=256 exchange=mpi C=4 bits=0 ms=109.72 comm=0.9272 vs_c1=0.59157
+E11_M3 n=80000 R=256 exchange=mpi C=4 bits=1 ms=109.15 comm=0.903 vs_c1=0.59468
+E11_M3 n=80000 R=1024 exchange=nccl C=1 bits=0 ms=225.89 comm=0.2609 vs_c1=1
+E11_M3 n=80000 R=1024 exchange=nccl C=1 bits=1 ms=229.95 comm=0.2643 vs_c1=0.98235
+E11_M3 n=80000 R=1024 exchange=nccl C=2 bits=0 ms=237.92 comm=0.9805 vs_c1=0.94944
+E11_M3 n=80000 R=1024 exchange=nccl C=2 bits=1 ms=233.48 comm=0.9045 vs_c1=0.96747
+E11_M3 n=80000 R=1024 exchange=nccl C=4 bits=0 ms=255.37 comm=0.9931 vs_c1=0.88457
+E11_M3 n=80000 R=1024 exchange=nccl C=4 bits=1 ms=259.44 comm=0.9453 vs_c1=0.87068
+E11_M3 n=80000 R=1024 exchange=mpi C=1 bits=0 ms=233.94 comm=0.2868 vs_c1=1
+E11_M3 n=80000 R=1024 exchange=mpi C=1 bits=1 ms=228.35 comm=0.2569 vs_c1=1.0245
+E11_M3 n=80000 R=1024 exchange=mpi C=2 bits=0 ms=238.74 comm=0.98 vs_c1=0.97988
+E11_M3 n=80000 R=1024 exchange=mpi C=2 bits=1 ms=240.77 comm=0.9277 vs_c1=0.97162
+E11_M3 n=80000 R=1024 exchange=mpi C=4 bits=0 ms=269.11 comm=0.9618 vs_c1=0.86931
+E11_M3 n=80000 R=1024 exchange=mpi C=4 bits=1 ms=269.74 comm=0.9107 vs_c1=0.86726
+E11_M3 n=80000 R=2048 exchange=nccl C=1 bits=0 ms=453.52 comm=0.1466 vs_c1=1
+E11_M3 n=80000 R=2048 exchange=nccl C=1 bits=1 ms=458.53 comm=0.138 vs_c1=0.98907
+E11_M3 n=80000 R=2048 exchange=nccl C=2 bits=0 ms=463.08 comm=0.9626 vs_c1=0.97937
+E11_M3 n=80000 R=2048 exchange=nccl C=2 bits=1 ms=459.05 comm=0.8594 vs_c1=0.98796
+E11_M3 n=80000 R=2048 exchange=nccl C=4 bits=0 ms=481.89 comm=0.9772 vs_c1=0.94114
+E11_M3 n=80000 R=2048 exchange=nccl C=4 bits=1 ms=481.04 comm=0.9095 vs_c1=0.9428
+E11_M3 n=80000 R=2048 exchange=mpi C=1 bits=0 ms=516.66 comm=0.2879 vs_c1=1
+E11_M3 n=80000 R=2048 exchange=mpi C=1 bits=1 ms=454.79 comm=0.1898 vs_c1=1.1361
+E11_M3 n=80000 R=2048 exchange=mpi C=2 bits=0 ms=458.19 comm=0.9701 vs_c1=1.1276
+E11_M3 n=80000 R=2048 exchange=mpi C=2 bits=1 ms=461.99 comm=0.9242 vs_c1=1.1183
+E11_M3 n=80000 R=2048 exchange=mpi C=4 bits=0 ms=480.26 comm=0.9229 vs_c1=1.0758
+E11_M3 n=80000 R=2048 exchange=mpi C=4 bits=1 ms=486.09 comm=0.8067 vs_c1=1.0629
+E11_EQUAL compared=80 equal=80
+E11_LONG n=20000 R=64 p=1 short_over_long=0.84788
+E11_LONG n=20000 R=64 p=2 short_over_long=0.87215
+E11_LONG n=20000 R=256 p=1 short_over_long=0.99629
+E11_LONG n=20000 R=256 p=2 short_over_long=1.0568
+E11_LONG n=20000 R=1024 p=1 short_over_long=1.0424
+E11_LONG n=20000 R=1024 p=2 short_over_long=1.1036
+E11_P2P m2-nccl ms=223.83 transport=SHM/direct/direct vs_default=1.0444
+E11_P2P m3-nccl-c4-bits ms=262.67 transport=SHM/direct/direct vs_default=0.9877
+E11_PREVIOUS common=35 median=1.1975 min=0.9383 max=1.3296
+E11_ROOF imma=85.26 TOPS best=0.36 g2 g2 N=20000 R=1024 p=1
+E11_DONE

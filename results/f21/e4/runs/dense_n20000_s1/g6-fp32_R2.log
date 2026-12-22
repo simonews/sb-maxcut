@@ -1,0 +1,6 @@
+sbmc_run: g6-fp32 call=1 replicas=2 product=lt_fp32 candidates=7 chosen=0 tuning_ms=260.506 algorithm=id=11 tile=0 splitk=1 stages=0
+sbmc_run: g6-fp32 call=2 replicas=2 product=lt_fp32 candidates=7 chosen=0 tuning_ms=0.005 algorithm=id=11 tile=0 splitk=1 stages=0
+sbmc_run: g6-fp32 call=3 replicas=2 product=lt_fp32 candidates=7 chosen=0 tuning_ms=0.003 algorithm=id=11 tile=0 splitk=1 stages=0
+sbmc_run: g6-fp32 call=4 replicas=2 product=lt_fp32 candidates=7 chosen=0 tuning_ms=0.005 algorithm=id=11 tile=0 splitk=1 stages=0
+sbmc_run: g6-fp32 call=5 replicas=2 product=lt_fp32 candidates=7 chosen=0 tuning_ms=0.004 algorithm=id=11 tile=0 splitk=1 stages=0
+sbmc_run: g6-fp32 call=6 replicas=2 product=lt_fp32 candidates=7 chosen=0 tuning_ms=0.004 algorithm=id=11 tile=0 splitk=1 stages=0

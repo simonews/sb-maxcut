@@ -1,0 +1,1 @@
+sbmc_run: g4 call=1 replicas=1 product=popc_b1 candidates=3 chosen=1 tuning_ms=30.064 algorithm=tile_small

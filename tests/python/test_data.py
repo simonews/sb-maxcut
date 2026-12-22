@@ -7,8 +7,11 @@ Checks:
   file f37f6fdd...; the 13 files of data/gset/ match their lines;
 - P0 (sbmc_ref.read_rudy) on the 13 files: n, m and W as in T6 (W from the edge list: the dense
   coupling matrix of G81 alone would take 3.2 GB);
-- data/best_known.csv read with the csv module: the header and 18 rows (F04-C2 and F11-C3);
-  for each instance of data/gset/, best_known <= the sum of the positive weights.
+- data/best_known.csv read with the csv module: the header and 20 rows (F04-C2, F11-C3 and
+  F21-C1); for each instance of data/gset/, best_known <= the sum of the positive weights;
+  n and m of every G-set row against the first line of its file, in data/gset/ or, when the
+  file has been fetched, in data/raw/gset/ (G44 and G49 are only there; a row whose file is
+  absent is reported on a line "DATA best_known.csv Gnn n and m: not checked" and does not fail).
 Nothing is written.
 
 Exit status: 0 passed, 1 failed, 77 when NumPy cannot be imported (run scripts/setup_python.sh,
@@ -56,6 +59,7 @@ MA = "F. Ma, J.-K. Hao 2017, arXiv:1510.09156, Table 5"
 SHEN = "Z.-S. Shen et al. 2024, arXiv:2412.09285, Table S1"
 DATE = "2026-11-16"
 DATE_F11 = "2026-12-04"
+DATE_F21 = "2026-12-19"
 ROWS = [
     ["G1", "800", "19176", "11624", "best_known", MA, SHEN, DATE, ""],
     ["G2", "800", "19176", "11620", "best_known", MA, SHEN, DATE, ""],
@@ -66,8 +70,11 @@ ROWS = [
     ["G22", "2000", "19990", "13359", "best_known", MA, SHEN, DATE, ""],
     ["G23", "2000", "19990", "13344", "best_known", MA, SHEN, DATE_F11, ""],
     ["G43", "1000", "9990", "6660", "best_known", MA, SHEN, DATE, ""],
+    ["G44", "1000", "9990", "6650", "best_known", MA, SHEN, DATE_F21, ""],
     ["G48", "3000", "6000", "6000", "optimal", MA, SHEN, DATE,
      "equals the number of edges, all of weight +1: every edge is cut"],
+    ["G49", "3000", "6000", "6000", "optimal", MA, SHEN, DATE_F21,
+     "equals the number of edges, all of weight +1, in a bipartite graph: every edge is cut"],
     ["G55", "5000", "12498", "10299", "best_known", MA, "", DATE,
      "single source found; U. Benlic, J.-K. Hao 2013 (BLS) reported 10294"],
     ["G58", "5000", "29570", "19294", "best_known", "arXiv:2606.25203, Table I", "", DATE_F11,
@@ -171,6 +178,25 @@ def check_best_known(data: Path, report: Report, positive: dict[str, int]) -> No
         value = int(by_name[name][3]) if name in by_name else None
         report.check(f"best_known {name} <= positive weights", value is not None and value <= plus,
                      f"{value} <= {plus}")
+    check_best_known_files(data, report, body)
+
+
+def check_best_known_files(data: Path, report: Report, body: list[list[str]]) -> None:
+    """n and m of every G-set row against the first line "N M" of its file, when it is there."""
+    for row in body:
+        name = row[0]
+        if not re.fullmatch(r"G[0-9]+", name):
+            continue
+        path = next((p for p in (data / "gset" / name, data / "raw" / "gset" / name)
+                     if p.is_file()), None)
+        if path is None:
+            print(f"DATA best_known.csv {name} n and m: not checked (file absent: run "
+                  "scripts/fetch_data.sh --gset)")
+            continue
+        with open(path, encoding="ascii") as handle:
+            header = handle.readline().split()
+        report.check(f"best_known.csv {name} n and m against {path.relative_to(data).as_posix()}",
+                     header == [row[1], row[2]], f"file {' '.join(header)}, row {row[1]} {row[2]}")
 
 
 def main() -> int:

@@ -1,0 +1,8 @@
+F21ALL 2026-12-21T09:24:37Z commit=e124047 NOTES=NOTES
+PREFLIGHT: PASS (branch fase-21, frozen base=c390d4a head=e124047 added=apps/sbmc_trajectory.cpp, nvcc V13.4.92, driver 621.47, power limit 95.00 W)
+KEEP_AWAKE: PASS (powershell.exe pid 646, ES_CONTINUOUS | ES_SYSTEM_REQUIRED; the lid must stay open)
+STAGE f21e2 SKIP 0 results/f21/r1/summary.txt
+STAGE f21e3 PASS 15289 results/f21/r2/summary.txt
+STAGE f21e4 PASS 9211 results/f21/r3/summary.txt
+STAGE f21v1 PASS 26 results/f21/r4/summary.txt
+F21ALL_VERDICT: PASS (total 24528 s)

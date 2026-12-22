@@ -1,0 +1,19 @@
+F21V1 2026-12-21T16:13:25Z branch=fase-21 commit=e124047 NOTES=NOTES
+MODES: PASS
+FROZEN: PASS base=c390d4a head=e124047 added=apps/sbmc_trajectory.cpp
+BUILD: PASS (reused e124047; ctest 76/76 at the first launch)
+DATA: PASS (G22 with the SHA-256 of data/gset/SHA256SUMS, K2000 with the SHA-256 of data/README.md, the row of bSB of results/f18/e8/fp32/G22/bsb/bsb_f0.5_clambda_M250.csv)
+E3: PASS (results/f21/r2/summary.txt F21E3_VERDICT: PASS)
+CASE dsb_G22 best_cut=13358 target=13359 check=PASS params=equal
+CASE bsb_G22 best_cut=13335 target=13359 check=PASS params=equal
+CASE dsb_K2000 best_cut=33261 target=33337 check=PASS params=equal
+ANALYSIS: PASS (exit 0, 3 cases, 4 quality-time plots)
+V1 dsb_G22 best_cut=13358 target=13359 gap_pct=0.007486 check=PASS params=equal
+V1 bsb_G22 best_cut=13335 target=13359 gap_pct=0.1797 check=PASS params=equal
+V1 dsb_K2000 best_cut=33261 target=33337 gap_pct=0.228 check=PASS params=equal
+V1_QT G22 points=32
+V1_QT G55 points=32
+V1_QT G81 points=32
+V1_QT K2000 points=24
+GIT_STATUS: PASS (2048 entries in results/f21/)
+F21V1_VERDICT: PASS (total 26 s; full logs: /home/simone/sbmc_logs/f21v1/2026-12-21_171259.R3ut7I)
